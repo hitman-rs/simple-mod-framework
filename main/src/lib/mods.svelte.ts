@@ -117,43 +117,10 @@ export function reformatModID(id: string) {
 		.replaceAll(/\.([a-z])/g, (_, x) => `.${x.toUpperCase()}`)
 }
 
-export const chunkPartitions = {
-	chunk0: "super",
-	chunk1: "base",
-	chunk2: "season3",
-	chunk3: "ancestral",
-	chunk4: "edgy",
-	chunk5: "elegant",
-	chunk6: "wet",
-	chunk7: "trapped",
-	chunk8: "legacy",
-	chunk9: "season2",
-	chunk10: "opulent",
-	chunk11: "caged",
-	chunk12: "greedy",
-	chunk13: "salty",
-	chunk14: "hawk",
-	chunk15: "theark",
-	chunk16: "skunk",
-	chunk17: "mongoose",
-	chunk18: "colombia",
-	chunk19: "miami",
-	chunk20: "sheep",
-	chunk21: "season1",
-	chunk22: "hokkaido",
-	chunk23: "colorado",
-	chunk24: "bangkok",
-	chunk25: "marrakesh",
-	chunk26: "coastaltown",
-	chunk27: "paris",
-	chunk28: "dugong",
-	chunk29: "snug"
-} as const
-
 export async function getH3GamePath(config: Config) {
 	const installs = await gameInstalls
 
-	if (config.gamePath && installs.find((a) => a.path === config.gamePath)?.version === "h3") {
+	if (config.gamePath && (await exists(await join(config.gamePath, "HITMAN3.exe")))) {
 		return config.gamePath
 	} else {
 		const found = installs.find((a) => a.version === "h3")?.path

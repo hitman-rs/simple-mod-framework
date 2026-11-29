@@ -162,15 +162,22 @@ export type DeploySummary = {
 	modVersions: { [key in string]: string }
 	enums: { [key in string]: { [key in string]: number } }
 	customProperties: string
+	customPaths: string
 	serverSideData: ServerSideData
 	totalTime: number
 }
 
 export type DiagnosticKind =
 	| {
-			type: "resourceAlreadyIdentical"
+			type: "moddedResourceAlreadyIdentical"
 			data: {
-				resource: ResourceSpecifier
+				resource: string
+			}
+	  }
+	| {
+			type: "vanillaResourceAlreadyIdentical"
+			data: {
+				resource: string
 			}
 	  }
 	| {
@@ -193,7 +200,7 @@ export type DiagnosticKind =
 			}
 	  }
 	| {
-			type: "unrecognizedPartitionPatch"
+			type: "unrecognizedPartition"
 			data: {
 				file_name: string
 			}
@@ -233,14 +240,14 @@ export type DiagnosticKind =
 	| {
 			type: "referencedResourceNonexistent"
 			data: {
-				resource_id: string
+				resource: string
 				reference_type: ReferenceType
 			}
 	  }
 	| {
 			type: "referencedResourceDeleted"
 			data: {
-				resource_id: string
+				resource: string
 				reference_type: ReferenceType
 			}
 	  }
@@ -248,6 +255,12 @@ export type DiagnosticKind =
 			type: "packageDefinitionPlatformPath"
 			data: {
 				suffix: string
+			}
+	  }
+	| {
+			type: "unusedResource"
+			data: {
+				resource: string
 			}
 	  }
 
@@ -472,10 +485,8 @@ export type ManifestData_Deserialize = {
 	localisedLines?: { [key in string]: string }
 	// Custom enum variants that can be referenced with `#{enum:EnumName:ModID:VariantName}`.
 	enums?: { [key in string]: EnumVariant[] }
-	// Paths to add to packagedefinition. Custom partitions are not supported.
-	packageDefinition?: PackageDefinitionEntity[]
-	// Resources that will be made available to a given partition (or super/chunk0 if unspecified).
-	portResources?: PortedResource[]
+	// Resources that will be restored, along with any recursive dependencies, from the deleted resources list.
+	restoreResources?: string[]
 	/**
 	 *  Mods that this mod should deploy before. Used in automatic sorting by the Mod Manager.
 	 *  Should be specified as `modID@version`, where version can be a simple version (e.g. `1.0.0`, meaning 1.x.x) or a range specifier in standard npm-style syntax (e.g. `^2.0.0` or `1.2.0-1.3.1`).
@@ -505,10 +516,8 @@ export type ManifestData_Serialize = {
 	localisedLines?: { [key in string]: string }
 	// Custom enum variants that can be referenced with `#{enum:EnumName:ModID:VariantName}`.
 	enums?: { [key in string]: EnumVariant[] }
-	// Paths to add to packagedefinition. Custom partitions are not supported.
-	packageDefinition?: PackageDefinitionEntity[]
-	// Resources that will be made available to a given partition (or super/chunk0 if unspecified).
-	portResources?: PortedResource[]
+	// Resources that will be restored, along with any recursive dependencies, from the deleted resources list.
+	restoreResources?: string[]
 	/**
 	 *  Mods that this mod should deploy before. Used in automatic sorting by the Mod Manager.
 	 *  Should be specified as `modID@version`, where version can be a simple version (e.g. `1.0.0`, meaning 1.x.x) or a range specifier in standard npm-style syntax (e.g. `^2.0.0` or `1.2.0-1.3.1`).
@@ -973,27 +982,9 @@ export type OptionPreset_Serialize = {
 	}
 }
 
-export type PackageDefinitionEntity = {
-	// The partition to add the path under in the packagedefinition file.
-	partition: string
-	// The path to add to packagedefinition. Generally, this is a platform-agnostic resource ID.
-	path: string
-}
-
 export type Platform = "steam" | "epic" | "microsoft" | "gOG"
 
-export type PortedResource = string | { resource: string; forPartition: string }
-
-// The name of a partition in the currently deploying game.
-export type RealPartition = string
-
 export type ReferenceType = "install" | "normal" | "weak" | "streamed" | "media" | "state" | "entityType"
-
-// Represents a specific version of a specific game resource, by its RuntimeID and partition.
-export type ResourceSpecifier = {
-	id: string
-	partition: RealPartition
-}
 
 export type SelectionOption = SelectionOption_Serialize | SelectionOption_Deserialize
 
@@ -1065,13 +1056,13 @@ export type TextLines_Deserialize = {
 	italian?: string | null
 	german?: string | null
 	spanish?: string | null
-	spanish_mexico?: string | null
-	portuguese_brazil?: string | null
+	spanishMexico?: string | null
+	portugueseBrazil?: string | null
 	turkish?: string | null
 	polish?: string | null
 	russian?: string | null
-	chinese_simplified?: string | null
-	chinese_traditional?: string | null
+	chineseSimplified?: string | null
+	chineseTraditional?: string | null
 	japanese?: string | null
 	korean?: string | null
 }
@@ -1082,13 +1073,13 @@ export type TextLines_Serialize = {
 	italian?: string | null
 	german?: string | null
 	spanish?: string | null
-	spanish_mexico?: string | null
-	portuguese_brazil?: string | null
+	spanishMexico?: string | null
+	portugueseBrazil?: string | null
 	turkish?: string | null
 	polish?: string | null
 	russian?: string | null
-	chinese_simplified?: string | null
-	chinese_traditional?: string | null
+	chineseSimplified?: string | null
+	chineseTraditional?: string | null
 	japanese?: string | null
 	korean?: string | null
 }

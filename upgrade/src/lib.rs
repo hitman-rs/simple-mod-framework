@@ -30,8 +30,7 @@ use serde_json5::from_slice;
 use simple_mod_framework_core::{game::UNLOCKABLES_ID_WOA, utils::format_json};
 use simple_mod_framework_types::{
 	HashMap, Manifest, ManifestConditions, ManifestData, ModID, ModOption, ModOptionData, ModReference, NonEmptyVec,
-	PackageDefinitionEntity, Platform, SafeRelativePath, SelectionOption, SemVer, UIText, UrlOrNull, VersionPlatform,
-	VersionRange
+	Platform, SafeRelativePath, SelectionOption, SemVer, UIText, UrlOrNull, VersionPlatform, VersionRange
 };
 use specta::Type;
 use tryvial::try_fn;
@@ -1118,31 +1117,8 @@ pub fn upgrade_v2_data(
 					))
 				})
 				.collect::<Result<_>>()?,
-			package_definition: data
-				.packagedefinition
-				.map(Vec::from)
-				.unwrap_or_default()
-				.into_iter()
-				.map(|entry| {
-					if let Some(entry) = entry.subtype_1 {
-						Ok(PackageDefinitionEntity {
-							partition: EcoString::from(
-								entry.partition.ok_or_eyre("Packagedefinition partition is missing")?
-							)
-							.try_into()
-							.map_err(|e: &str| eyre!(e))?,
-							path: EcoString::from(entry.path.ok_or_eyre("Packagedefinition path is missing")?)
-								.try_into()
-								.map_err(|e: &str| eyre!(e))?
-						})
-					} else {
-						bail!("Packagedefinition partitions are no longer supported");
-					}
-				})
-				.collect::<Result<Vec<_>>>()?,
 			enums: Default::default(),
-			// Dependencies as used in v2 are not needed in v3
-			port_resources: vec![],
+			restore_resources: vec![],
 			deploy_before: data
 				.load_before
 				.map(Vec::from)

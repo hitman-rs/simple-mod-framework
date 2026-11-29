@@ -66,117 +66,94 @@ pub fn validate_manifest_data(mod_root: impl AsRef<Path>, data: ManifestData) ->
 			return fail!("Content folder {} is empty", *content_folder_rel);
 		}
 
-		for partition_folder in content_folder
-			.read_dir()
-			.wrap_err("Couldn't read content folder entries")?
-		{
-			let partition_folder = partition_folder?;
+		let walkdir = WalkDir::new(content_folder)
+			.sort_by_file_name()
+			.into_iter()
+			.collect::<Result<Vec<_>, _>>()?;
 
-			if partition_folder.file_type()?.is_dir() {
-				let walkdir = WalkDir::new(partition_folder.path())
-					.sort_by_file_name()
-					.into_iter()
-					.collect::<Result<Vec<_>, _>>()?;
-
-				for file in walkdir.into_iter().filter(|x| x.file_type().is_file()) {
-					match file.file_name().to_string_lossy().to_string() {
-						filename if filename.ends_with(".entity.patch.json") => {
-							if let Err(e) = serde_path_to_error::deserialize::<_, Patch>(&mut Deserializer::from_slice(
-								&fs::read(file.path())?
-							)) {
-								return fail!("Validation error for {}: {}", file.path().relative_to(&mod_root)?, e);
-							}
-						}
-
-						filename if filename.ends_with(".material.json") => {
-							if let Err(e) = serde_path_to_error::deserialize::<_, MaterialInstance>(
-								&mut Deserializer::from_slice(&fs::read(file.path())?)
-							) {
-								return fail!("Validation error for {}: {}", file.path().relative_to(&mod_root)?, e);
-							}
-						}
-
-						filename if filename.ends_with(".material.entity.json") => {
-							if let Err(e) = serde_path_to_error::deserialize::<_, MaterialEntity>(
-								&mut Deserializer::from_slice(&fs::read(file.path())?)
-							) {
-								return fail!("Validation error for {}: {}", file.path().relative_to(&mod_root)?, e);
-							}
-						}
-
-						filename if filename.ends_with(".aspect.entity.json") => {
-							if let Err(e) = serde_path_to_error::deserialize::<_, AspectEntity>(
-								&mut Deserializer::from_slice(&fs::read(file.path())?)
-							) {
-								return fail!("Validation error for {}: {}", file.path().relative_to(&mod_root)?, e);
-							}
-						}
-
-						filename if filename.ends_with(".entity.json") => {
-							if let Err(e) = serde_path_to_error::deserialize::<_, Entity>(
-								&mut Deserializer::from_slice(&fs::read(file.path())?)
-							) {
-								return fail!("Validation error for {}: {}", file.path().relative_to(&mod_root)?, e);
-							}
-						}
-
-						filename
-							if filename.ends_with(".sounddefs.json") || filename.ends_with(".sounddefs.patch.json") =>
-						{
-							if let Err(e) = serde_path_to_error::deserialize::<_, SoundDefinitions>(
-								&mut Deserializer::from_slice(&fs::read(file.path())?)
-							) {
-								return fail!("Validation error for {}: {}", file.path().relative_to(&mod_root)?, e);
-							}
-						}
-
-						filename if filename.ends_with(".repository.json") => {
-							if let Err(e) =
-								REPOSITORY_SCHEMA.validate(&serde_json::from_slice(&fs::read(file.path())?)?)
-							{
-								return fail!("Validation error for {}: {}", file.path().relative_to(&mod_root)?, e);
-							}
-						}
-
-						filename if filename.ends_with(".unlockables.json") => {
-							if let Err(e) =
-								UNLOCKABLES_SCHEMA.validate(&serde_json::from_slice(&fs::read(file.path())?)?)
-							{
-								return fail!("Validation error for {}: {}", file.path().relative_to(&mod_root)?, e);
-							}
-						}
-
-						filename if filename.ends_with(".JSON.patch.json") => {
-							if let Err(e) =
-								JSON_PATCH_SCHEMA.validate(&serde_json::from_slice(&fs::read(file.path())?)?)
-							{
-								return fail!("Validation error for {}: {}", file.path().relative_to(&mod_root)?, e);
-							}
-						}
-
-						filename if filename.ends_with(".contract.json") => {
-							if let Err(e) = CONTRACT_SCHEMA.validate(&serde_json::from_slice(&fs::read(file.path())?)?)
-							{
-								return fail!("Validation error for {}: {}", file.path().relative_to(&mod_root)?, e);
-							}
-						}
-
-						filename if filename.ends_with(".localisation.patch.json") => {
-							if let Err(e) =
-								LOCALISATION_PATCH_SCHEMA.validate(&serde_json::from_slice(&fs::read(file.path())?)?)
-							{
-								return fail!("Validation error for {}: {}", file.path().relative_to(&mod_root)?, e);
-							}
-						}
-
-						_ => {}
+		for file in walkdir.into_iter().filter(|x| x.file_type().is_file()) {
+			match file.file_name().to_string_lossy().to_string() {
+				filename if filename.ends_with(".entity.patch.json") => {
+					if let Err(e) = serde_path_to_error::deserialize::<_, Patch>(&mut Deserializer::from_slice(
+						&fs::read(file.path())?
+					)) {
+						return fail!("Validation error for {}: {}", file.path().relative_to(&mod_root)?, e);
 					}
 				}
-			} else {
-				return fail!(
-					"Content folder {} should only contain partition folders",
-					*content_folder_rel
-				);
+
+				filename if filename.ends_with(".material.json") => {
+					if let Err(e) = serde_path_to_error::deserialize::<_, MaterialInstance>(
+						&mut Deserializer::from_slice(&fs::read(file.path())?)
+					) {
+						return fail!("Validation error for {}: {}", file.path().relative_to(&mod_root)?, e);
+					}
+				}
+
+				filename if filename.ends_with(".material.entity.json") => {
+					if let Err(e) = serde_path_to_error::deserialize::<_, MaterialEntity>(
+						&mut Deserializer::from_slice(&fs::read(file.path())?)
+					) {
+						return fail!("Validation error for {}: {}", file.path().relative_to(&mod_root)?, e);
+					}
+				}
+
+				filename if filename.ends_with(".aspect.entity.json") => {
+					if let Err(e) = serde_path_to_error::deserialize::<_, AspectEntity>(&mut Deserializer::from_slice(
+						&fs::read(file.path())?
+					)) {
+						return fail!("Validation error for {}: {}", file.path().relative_to(&mod_root)?, e);
+					}
+				}
+
+				filename if filename.ends_with(".entity.json") => {
+					if let Err(e) = serde_path_to_error::deserialize::<_, Entity>(&mut Deserializer::from_slice(
+						&fs::read(file.path())?
+					)) {
+						return fail!("Validation error for {}: {}", file.path().relative_to(&mod_root)?, e);
+					}
+				}
+
+				filename if filename.ends_with(".sounddefs.json") || filename.ends_with(".sounddefs.patch.json") => {
+					if let Err(e) = serde_path_to_error::deserialize::<_, SoundDefinitions>(
+						&mut Deserializer::from_slice(&fs::read(file.path())?)
+					) {
+						return fail!("Validation error for {}: {}", file.path().relative_to(&mod_root)?, e);
+					}
+				}
+
+				filename if filename.ends_with(".repository.json") => {
+					if let Err(e) = REPOSITORY_SCHEMA.validate(&serde_json::from_slice(&fs::read(file.path())?)?) {
+						return fail!("Validation error for {}: {}", file.path().relative_to(&mod_root)?, e);
+					}
+				}
+
+				filename if filename.ends_with(".unlockables.json") => {
+					if let Err(e) = UNLOCKABLES_SCHEMA.validate(&serde_json::from_slice(&fs::read(file.path())?)?) {
+						return fail!("Validation error for {}: {}", file.path().relative_to(&mod_root)?, e);
+					}
+				}
+
+				filename if filename.ends_with(".JSON.patch.json") => {
+					if let Err(e) = JSON_PATCH_SCHEMA.validate(&serde_json::from_slice(&fs::read(file.path())?)?) {
+						return fail!("Validation error for {}: {}", file.path().relative_to(&mod_root)?, e);
+					}
+				}
+
+				filename if filename.ends_with(".contract.json") => {
+					if let Err(e) = CONTRACT_SCHEMA.validate(&serde_json::from_slice(&fs::read(file.path())?)?) {
+						return fail!("Validation error for {}: {}", file.path().relative_to(&mod_root)?, e);
+					}
+				}
+
+				filename if filename.ends_with(".localisation.patch.json") => {
+					if let Err(e) =
+						LOCALISATION_PATCH_SCHEMA.validate(&serde_json::from_slice(&fs::read(file.path())?)?)
+					{
+						return fail!("Validation error for {}: {}", file.path().relative_to(&mod_root)?, e);
+					}
+				}
+
+				_ => {}
 			}
 		}
 	}

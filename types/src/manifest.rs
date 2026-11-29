@@ -206,7 +206,7 @@ impl JsonSchema for NonEmptyString {
 	}
 }
 
-#[derive(Serialize, Deserialize, PartialEq, Eq, Default, Clone, Debug)]
+#[derive(Serialize, Deserialize, PartialEq, Eq, Default, Clone, Debug, Hash)]
 #[serde(transparent)]
 pub struct NonEmptyVec<T>(pub Vec1<T>);
 
@@ -530,6 +530,7 @@ enum UITextInner {
 }
 
 #[derive(Serialize, Deserialize, PartialEq, Eq, Hash, Default, Clone, Debug, Type, JsonSchema)]
+#[serde(rename_all = "camelCase")]
 struct TextLines {
 	#[serde(
 		default,
@@ -1479,17 +1480,11 @@ pub struct ManifestData {
 	#[serde(skip_serializing_if = "IndexMap::is_empty")]
 	pub enums: IndexMap<NonEmptyString, Vec<EnumVariant>>,
 
-	/// Paths to add to packagedefinition. Custom partitions are not supported.
+	/// Resources that will be restored, along with any recursive dependencies, from the deleted resources list.
 	#[serde(default)]
 	#[serde(skip_serializing_if = "Vec::is_empty")]
 	#[rune(get, set)]
-	pub package_definition: Vec<PackageDefinitionEntity>,
-
-	/// Resources that will be made available to a given partition (or super/chunk0 if unspecified).
-	#[serde(default)]
-	#[serde(skip_serializing_if = "Vec::is_empty")]
-	#[rune(get, set)]
-	pub port_resources: Vec<PortedResource>,
+	pub restore_resources: Vec<RuntimeID>,
 
 	/// Mods that this mod should deploy before. Used in automatic sorting by the Mod Manager.
 	/// Should be specified as `modID@version`, where version can be a simple version (e.g. `1.0.0`, meaning 1.x.x) or a range specifier in standard npm-style syntax (e.g. `^2.0.0` or `1.2.0-1.3.1`).
@@ -1548,19 +1543,11 @@ impl ManifestData {
 				.collect_vec()
 		);
 
-		self.package_definition.extend(
+		self.restore_resources.extend(
 			other
-				.package_definition
+				.restore_resources
 				.into_iter()
-				.filter(|x| !self.package_definition.contains(x))
-				.collect_vec()
-		);
-
-		self.port_resources.extend(
-			other
-				.port_resources
-				.into_iter()
-				.filter(|x| !self.port_resources.contains(x))
+				.filter(|x| !self.restore_resources.contains(x))
 				.collect_vec()
 		);
 
@@ -1604,6 +1591,10 @@ impl ManifestData {
 
 		for (key, vals) in other.localisation {
 			self.localisation.entry(key).or_default().extend(vals);
+		}
+
+		for (key, vals) in other.enums {
+			self.enums.entry(key).or_default().extend(vals);
 		}
 	}
 }
@@ -1771,7 +1762,7 @@ where
 	Ok(result)
 }
 
-#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, Type, PartialEq, Eq, better_rune_derive::Any)]
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, Type, PartialEq, Eq, Hash, better_rune_derive::Any)]
 #[serde(from = "EnumVariantProxy", into = "EnumVariantProxy")]
 #[rune(item = ::simple_mod_framework)]
 #[rune_derive(DEBUG_FMT, PARTIAL_EQ, EQ, CLONE)]
@@ -1782,7 +1773,7 @@ pub struct EnumVariant {
 	pub kind: EnumVariantKind
 }
 
-#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, Type, PartialEq, Eq, better_rune_derive::Any)]
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, Type, PartialEq, Eq, Hash, better_rune_derive::Any)]
 #[serde(rename_all = "camelCase", rename_all_fields = "camelCase", tag = "type")]
 #[rune(item = ::simple_mod_framework)]
 #[rune_derive(DEBUG_FMT, PARTIAL_EQ, EQ, CLONE)]
@@ -2131,53 +2122,6 @@ impl<'de> Visitor<'de> for VersionPlatformVisitor {
 	{
 		VersionPlatform::try_from(v).map_err(E::custom)
 	}
-}
-
-#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, Type, Hash, PartialEq, Eq, better_rune_derive::Any)]
-#[rune(item = ::simple_mod_framework)]
-#[rune_derive(DEBUG_FMT, PARTIAL_EQ, EQ, CLONE)]
-#[serde(untagged)]
-pub enum PortedResource {
-	#[rune(constructor)]
-	Simple(#[rune(get, set)] RuntimeID),
-
-	#[rune(constructor)]
-	WithOptions {
-		#[rune(get, set)]
-		resource: RuntimeID,
-
-		#[serde(rename = "forPartition")]
-		#[rune(get, set)]
-		for_partition: NonEmptyString
-	}
-}
-
-#[serde_with::apply(_ => #[rune(get, set)])]
-#[derive(
-	Serialize,
-	Deserialize,
-	JsonSchema,
-	Clone,
-	Debug,
-	Type,
-	Hash,
-	PartialEq,
-	Eq,
-	better_rune_derive::Any,
-	rkyv::Archive,
-	rkyv::Serialize,
-	rkyv::Deserialize,
-)]
-#[serde(rename_all = "camelCase")]
-#[rune(item = ::simple_mod_framework)]
-#[rune_derive(DEBUG_FMT, PARTIAL_EQ, EQ, CLONE)]
-#[rune(constructor)]
-pub struct PackageDefinitionEntity {
-	/// The partition to add the path under in the packagedefinition file.
-	pub partition: NonEmptyString,
-
-	/// The path to add to packagedefinition. Generally, this is a platform-agnostic resource ID.
-	pub path: NonEmptyString
 }
 
 #[derive(Serialize, Deserialize, PartialEq, Eq, Default, JsonSchema, Clone, Debug, Type, better_rune_derive::Any)]

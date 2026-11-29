@@ -1,7 +1,6 @@
 use std::{
 	fmt::Debug,
 	fs,
-	ops::Deref,
 	path::{Path, PathBuf},
 	sync::Arc
 };
@@ -21,8 +20,8 @@ use glacier_commons::{
 use glacier_ini::IniFileSystem;
 use identity_hash::BuildIdentityHasher;
 use itertools::Itertools;
-use lazy_regex::{regex_captures, regex_captures_iter};
-use rayon::iter::{IntoParallelIterator, IntoParallelRefIterator, ParallelIterator};
+use lazy_regex::{regex_captures, regex_captures_iter, regex_is_match};
+use rayon::iter::{IndexedParallelIterator, IntoParallelRefIterator, ParallelIterator};
 use relative_path::{PathExt, RelativePath, RelativePathBuf};
 use rpkg_rs::resource::{
 	partition_manager::{PartitionManager, PartitionManagerPar},
@@ -33,10 +32,8 @@ use rpkg_rs::resource::{
 	resource_partition::PatchId,
 	runtime_resource_id::RuntimeResourceID
 };
-use serde::{Deserialize, Serialize};
 use serde_json::Deserializer;
-use simple_mod_framework_types::{Game, HashMap, Manifest, ModID, PapayaMap, PapayaSet, Platform, VersionPlatform};
-use specta::Type;
+use simple_mod_framework_types::{Game, HashMap, Manifest, ModID, PapayaMap, Platform, VersionPlatform};
 use tracing::instrument;
 use tryvial::try_fn;
 use walkdir::WalkDir;
@@ -45,7 +42,6 @@ use crate::{
 	CLEAN_PACKAGE_DEFINITION, FL_VERSION, GAME_HASHES, H3_VERSION,
 	diagnostics::{Diagnostic, DiagnosticKind, DiagnosticTarget},
 	intentional_halt,
-	rkyv_helpers::EcoStringAsBytes,
 	utils::{ResultExt, format_json},
 	world::{Diagnostics, Mods, ModsWritable, Output}
 };
@@ -81,12 +77,10 @@ pub struct GameContext {
 	pub game_files: PartitionManager,
 
 	/// Sorted by the order of the partition in the game files.
-	pub vanilla_resources: HashMap<RuntimeID, Vec<RealPartition>, BuildIdentityHasher<u64>>,
+	pub vanilla_resources: HashMap<RuntimeID, Vec<EcoString>, BuildIdentityHasher<u64>>,
 
 	/// Sorted by the order of the partition in the game files.
-	pub deleted_resources: HashMap<RuntimeID, Vec<RealPartition>, BuildIdentityHasher<u64>>,
-
-	pub accessible_partitions: PapayaMap<EcoString, Vec<RealPartition>>
+	pub deleted_resources: HashMap<RuntimeID, Vec<EcoString>, BuildIdentityHasher<u64>>
 }
 
 impl GameContext {
@@ -104,6 +98,12 @@ impl GameContext {
 			));
 		}
 
+		let partition_names = game_files
+			.partitions
+			.iter()
+			.map(|p| EcoString::from(p.partition_info().name.as_deref().unwrap()))
+			.collect::<Vec<_>>();
+
 		let (vanilla_resources, deleted_resources) = rayon::join(
 			|| {
 				let _span = tracing::info_span!("Caching vanilla resources").entered();
@@ -111,13 +111,13 @@ impl GameContext {
 				for (key, val) in game_files
 					.partitions
 					.par_iter()
-					.flat_map_iter(|partition| {
-						let partition_name = RealPartition(partition.partition_info().name.as_deref().unwrap().into());
-
+					.enumerate()
+					.flat_map_iter(|(idx, partition)| {
+						let name = partition_names[idx].to_owned();
 						partition
 							.latest_resources()
 							.into_iter()
-							.map(move |(info, _)| Ok(((*info.rrid()).try_into()?, partition_name.to_owned())))
+							.map(move |(info, _)| Ok(((*info.rrid()).try_into()?, name.to_owned())))
 					})
 					.collect::<Result<Vec<_>>>()?
 				{
@@ -132,13 +132,13 @@ impl GameContext {
 				for (key, val) in game_files
 					.partitions
 					.par_iter()
-					.flat_map_iter(|partition| {
-						let partition_name = RealPartition(partition.partition_info().name.as_deref().unwrap().into());
-
+					.enumerate()
+					.flat_map_iter(|(idx, partition)| {
+						let name = partition_names[idx].to_owned();
 						partition
 							.removed_resources()
 							.into_iter()
-							.map(move |(info, _)| Ok(((*info.rrid()).try_into()?, partition_name.to_owned())))
+							.map(move |(info, _)| Ok(((*info.rrid()).try_into()?, name.to_owned())))
 					})
 					.collect::<Result<Vec<_>>>()?
 				{
@@ -160,8 +160,7 @@ impl GameContext {
 			clean_package_definition,
 			game_files,
 			vanilla_resources,
-			deleted_resources,
-			accessible_partitions: Default::default()
+			deleted_resources
 		}
 	}
 
@@ -170,66 +169,6 @@ impl GameContext {
 			load_game_files(world, &game.path, game.version, clear_mods)?;
 
 		Self::from_partition_manager(game, runtime_path, clean_package_definition, game_files)
-	}
-
-	#[try_fn]
-	pub fn get_accessible_partitions(&self, from: &str) -> Result<Vec<RealPartition>> {
-		let guard = self.accessible_partitions.pin();
-
-		if let Some(cached) = guard.get(from) {
-			cached.to_owned()
-		} else {
-			let mut partition = self
-				.game_files
-				.partitions
-				.iter()
-				.find(|x| x.partition_info().name.as_deref().unwrap() == from)
-				.ok_or_else(|| eyre!("No such partition {from}"));
-
-			if self.version != GlacierGame::H3
-				&& from != *NominalPartition("super".into()).real_candidates(self).unwrap()[0]
-			{
-				partition = partition.suggestion("is the game DLC for this location installed?");
-			}
-
-			let mut partition = partition?;
-
-			let mut accessible_partitions = vec![RealPartition(
-				partition.partition_info().name.as_deref().unwrap().into()
-			)];
-
-			while let Some(parent) = partition.partition_info().parent.as_ref() {
-				partition = self
-					.game_files
-					.partitions
-					.iter()
-					.find(|x| x.partition_info().id == *parent)
-					.ok_or_eyre("No such parent partition")?;
-
-				accessible_partitions.push(RealPartition(
-					partition.partition_info().name.as_deref().unwrap().into()
-				));
-			}
-
-			guard.insert(from.into(), accessible_partitions.to_owned());
-			accessible_partitions
-		}
-	}
-
-	/// Construct a ResourceSpecifier from only a resource's hash by automatically finding the correct partition.
-	#[try_fn]
-	#[wrap_err("Couldn't infer resource specifier from ID")]
-	pub fn infer_resource_specifier(&self, id: RuntimeID) -> Result<Option<ResourceSpecifier>> {
-		if let Some(partitions) = self.vanilla_resources.get(&id)
-			&& let Some(partition) = partitions.first()
-		{
-			Some(ResourceSpecifier {
-				id,
-				partition: partition.to_owned()
-			})
-		} else {
-			None
-		}
 	}
 
 	pub fn to_rrid_u64(&self, id: RuntimeID) -> u64 {
@@ -244,72 +183,67 @@ impl GameContext {
 		self.to_rrid_u64(id).into()
 	}
 
-	/// Construct a ResourceSpecifier from a resource's hash and its nominal partition. Will return None if and only if the partition has no real equivalent in the currently deploying game.
-	#[wrap_err("Couldn't infer resource specifier from ID and nominal partition")]
-	pub fn realise_resource_specifier(
-		&self,
-		id: RuntimeID,
-		partition: NominalPartition
-	) -> Result<Option<ResourceSpecifier>> {
-		if let Some(candidates) = partition.real_candidates(self) {
-			for candidate in &candidates {
-				let partition = self
-					.game_files
-					.partitions
-					.iter()
-					.find(|x| x.partition_info().name.as_deref().unwrap() == candidate.as_str());
+	#[try_fn]
+	pub fn get_metadata(&self, id: RuntimeID) -> Option<(u32, ResourceMetadata)> {
+		if let Some(partitions) = self.vanilla_resources.get(&id)
+			&& let Some(partition) = partitions.first()
+		{
+			let partition = self
+				.game_files
+				.partitions
+				.iter()
+				.find(|x| x.partition_info().name.as_deref() == Some(partition.as_str()))
+				.unwrap();
 
-				if let Some(partition) = partition
-					&& partition.contains(&self.to_rrid(id))
-				{
-					return Ok(Some(ResourceSpecifier {
-						id,
-						partition: candidate.to_owned()
-					}));
-				}
-			}
-
-			// Fall back to first candidate (e.g. new file being added which is not yet in the game files)
-			Ok(Some(ResourceSpecifier {
-				id,
-				partition: candidates
-					.first()
-					.ok_or_eyre("No real candidates for nominal partition")?
-					.to_owned()
-			}))
+			let res_info = partition.get_resource_info(&self.to_rrid(id)).ok()?;
+			(res_info.size(), res_info.try_into().ok()?)
 		} else {
-			Ok(None)
+			return None;
 		}
 	}
 
 	#[try_fn]
-	pub fn get_metadata(&self, spec: &ResourceSpecifier) -> Option<(u32, ResourceMetadata)> {
-		let partition = self
-			.game_files
-			.partitions
-			.iter()
-			.find(|x| x.partition_info().name.as_deref() == Some(spec.partition.as_str()))?;
+	pub fn get_data(&self, id: RuntimeID) -> Result<Vec<u8>> {
+		if let Some(partitions) = self.vanilla_resources.get(&id)
+			&& let Some(partition) = partitions.first()
+		{
+			let partition = self
+				.game_files
+				.partitions
+				.iter()
+				.find(|x| x.partition_info().name.as_deref() == Some(partition.as_str()))
+				.unwrap();
 
-		let res_info = partition.get_resource_info(&self.to_rrid(spec.id)).ok()?;
-
-		(
-			res_info.size(),
-			res_info.try_into().expect("rpkg-rs returned invalid resource info")
-		)
+			partition
+				.read_resource(&self.to_rrid(id))
+				.context("Couldn't extract resource using rpkg-rs")?
+		} else {
+			bail!("No such resource in vanilla game");
+		}
 	}
 
 	#[try_fn]
-	pub fn get_data(&self, spec: &ResourceSpecifier) -> Result<Vec<u8>> {
-		let partition = self
-			.game_files
-			.partitions
-			.iter()
-			.find(|x| x.partition_info().name.as_deref() == Some(spec.partition.as_str()))
-			.ok_or_eyre("No such partition")?;
+	#[wrap_err("Couldn't extract resource {id}")]
+	pub fn extract(&self, id: RuntimeID) -> Result<(ResourceMetadata, Vec<u8>)> {
+		if let Some(partitions) = self.vanilla_resources.get(&id)
+			&& let Some(partition) = partitions.first()
+		{
+			let partition = self
+				.game_files
+				.partitions
+				.iter()
+				.find(|x| x.partition_info().name.as_deref() == Some(partition.as_str()))
+				.unwrap();
 
-		partition
-			.read_resource(&self.to_rrid(spec.id))
-			.context("Couldn't extract resource using rpkg-rs")?
+			(
+				partition.get_resource_info(&self.to_rrid(id))?.try_into()?,
+				partition
+					.read_resource(&self.to_rrid(id))
+					.context("Couldn't extract resource using rpkg-rs")?
+			)
+		} else {
+			bail!("No such resource in vanilla game");
+		}
 	}
 }
 
@@ -468,6 +402,7 @@ pub fn load_game_files(
 		};
 
 		if regex_captures_iter!(r"patchlevel=(\d+)", &existing_pdef).any(|x| x[1].parse::<usize>().is_ok_and(|x| x > 9))
+			|| existing_pdef.contains("smfpart")
 			|| existing_pdef.contains("Patched by Simple Mod Framework.")
 		{
 			if !runtime_folder.join("packagedefinition.txt.clean").exists() {
@@ -527,7 +462,7 @@ pub fn load_game_files(
 
 	for rpkg in fs::read_dir(&runtime_folder).wrap_err("Couldn't read runtime folder")? {
 		let rpkg = rpkg?;
-		if let Some((_, patch)) = regex_captures!(r"patch([0-9]+).rpkg", &rpkg.file_name().to_string_lossy()) {
+		if let Some((_, patch)) = regex_captures!(r"patch([0-9]+)\.rpkg$", &rpkg.file_name().to_string_lossy()) {
 			let patch = patch.parse::<usize>()?;
 
 			if let Some(partition) = partitions
@@ -548,9 +483,26 @@ pub fn load_game_files(
 						})?;
 					}
 				}
+			} else if clear_mods {
+				fs::remove_file(rpkg.path()).suggestion("make sure the game is fully closed before applying mods")?;
 			} else {
 				world.emit_diagnostic(Diagnostic {
-					kind: DiagnosticKind::UnrecognizedPartitionPatch {
+					kind: DiagnosticKind::UnrecognizedPartition {
+						file_name: rpkg.file_name().to_string_lossy().to_string()
+					},
+					target: DiagnosticTarget::None
+				})?;
+			}
+		} else if regex_is_match!(r"^(chunk|dlc)([0-9]+)\.rpkg$", &rpkg.file_name().to_string_lossy())
+			&& !partitions
+				.iter()
+				.any(|p| p.filename(PatchId::Base) == rpkg.file_name().to_string_lossy())
+		{
+			if clear_mods {
+				fs::remove_file(rpkg.path()).suggestion("make sure the game is fully closed before applying mods")?;
+			} else {
+				world.emit_diagnostic(Diagnostic {
+					kind: DiagnosticKind::UnrecognizedPartition {
 						file_name: rpkg.file_name().to_string_lossy().to_string()
 					},
 					target: DiagnosticTarget::None
@@ -582,317 +534,6 @@ pub fn load_game_files(
 		.wrap_err("Couldn't mount partitions")?;
 
 	(runtime_folder, package_definition, partition_manager)
-}
-
-/// The name of a partition in HITMAN 3.
-#[derive(
-	PartialOrd,
-	Ord,
-	Debug,
-	Hash,
-	PartialEq,
-	Eq,
-	Serialize,
-	Deserialize,
-	Clone,
-	better_rune_derive::Any,
-	rkyv::Archive,
-	rkyv::Serialize,
-	rkyv::Deserialize,
-)]
-#[repr(transparent)]
-#[rune(item = ::simple_mod_framework)]
-#[rune_derive(DEBUG_FMT, CLONE, PARTIAL_EQ, EQ)]
-#[rune(constructor)]
-#[rune_functions(Self::r_real_candidates)]
-pub struct NominalPartition(
-	#[rkyv(with = EcoStringAsBytes)]
-	#[rune(get, set, as_into = String)]
-	pub EcoString
-);
-
-impl Deref for NominalPartition {
-	type Target = EcoString;
-
-	fn deref(&self) -> &Self::Target {
-		&self.0
-	}
-}
-
-impl NominalPartition {
-	#[rune::function(instance, path = Self::real_candidates)]
-	fn r_real_candidates(&self, platform: VersionPlatform) -> Option<Vec<RealPartition>> {
-		self.real_candidates(platform)
-	}
-
-	pub fn real_candidates(&self, platform: impl Into<VersionPlatform>) -> Option<Vec<RealPartition>> {
-		let platform = platform.into();
-
-		match (platform.version, platform.platform) {
-			(GlacierGame::H1, Platform::Epic) => match &self.0 {
-				x if [
-					"season3",
-					"ancestral",
-					"edgy",
-					"elegant",
-					"wet",
-					"trapped",
-					"golden",
-					"season2",
-					"opulent",
-					"caged",
-					"greedy",
-					"salty",
-					"hawk",
-					"theark",
-					"skunk",
-					"mongoose",
-					"colombia",
-					"miami",
-					"sheep"
-				]
-				.contains(&x.as_str()) =>
-				{
-					None
-				}
-
-				x if [
-					"super",
-					"base",
-					"legacy",
-					"season1",
-					"hokkaido",
-					"colorado",
-					"bangkok",
-					"marrakesh",
-					"coastaltown",
-					"paris"
-				]
-				.contains(&x.as_str()) =>
-				{
-					Some(vec![RealPartition("Base Game & Polar Bear".into())])
-				}
-
-				// On Epic there are no other partitions, so just override it to Base Game & Polar Bear
-				x if x.starts_with("h1-") => Some(vec![RealPartition("Base Game & Polar Bear".into())]),
-
-				x if x.starts_with("h2-") => None,
-				x if x.starts_with("h3-") => None,
-				x if x.starts_with("fl-") => None,
-
-				x => Some(vec![RealPartition(x.to_owned())])
-			},
-
-			(GlacierGame::H1, _) => match &self.0 {
-				x if x == "super" || x == "base" || x == "legacy" || x == "season1" => {
-					Some(vec![RealPartition("Base Game & Polar Bear".into())])
-				}
-
-				x if [
-					"season3",
-					"ancestral",
-					"edgy",
-					"elegant",
-					"wet",
-					"trapped",
-					"golden",
-					"season2",
-					"opulent",
-					"caged",
-					"greedy",
-					"salty",
-					"hawk",
-					"theark",
-					"skunk",
-					"mongoose",
-					"colombia",
-					"miami",
-					"sheep"
-				]
-				.contains(&x.as_str()) =>
-				{
-					None
-				}
-
-				x if x == "hokkaido" => Some(vec![RealPartition("Snow Crane".into())]),
-				x if x == "colorado" => Some(vec![RealPartition("Bull".into())]),
-				x if x == "bangkok" => Some(vec![RealPartition("Tiger".into())]),
-				x if x == "marrakesh" => Some(vec![
-					RealPartition("Spider".into()),
-					RealPartition("Copperhead & Python (& Mamba)".into()),
-				]),
-				x if x == "coastaltown" => Some(vec![
-					RealPartition("Octopus".into()),
-					RealPartition("Copperhead & Python (& Mamba)".into()),
-				]),
-				x if x == "paris" => Some(vec![RealPartition("Peacock".into())]),
-
-				x if x.starts_with("h1-") => Some(vec![RealPartition(x.trim_start_matches("h1-").into())]),
-				x if x.starts_with("h2-") => None,
-				x if x.starts_with("h3-") => None,
-				x if x.starts_with("fl-") => None,
-
-				x => Some(vec![RealPartition(x.to_owned())])
-			},
-
-			(GlacierGame::H2, _) => match &self.0 {
-				x if x == "super" || x == "base" || x == "legacy" || x == "season1" || x == "season2" => {
-					Some(vec![RealPartition("Base Game & Polar Bear".into())])
-				}
-
-				x if ["season3", "ancestral", "edgy", "elegant", "wet", "trapped", "golden"].contains(&x.as_str()) => {
-					None
-				}
-
-				x if x == "opulent" => Some(vec![RealPartition("Stingray (Opulent)".into())]),
-				x if x == "caged" => Some(vec![RealPartition("Falcon (Caged)".into())]),
-				x if x == "greedy" => Some(vec![RealPartition("Raccoon (Greedy)".into())]),
-				x if x == "salty" => Some(vec![RealPartition("Seagull (Salty)".into())]),
-				x if x == "hawk" => Some(vec![RealPartition("Hawk (Himmelstein)".into())]),
-				x if x == "theark" => Some(vec![RealPartition("Magpie (Isle of Sgàil)".into())]),
-				x if x == "skunk" => Some(vec![
-					RealPartition("Skunk (Whittleton Creek)".into()),
-					RealPartition("Cottonmouth & GarterSnake (Flamingo/Skunk)".into()),
-				]),
-				x if x == "mongoose" => Some(vec![
-					RealPartition("Mongoose (Mumbai)".into()),
-					RealPartition("Anaconda & KingCobra (Hippo/Mongoose)".into()),
-				]),
-				x if x == "colombia" => Some(vec![
-					RealPartition("Hippo (Santa Fortuna)".into()),
-					RealPartition("Anaconda & KingCobra (Hippo/Mongoose)".into()),
-				]),
-				x if x == "miami" => Some(vec![
-					RealPartition("Flamingo (Miami)".into()),
-					RealPartition("Cottonmouth & GarterSnake (Flamingo/Skunk)".into()),
-				]),
-
-				x if x == "sheep" => Some(vec![
-					RealPartition("Sheep (content in base)".into()),
-					RealPartition("Base Game & Polar Bear".into()),
-				]),
-
-				x if x == "hokkaido" => Some(vec![RealPartition("Snow Crane (Hokkaido)".into())]),
-				x if x == "colorado" => Some(vec![RealPartition("Bull (Colorado)".into())]),
-				x if x == "bangkok" => Some(vec![RealPartition("Tiger (Bangkok)".into())]),
-				x if x == "marrakesh" => Some(vec![
-					RealPartition("Spider (Marrakech)".into()),
-					RealPartition("Copperhead, Python & Mamba (Sapienza/Marrakesh)".into()),
-				]),
-				x if x == "coastaltown" => Some(vec![
-					RealPartition("Octopus (Sapienza)".into()),
-					RealPartition("Copperhead, Python & Mamba (Sapienza/Marrakesh)".into()),
-				]),
-				x if x == "paris" => Some(vec![RealPartition("Peacock (Paris)".into())]),
-
-				x if x.starts_with("h1-") => None,
-				x if x.starts_with("h2-") => Some(vec![RealPartition(x.trim_start_matches("h2-").into())]),
-				x if x.starts_with("h3-") => None,
-				x if x.starts_with("fl-") => None,
-
-				x => Some(vec![RealPartition(x.to_owned())])
-			},
-
-			(GlacierGame::H3, _) => match &self.0 {
-				x if x.starts_with("h1-") => None,
-				x if x.starts_with("h2-") => None,
-				x if x.starts_with("h3-") => Some(vec![RealPartition(x.trim_start_matches("h3-").into())]),
-				x if x.starts_with("fl-") => None,
-
-				x => Some(vec![RealPartition(x.to_owned())])
-			},
-
-			(GlacierGame::FL, _) => match &self.0 {
-				x if x.starts_with("h1-") => None,
-				x if x.starts_with("h2-") => None,
-				x if x.starts_with("h3-") => None,
-				x if x.starts_with("fl-") => Some(vec![RealPartition(x.trim_start_matches("fl-").into())]),
-
-				x => Some(vec![RealPartition(x.to_owned())])
-			}
-		}
-	}
-}
-
-/// The name of a partition in the currently deploying game.
-#[derive(
-	PartialOrd,
-	Ord,
-	Debug,
-	Hash,
-	PartialEq,
-	Eq,
-	Serialize,
-	Deserialize,
-	Clone,
-	Type,
-	better_rune_derive::Any,
-	rkyv::Archive,
-	rkyv::Serialize,
-	rkyv::Deserialize,
-)]
-#[rune(item = ::simple_mod_framework)]
-#[rune_derive(DEBUG_FMT, CLONE, PARTIAL_EQ, EQ)]
-#[repr(transparent)]
-pub struct RealPartition(
-	#[rkyv(with = EcoStringAsBytes)]
-	#[rune(get, set, as_into = String)]
-	#[specta(type = String)]
-	pub EcoString
-);
-
-impl Deref for RealPartition {
-	type Target = EcoString;
-
-	fn deref(&self) -> &Self::Target {
-		&self.0
-	}
-}
-
-/// Represents a specific version of a specific game resource, by its RuntimeID and partition.
-#[derive(
-	PartialOrd,
-	Ord,
-	Hash,
-	PartialEq,
-	Eq,
-	Serialize,
-	Deserialize,
-	Clone,
-	Type,
-	better_rune_derive::Any,
-	rkyv::Archive,
-	rkyv::Serialize,
-	rkyv::Deserialize,
-)]
-#[rune(item = ::simple_mod_framework)]
-#[rune_derive(DEBUG_FMT, CLONE, PARTIAL_EQ, EQ)]
-#[rune(constructor)]
-pub struct ResourceSpecifier {
-	#[rune(get, set)]
-	pub id: RuntimeID,
-
-	#[rune(get, set)]
-	pub partition: RealPartition
-}
-
-impl Debug for ResourceSpecifier {
-	fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-		write!(f, "{} in {}", self.id, self.partition.0)
-	}
-}
-
-#[macro_export]
-macro_rules! resource_in {
-	($id:expr, $partition:literal, $game:expr) => {
-		$crate::game::ResourceSpecifier {
-			id: ::glacier_commons::rid!($id),
-			partition: $crate::game::NominalPartition($partition.into())
-				.real_candidates($game)
-				.unwrap()[0]
-				.to_owned()
-		}
-	};
 }
 
 #[derive(Debug, Clone)]
@@ -1025,8 +666,7 @@ impl Output for GameOutput {
 pub struct Filesystem {
 	mods_folder: PathBuf,
 	mods: Vec<ModID>,
-	manifests: PapayaMap<ModID, Arc<Manifest>>,
-	partition_names: PapayaSet<EcoString>
+	manifests: PapayaMap<ModID, Arc<Manifest>>
 }
 
 impl Filesystem {
@@ -1037,7 +677,7 @@ impl Filesystem {
 		let mods: Vec<ModID> = fs::read_dir(&mods_folder)?
 			.collect::<Result<Vec<_>, _>>()?
 			.into_iter()
-			.filter(|x| x.file_name() != "DO NOT TOUCH THIS FOLDER")
+			.filter(|x| x.path().is_dir())
 			.sorted_by_key(|x| x.file_name())
 			.map(|x| {
 				ModID::try_from(EcoString::from(x.file_name().to_string_lossy()))
@@ -1048,7 +688,6 @@ impl Filesystem {
 		Self {
 			mods,
 			mods_folder,
-			partition_names: Default::default(),
 			manifests: Default::default()
 		}
 	}
@@ -1109,63 +748,23 @@ impl Mods for Filesystem {
 	#[try_fn]
 	#[wrap_err("Couldn't read content folder {} in mod {}", content_folder.as_str(), id.as_str())]
 	#[instrument(skip_all)]
-	fn read_mod_content_folder(
-		&self,
-		id: &ModID,
-		content_folder: &RelativePath
-	) -> Result<Vec<(NominalPartition, Vec<RelativePathBuf>)>> {
+	fn read_mod_content_folder(&self, id: &ModID, content_folder: &RelativePath) -> Result<Vec<RelativePathBuf>> {
 		let mod_path = self.get_mod_root(id).unwrap();
 
-		let mut partition_folders = content_folder
-			.to_logical_path(&mod_path)
-			.read_dir()
-			.wrap_err("Couldn't read content folder entries")?
-			.collect::<Result<Vec<_>, _>>()?;
+		WalkDir::new(content_folder.to_logical_path(&mod_path))
+			.sort_by_file_name()
+			.into_iter()
+			.map(|entry| {
+				let entry = entry.wrap_err("Error reading partition folder")?;
 
-		partition_folders.sort_by_key(|x| x.file_name());
-
-		partition_folders
-			.into_par_iter()
-			.map(|partition_folder| {
-				if partition_folder.file_type()?.is_dir() {
-					let partition_folder_name = partition_folder.file_name();
-					let partition_folder_name = partition_folder_name.to_str().expect("Non UTF-8 file name");
-
-					if !self.partition_names.pin().contains(partition_folder_name) {
-						self.partition_names.pin().insert(partition_folder_name.into());
-					}
-
-					Ok((
-						NominalPartition(
-							self.partition_names
-								.pin()
-								.get(partition_folder_name)
-								.unwrap()
-								.to_owned()
-						),
-						WalkDir::new(partition_folder.path())
-							.sort_by_file_name()
-							.into_iter()
-							.map(|entry| {
-								let entry = entry.wrap_err("Error reading partition folder")?;
-
-								if entry.file_type().is_file() && entry.path().extension().is_some() {
-									Ok(Some(entry.path().relative_to(&mod_path)?))
-								} else {
-									Ok(None)
-								}
-							})
-							.flatten_ok()
-							.collect::<Result<Vec<_>>>()?
-					))
+				if entry.file_type().is_file() && entry.path().extension().is_some() {
+					Ok(Some(entry.path().relative_to(&mod_path)?))
 				} else {
-					intentional_halt!(
-						self.get_mod_manifest(id)?.id,
-						"Content folders should contain partition folders, not files"
-					);
+					Ok(None)
 				}
 			})
-			.collect::<Result<_>>()?
+			.flatten_ok()
+			.collect::<Result<Vec<_>>>()?
 	}
 
 	#[try_fn]

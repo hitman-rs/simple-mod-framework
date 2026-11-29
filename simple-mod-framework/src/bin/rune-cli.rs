@@ -10,7 +10,6 @@ use simple_mod_framework::{
 	scripts::{fs_module, install_glacier_bin1_modules, io_module, qn_additions_module, script_context},
 	world::{Diagnostics, Mods}
 };
-use simple_mod_framework_core::game::NominalPartition;
 use simple_mod_framework_types::{Manifest, ModID};
 
 const VERSION: &str = "0.14.0";
@@ -50,11 +49,7 @@ fn main() {
 					unimplemented!()
 				}
 
-				fn read_mod_content_folder(
-					&self,
-					_: &ModID,
-					_: &RelativePath
-				) -> Result<Vec<(NominalPartition, Vec<RelativePathBuf>)>> {
+				fn read_mod_content_folder(&self, _: &ModID, _: &RelativePath) -> Result<Vec<RelativePathBuf>> {
 					unimplemented!()
 				}
 

@@ -1,7 +1,6 @@
 use std::{str::FromStr, sync::Arc};
 
 use color_eyre::eyre::{OptionExt, Result, WrapErr, bail};
-use ecow::EcoString;
 use glacier_commons::{
 	game::GlacierGame,
 	metadata::{ReferenceFlags, ReferenceType, ResourceMetadata, ResourceReference, ResourceType, RuntimeID},
@@ -12,11 +11,7 @@ use indexmap::IndexMap;
 use relative_path::RelativePath;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, from_str, to_string};
-use simple_mod_framework_core::{
-	game::{GameContext, NominalPartition, ResourceSpecifier},
-	resource_in,
-	utils::ResultExt
-};
+use simple_mod_framework_core::{game::GameContext, utils::ResultExt};
 use simple_mod_framework_types::{Localisation, ModID, NonEmptyString, VersionPlatform};
 use tonytools::{clng::CLNG, ditl::DITL, dlge::DLGE, locr::LOCR, rtlv::RTLV};
 use tryvial::try_fn;
@@ -96,7 +91,7 @@ fn check_and_insert(
 #[rune(constructor)]
 pub struct OverwriteLanguageFile {
 	#[rune(get, set)]
-	pub id: ResourceSpecifier,
+	pub id: RuntimeID,
 
 	#[rune(get, set)]
 	pub filetype: ResourceType,
@@ -108,11 +103,11 @@ pub struct OverwriteLanguageFile {
 register_operation!(OverwriteLanguageFile);
 
 impl GraphOperation for OverwriteLanguageFile {
-	fn get_required(&self, _: VersionPlatform) -> Vec<ResourceSpecifier> {
+	fn get_required(&self, _: VersionPlatform) -> Vec<RuntimeID> {
 		vec![]
 	}
 
-	fn get_affected(&self, _: VersionPlatform) -> Vec<ResourceSpecifier> {
+	fn get_affected(&self, _: VersionPlatform) -> Vec<RuntimeID> {
 		vec![self.id.to_owned()]
 	}
 
@@ -204,10 +199,9 @@ impl GraphOperation for OverwriteLanguageFile {
 #[try_fn]
 fn analyse_overwrite_language(
 	_: &dyn Mods,
-	game: &GameContext,
+	_: &GameContext,
 	_: &ModID,
-	attribution: &str,
-	partition: &EcoString,
+	_: &str,
 	file: &RelativePath,
 	file_contents: Vec<u8>
 ) -> Result<Vec<Operation>> {
@@ -215,36 +209,28 @@ fn analyse_overwrite_language(
 		.wrap_err("HMLanguages JSON was not valid JSON")
 		.intentional()?;
 
-	if let Some(spec) = game.realise_resource_specifier(
-		RuntimeID::from_str(
-			data.get("hash")
-				.ok_or_eyre("HMLanguages file had no hash")
-				.intentional()?
-				.as_str()
-				.ok_or_eyre("HMLanguages file hash key was not string")
-				.intentional()?
-		)?,
-		NominalPartition(partition.to_owned())
-	)? {
-		vec![
-			OverwriteLanguageFile {
-				id: spec,
-				filetype: file
-					.file_name()
-					.unwrap()
-					.split('.')
-					.nth(1)
-					.unwrap()
-					.to_uppercase()
-					.try_into()?,
-				data: data.into()
-			}
-			.into(),
-		]
-	} else {
-		log::debug!(target: attribution, "Skipping content file {} as partition is not valid for current game", file.as_str());
-		vec![]
-	}
+	vec![
+		OverwriteLanguageFile {
+			id: RuntimeID::from_str(
+				data.get("hash")
+					.ok_or_eyre("HMLanguages file had no hash")
+					.intentional()?
+					.as_str()
+					.ok_or_eyre("HMLanguages file hash key was not string")
+					.intentional()?
+			)?,
+			filetype: file
+				.file_name()
+				.unwrap()
+				.split('.')
+				.nth(1)
+				.unwrap()
+				.to_uppercase()
+				.try_into()?,
+			data: data.into()
+		}
+		.into(),
+	]
 }
 
 #[linkme::distributed_slice(ANALYSERS)]
@@ -277,11 +263,11 @@ static ANALYSE_RTLV: Analyser = Analyser {
 	analyse: analyse_overwrite_language
 };
 
-const HUD_LOCALISATION_WOA: &str =
-	"[assembly:/localization/hitman6/conversations/ui/pro/hud.sweetmenutext].pc_localized-textlist";
+const HUD_LOCALISATION_WOA: RuntimeID =
+	rid!("[assembly:/localization/hitman6/conversations/ui/pro/hud.sweetmenutext].pc_localized-textlist");
 
-const HUD_LOCALISATION_FL: &str =
-	"[assembly:/_knt/localization/knt/conversations/ui/ui_menutext.sweetmenutext].localized-textlist";
+const HUD_LOCALISATION_FL: RuntimeID =
+	rid!("[assembly:/_knt/localization/knt/conversations/ui/ui_menutext.sweetmenutext].localized-textlist");
 
 #[derive(Serialize, Deserialize, Clone, Debug, better_rune_derive::Any)]
 #[rune(item = ::simple_mod_framework::graph)]
@@ -294,19 +280,19 @@ pub struct AddLocalisation {
 register_operation!(AddLocalisation);
 
 impl GraphOperation for AddLocalisation {
-	fn get_required(&self, platform: VersionPlatform) -> Vec<ResourceSpecifier> {
+	fn get_required(&self, platform: VersionPlatform) -> Vec<RuntimeID> {
 		vec![if platform.version == GlacierGame::FL {
-			resource_in!(HUD_LOCALISATION_FL, "super", platform)
+			HUD_LOCALISATION_FL
 		} else {
-			resource_in!(HUD_LOCALISATION_WOA, "super", platform)
+			HUD_LOCALISATION_WOA
 		}]
 	}
 
-	fn get_affected(&self, platform: VersionPlatform) -> Vec<ResourceSpecifier> {
+	fn get_affected(&self, platform: VersionPlatform) -> Vec<RuntimeID> {
 		vec![if platform.version == GlacierGame::FL {
-			resource_in!(HUD_LOCALISATION_FL, "super", platform)
+			HUD_LOCALISATION_FL
 		} else {
-			resource_in!(HUD_LOCALISATION_WOA, "super", platform)
+			HUD_LOCALISATION_WOA
 		}]
 	}
 
@@ -328,10 +314,10 @@ impl GraphOperation for AddLocalisation {
 		log::trace!(target: attribution.source.as_str(), "Acquiring resources");
 
 		let res = &state
-			.get_resource(&if state.game.version == GlacierGame::FL {
-				resource_in!(HUD_LOCALISATION_FL, "super", &*state.game)
+			.get_resource(if state.game.version == GlacierGame::FL {
+				HUD_LOCALISATION_FL
 			} else {
-				resource_in!(HUD_LOCALISATION_WOA, "super", &*state.game)
+				HUD_LOCALISATION_WOA
 			})
 			.await?;
 
@@ -687,9 +673,9 @@ impl GraphOperation for AddLocalisation {
 
 		vec![Mutation::SetResourceValue {
 			resource: if state.game.version == GlacierGame::FL {
-				resource_in!(HUD_LOCALISATION_FL, "super", &*state.game)
+				HUD_LOCALISATION_FL
 			} else {
-				resource_in!(HUD_LOCALISATION_WOA, "super", &*state.game)
+				HUD_LOCALISATION_WOA
 			},
 			value: ResourceState {
 				metadata: ResourceMetadata::try_from(from_str::<RpkgResourceMeta>(&meta)?)?,
@@ -704,7 +690,7 @@ impl GraphOperation for AddLocalisation {
 #[rune(constructor)]
 pub struct OverrideLocalisation {
 	#[rune(get, set)]
-	pub id: ResourceSpecifier,
+	pub id: RuntimeID,
 
 	#[rune(get, set)]
 	pub data: Vec<(NonEmptyString, Localisation)>
@@ -713,11 +699,11 @@ pub struct OverrideLocalisation {
 register_operation!(OverrideLocalisation);
 
 impl GraphOperation for OverrideLocalisation {
-	fn get_required(&self, _: VersionPlatform) -> Vec<ResourceSpecifier> {
+	fn get_required(&self, _: VersionPlatform) -> Vec<RuntimeID> {
 		vec![self.id.to_owned()]
 	}
 
-	fn get_affected(&self, _: VersionPlatform) -> Vec<ResourceSpecifier> {
+	fn get_affected(&self, _: VersionPlatform) -> Vec<RuntimeID> {
 		vec![self.id.to_owned()]
 	}
 
@@ -738,7 +724,7 @@ impl GraphOperation for OverrideLocalisation {
 	async fn evaluate(self, attribution: Attribution, state: Arc<State<impl World>>) -> Result<Vec<Mutation>> {
 		log::trace!(target: attribution.source.as_str(), "Acquiring resources");
 
-		let res = &state.get_resource(&self.id).await?;
+		let res = &state.get_resource(self.id).await?;
 
 		let locr = LOCR::new(
 			tonytools::hashlist::HashList {
@@ -858,41 +844,33 @@ impl GraphOperation for OverrideLocalisation {
 #[linkme::distributed_slice(ANALYSERS)]
 static ANALYSE_LOCALISATION_PATCH: Analyser = Analyser {
 	file_type: "localisation.patch.json",
-	analyse: |_, game, _, attribution, partition, file, file_contents| {
+	analyse: |_, _, _, _, _, file_contents| {
 		let data: Value = serde_json::from_slice(&file_contents)
 			.wrap_err("Localisation patch JSON was not valid JSON")
 			.intentional()?;
 
-		if let Some(spec) = game.realise_resource_specifier(
-			RuntimeID::from_str(
-				data.get("id")
-					.ok_or_eyre("Localisation patch had no id key")
-					.intentional()?
-					.as_str()
-					.ok_or_eyre("Localisation patch id key was not string")
-					.intentional()?
-			)?,
-			NominalPartition(partition.to_owned())
-		)? {
-			Ok(vec![
-				OverrideLocalisation {
-					id: spec,
-					data: serde_json::from_value::<IndexMap<NonEmptyString, Localisation>>(
-						data.get("lines")
-							.ok_or_eyre("Localisation patch had no lines key")
-							.intentional()?
-							.to_owned()
-					)
-					.wrap_err("Localisation patch lines were not valid")?
-					.into_iter()
-					.collect()
-				}
-				.into(),
-			])
-		} else {
-			log::debug!(target: attribution, "Skipping content file {} as partition is not valid for current game", file.as_str());
-			Ok(vec![])
-		}
+		Ok(vec![
+			OverrideLocalisation {
+				id: RuntimeID::from_str(
+					data.get("id")
+						.ok_or_eyre("Localisation patch had no id key")
+						.intentional()?
+						.as_str()
+						.ok_or_eyre("Localisation patch id key was not string")
+						.intentional()?
+				)?,
+				data: serde_json::from_value::<IndexMap<NonEmptyString, Localisation>>(
+					data.get("lines")
+						.ok_or_eyre("Localisation patch had no lines key")
+						.intentional()?
+						.to_owned()
+				)
+				.wrap_err("Localisation patch lines were not valid")?
+				.into_iter()
+				.collect()
+			}
+			.into(),
+		])
 	}
 };
 
@@ -901,7 +879,7 @@ static ANALYSE_LOCALISATION_PATCH: Analyser = Analyser {
 #[rune(constructor)]
 pub struct WriteLocalisedLine {
 	#[rune(get, set)]
-	pub line: ResourceSpecifier,
+	pub line: RuntimeID,
 
 	#[rune(get, set)]
 	pub loc: String
@@ -914,11 +892,11 @@ impl GraphOperation for WriteLocalisedLine {
 		false
 	}
 
-	fn get_required(&self, _: VersionPlatform) -> Vec<ResourceSpecifier> {
+	fn get_required(&self, _: VersionPlatform) -> Vec<RuntimeID> {
 		vec![]
 	}
 
-	fn get_affected(&self, _: VersionPlatform) -> Vec<ResourceSpecifier> {
+	fn get_affected(&self, _: VersionPlatform) -> Vec<RuntimeID> {
 		vec![self.line.to_owned()]
 	}
 
@@ -941,12 +919,12 @@ impl GraphOperation for WriteLocalisedLine {
 			resource: self.line.to_owned(),
 			value: ResourceState {
 				metadata: ResourceMetadata {
-					id: self.line.id,
+					id: self.line,
 					resource_type: resource_type!("LINE"),
 					compressed: ResourceMetadata::infer_compressed(resource_type!("LINE")),
 					scrambled: ResourceMetadata::infer_scrambled(resource_type!("LINE")),
 					references: vec![ResourceReference {
-						resource: rid!(HUD_LOCALISATION_WOA),
+						resource: HUD_LOCALISATION_WOA,
 						flags: ReferenceFlags {
 							reference_type: ReferenceType::Install,
 							acquired: false,

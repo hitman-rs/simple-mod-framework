@@ -72,6 +72,7 @@ mident.workspace = true
 papaya.workspace = true
 parking_lot = { workspace = true, features = ["hardware-lock-elision"] }
 pelite.workspace = true
+petgraph.workspace = true
 pico-args.workspace = true
 quickentity-rs = { workspace = true, features = [
     "all-games",
@@ -132,16 +133,7 @@ built = { version = "0.8.1", features = ["gix"] }
 
 [features]
 run = ["fern", "tracing-subscriber", "tracing-error", "mimalloc"]
-bench = ["rpkg-diff", "mimalloc"]
 rune-cli = ["rune/cli"]
-
-[dev-dependencies]
-divan.workspace = true
-
-[[bench]]
-name = "corpus"
-harness = false
-required-features = ["bench"]
 
 [[bin]]
 name = "simple-mod-framework"

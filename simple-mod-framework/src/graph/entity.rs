@@ -1,23 +1,12 @@
 use std::sync::Arc;
 
 use color_eyre::eyre::{Result, WrapErr, eyre};
-use ecow::{EcoString, eco_format};
 use glacier_bin1::{deserialize, ser::Bin1Serializer, serialize};
 use glacier_commons::{game::GlacierGame, metadata::RuntimeID, rid};
-use lazy_regex::regex_replace;
-use quickentity_rs::{
-	apply_patch,
-	entity::{Entity, SubType},
-	patch::Patch,
-	variant::Variant
-};
+use quickentity_rs::{apply_patch, entity::Entity, patch::Patch, variant::Variant};
 use serde::{Deserialize, Serialize};
-use simple_mod_framework_core::{
-	game::{NominalPartition, ResourceSpecifier},
-	intentional_halt,
-	utils::ResultExt
-};
-use simple_mod_framework_types::{PackageDefinitionEntity, VersionPlatform};
+use simple_mod_framework_core::{intentional_halt, utils::ResultExt};
+use simple_mod_framework_types::VersionPlatform;
 use tryvial::try_fn;
 use xxhash_rust::xxh3::xxh3_64;
 
@@ -42,9 +31,6 @@ const SHARED_BLUEPRINT_ENTITIES: [RuntimeID; 3] = [
 #[rune(constructor)]
 pub struct ApplyQuickEntityPatch {
 	#[rune(get, set)]
-	pub specs: (ResourceSpecifier, ResourceSpecifier),
-
-	#[rune(get, set)]
 	pub data: Patch
 }
 
@@ -55,12 +41,12 @@ impl GraphOperation for ApplyQuickEntityPatch {
 		false
 	}
 
-	fn get_required(&self, _: VersionPlatform) -> Vec<ResourceSpecifier> {
-		vec![self.specs.0.to_owned(), self.specs.1.to_owned()]
+	fn get_required(&self, _: VersionPlatform) -> Vec<RuntimeID> {
+		vec![self.data.factory, self.data.blueprint]
 	}
 
-	fn get_affected(&self, _: VersionPlatform) -> Vec<ResourceSpecifier> {
-		vec![self.specs.0.to_owned(), self.specs.1.to_owned()]
+	fn get_affected(&self, _: VersionPlatform) -> Vec<RuntimeID> {
+		vec![self.data.factory, self.data.blueprint]
 	}
 
 	fn get_hash(&self) -> u64 {
@@ -80,9 +66,9 @@ impl GraphOperation for ApplyQuickEntityPatch {
 	async fn evaluate(self, attribution: Attribution, state: Arc<State<impl World>>) -> Result<Vec<Mutation>> {
 		log::trace!(target: attribution.source.as_str(), "Acquiring resources");
 
-		let fac_states = state.get_resource_states(&self.specs.0).await?;
+		let fac_states = state.get_resource_states(self.data.factory).await?;
 		let (fac_attr, fac_res) = fac_states.back().unwrap();
-		let blu_states = state.get_resource_states(&self.specs.1).await?;
+		let blu_states = state.get_resource_states(self.data.blueprint).await?;
 		let (blu_attr, blu_res) = blu_states.back().unwrap();
 
 		let prev_states_artifacts = || {
@@ -332,7 +318,7 @@ impl GraphOperation for ApplyQuickEntityPatch {
 					})?;
 				}
 
-				if SHARED_BLUEPRINT_ENTITIES.contains(&self.specs.1.id) && entity.sub_entities.len() != 1 {
+				if SHARED_BLUEPRINT_ENTITIES.contains(&self.data.blueprint) && entity.sub_entities.len() != 1 {
 					intentional_halt!(
 						attribution.source,
 						if state.config.developer_mode {
@@ -421,43 +407,20 @@ impl GraphOperation for ApplyQuickEntityPatch {
 				log::trace!(target: attribution.source.as_str(), "Finalising");
 
 				mutations.push(Mutation::SetResourceValue {
-					resource: self.specs.0.to_owned(),
+					resource: self.data.factory,
 					value: ResourceState {
 						metadata: fac_meta,
 						data: fac_data?
 					}
 				});
+
 				mutations.push(Mutation::SetResourceValue {
-					resource: self.specs.1,
+					resource: self.data.blueprint,
 					value: ResourceState {
 						metadata: blu_meta,
 						data: blu_data?
 					}
 				});
-
-				if (entity.sub_type == SubType::Scene || entity.sub_type == SubType::Brick)
-					&& let Some(path) = entity.factory.get_path()
-				{
-					mutations.push(Mutation::AddPackageDefinitionEntry {
-						data: PackageDefinitionEntity {
-							partition: eco_format!(
-								"{}-{}",
-								match state.game.version {
-									GlacierGame::H1 => "h1",
-									GlacierGame::H2 => "h2",
-									GlacierGame::H3 => "h3",
-									GlacierGame::FL => "fl"
-								},
-								*self.specs.0.partition
-							)
-							.try_into()
-							.unwrap(),
-							path: EcoString::from(regex_replace!(r"\.pc_([a-z_]+)$", &path, ".$1"))
-								.try_into()
-								.map_err(|e| eyre!("Invalid factory path: {e}"))?
-						}
-					})
-				}
 			}}
 		}
 
@@ -475,35 +438,12 @@ impl GraphOperation for ApplyQuickEntityPatch {
 #[linkme::distributed_slice(ANALYSERS)]
 static ANALYSE_PATCH: Analyser = Analyser {
 	file_type: "entity.patch.json",
-	analyse: |_, game, _, attribution, partition, file, file_contents| {
+	analyse: |_, _, _, _, _, file_contents| {
 		let data: Patch = serde_json::from_slice(&file_contents)
 			.wrap_err("Patch JSON was not valid QN patch")
 			.intentional()?;
 
-		let factory = game.infer_resource_specifier(data.factory)?.map_or_else(
-			|| game.realise_resource_specifier(data.factory, NominalPartition(partition.to_owned())),
-			|x| Ok(Some(x))
-		)?;
-
-		let blueprint = game.infer_resource_specifier(data.blueprint)?.map_or_else(
-			|| game.realise_resource_specifier(data.blueprint, NominalPartition(partition.to_owned())),
-			|x| Ok(Some(x))
-		)?;
-
-		if let Some(factory) = factory
-			&& let Some(blueprint) = blueprint
-		{
-			Ok(vec![
-				ApplyQuickEntityPatch {
-					specs: (factory, blueprint),
-					data
-				}
-				.into(),
-			])
-		} else {
-			log::debug!(target: attribution, "Skipping content file {} as partition is not valid for current game", file.as_str());
-			Ok(vec![])
-		}
+		Ok(vec![ApplyQuickEntityPatch { data }.into()])
 	}
 };
 
@@ -511,9 +451,6 @@ static ANALYSE_PATCH: Analyser = Analyser {
 #[rune(item = ::simple_mod_framework::graph)]
 #[rune(constructor)]
 pub struct OverwriteEntity {
-	#[rune(get, set)]
-	pub specs: (ResourceSpecifier, ResourceSpecifier),
-
 	#[rune(get, set)]
 	pub data: Entity
 }
@@ -525,12 +462,12 @@ impl GraphOperation for OverwriteEntity {
 		false
 	}
 
-	fn get_required(&self, _: VersionPlatform) -> Vec<ResourceSpecifier> {
+	fn get_required(&self, _: VersionPlatform) -> Vec<RuntimeID> {
 		vec![]
 	}
 
-	fn get_affected(&self, _: VersionPlatform) -> Vec<ResourceSpecifier> {
-		vec![self.specs.0.to_owned(), self.specs.1.to_owned()]
+	fn get_affected(&self, _: VersionPlatform) -> Vec<RuntimeID> {
+		vec![self.data.factory, self.data.blueprint]
 	}
 
 	fn get_hash(&self) -> u64 {
@@ -548,7 +485,7 @@ impl GraphOperation for OverwriteEntity {
 
 	#[try_fn]
 	async fn evaluate(self, attribution: Attribution, state: Arc<State<impl World>>) -> Result<Vec<Mutation>> {
-		if SHARED_BLUEPRINT_ENTITIES.contains(&self.specs.1.id) && self.data.sub_entities.len() != 1 {
+		if SHARED_BLUEPRINT_ENTITIES.contains(&self.data.blueprint) && self.data.sub_entities.len() != 1 {
 			intentional_halt!(
 				attribution.source,
 				if state.config.developer_mode {
@@ -573,30 +510,6 @@ impl GraphOperation for OverwriteEntity {
 					.intentional()
 					.with_artifacts(|| vec![("Entity being converted".into(), serde_json::to_vec(&self.data).unwrap())])?;
 
-				if (self.data.sub_type == SubType::Scene || self.data.sub_type == SubType::Brick)
-					&& let Some(path) = self.data.factory.get_path()
-				{
-					mutations.push(Mutation::AddPackageDefinitionEntry {
-						data: PackageDefinitionEntity {
-							partition: eco_format!(
-								"{}-{}",
-								match state.game.version {
-									GlacierGame::H1 => "h1",
-									GlacierGame::H2 => "h2",
-									GlacierGame::H3 => "h3",
-									GlacierGame::FL => "fl"
-								},
-								*self.specs.0.partition
-							)
-							.try_into()
-							.unwrap(),
-							path: EcoString::from(regex_replace!(r"\.pc_([a-z_]+)$", &path, ".$1"))
-								.try_into()
-								.map_err(|e| eyre!("Invalid factory path: {e}"))?
-						}
-					})
-				}
-
 				for sub_entity in self.data.sub_entities.values() {
 					if sub_entity.factory.resource
 						== rid!("[assembly:/templates/ui/mapexportentities.template?/menumap.entitytemplate].pc_entitytype")
@@ -607,6 +520,7 @@ impl GraphOperation for OverwriteEntity {
 					}
 				}
 
+				let (factory, blueprint) = (self.data.factory, self.data.blueprint);
 				drop(self.data);
 
 				log::trace!(target: attribution.source.as_str(), "Serialising");
@@ -642,14 +556,14 @@ impl GraphOperation for OverwriteEntity {
 
 				mutations.extend([
 					Mutation::SetResourceValue {
-						resource: self.specs.0,
+						resource: factory,
 						value: ResourceState {
 							metadata: fac_meta,
 							data: fac_data?
 						}
 					},
 					Mutation::SetResourceValue {
-						resource: self.specs.1,
+						resource: blueprint,
 						value: ResourceState {
 							metadata: blu_meta,
 							data: blu_data?
@@ -673,25 +587,11 @@ impl GraphOperation for OverwriteEntity {
 #[linkme::distributed_slice(ANALYSERS)]
 static ANALYSE_ENTITY: Analyser = Analyser {
 	file_type: "entity.json",
-	analyse: |_, game, _, attribution, partition, file, file_contents| {
+	analyse: |_, _, _, _, _, file_contents| {
 		let data: Entity = serde_json::from_slice(&file_contents)
 			.wrap_err("Entity JSON was not valid entity")
 			.intentional()?;
 
-		if let Some(factory) = game.realise_resource_specifier(data.factory, NominalPartition(partition.to_owned()))?
-			&& let Some(blueprint) =
-				game.realise_resource_specifier(data.blueprint, NominalPartition(partition.to_owned()))?
-		{
-			Ok(vec![
-				OverwriteEntity {
-					specs: (factory, blueprint),
-					data
-				}
-				.into(),
-			])
-		} else {
-			log::debug!(target: attribution, "Skipping content file {} as partition is not valid for current game", file.as_str());
-			Ok(vec![])
-		}
+		Ok(vec![OverwriteEntity { data }.into()])
 	}
 };

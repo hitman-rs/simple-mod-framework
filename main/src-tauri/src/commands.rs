@@ -137,7 +137,7 @@ pub fn rs_deploy(app: AppHandle) -> Result<(), String> {
 					.ok_or_eyre("No output")?
 					.status
 					.code()
-					.ok_or_eyre("No exit code")?
+					.unwrap_or(-100)
 			)
 			.emit(&app)?;
 		};

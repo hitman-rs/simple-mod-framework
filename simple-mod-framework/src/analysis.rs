@@ -26,16 +26,13 @@ use relative_path::RelativePath;
 use semver::Version;
 use serde_json::from_slice;
 use simple_mod_framework_core::{
-	game::{
-		GameContext, NominalPartition, REPO_ID, RealPartition, ResourceSpecifier, UNLOCKABLES_ID_FL, UNLOCKABLES_ID_WOA
-	},
+	game::{GameContext, REPO_ID, UNLOCKABLES_ID_FL, UNLOCKABLES_ID_WOA},
 	intentional_halt,
 	utils::ResultExt
 };
 use simple_mod_framework_types::{
 	Config, EnumVariantKind, HashMap, HashSet, ManifestConditions, ManifestData, ModID, ModOption, ModOptionData,
-	ModOptionID, ModOptionValue, NumberOptionValidation, PortedResource, SelectionOption, ValidationResult,
-	VersionPlatform
+	ModOptionID, ModOptionValue, NumberOptionValidation, SelectionOption, ValidationResult, VersionPlatform
 };
 use tracing::instrument;
 use tryvial::{try_block, try_fn};
@@ -65,12 +62,12 @@ pub fn analyse(
 	HashMap<String, HashMap<String, i64>>,
 	Vec<PathBuf>,
 	Vec<(ModID, PathBuf)>,
-	HashSet<(RuntimeID, RealPartition)>
+	HashSet<RuntimeID>
 )> {
 	let mut graph = DeployGraph::new(game.deref());
 	let mut peacock_plugins = vec![];
 	let mut sdk_mods = vec![];
-	let mut resources_to_port = HashSet::default();
+	let mut restore_resources = HashSet::default();
 
 	log::info!("Analysing mods");
 
@@ -189,13 +186,13 @@ pub fn analyse(
 
 			manifest.data.content_folders = std::mem::take(&mut manifest.data.content_folders).into_iter().unique().collect();
 			manifest.data.blob_folders = std::mem::take(&mut manifest.data.blob_folders).into_iter().unique().collect();
-			manifest.data.package_definition = std::mem::take(&mut manifest.data.package_definition).into_iter().unique().collect();
-			manifest.data.port_resources = std::mem::take(&mut manifest.data.port_resources).into_iter().unique().collect();
 			manifest.data.deploy_before = std::mem::take(&mut manifest.data.deploy_before).into_iter().unique().collect();
 			manifest.data.deploy_after = std::mem::take(&mut manifest.data.deploy_after).into_iter().unique().collect();
 			manifest.data.peacock_plugins = std::mem::take(&mut manifest.data.peacock_plugins).into_iter().unique().collect();
 			manifest.data.sdk_mods = std::mem::take(&mut manifest.data.sdk_mods).into_iter().unique().collect();
 			manifest.data.scripts = std::mem::take(&mut manifest.data.scripts).into_iter().unique().collect();
+			manifest.data.enums = std::mem::take(&mut manifest.data.enums).into_iter().map(|(k, v)| (k, v.into_iter().unique().collect())).collect();
+			manifest.data.restore_resources = std::mem::take(&mut manifest.data.restore_resources).into_iter().unique().collect();
 
 			for (name, variants) in &manifest.data.enums {
 				for variant in variants {
@@ -579,136 +576,120 @@ pub fn analyse(
 				}
 			}
 
-			for (content_folder, partitions) in manifest
+			for (content_folder, files) in manifest
 				.data
 				.content_folders
 				.into_par_iter()
 				.map(|content_folder| {
-					let partitions = world.read_mod_content_folder(mod_id, &content_folder)?;
-					Ok((content_folder, partitions))
+					let files = world.read_mod_content_folder(mod_id, &content_folder)?;
+					Ok((content_folder, files))
 				})
 				.collect::<Result<Vec<_>>>()?
 			{
 				let _span = tracing::info_span!("Analysing content folder", ?content_folder).entered();
+				log::trace!(target: manifest.name.loc(&config.ui_locale), "Analysing content folder {}", content_folder.as_str());
 
-				for (partition_folder, files) in partitions {
-					if !["h1-", "h2-", "h3-", "fl-"]
-						.iter()
-						.filter(|&&x| {
-							x != match game.version {
-								GlacierGame::H1 => "h1-",
-								GlacierGame::H2 => "h2-",
-								GlacierGame::H3 => "h3-",
-								GlacierGame::FL => "fl-"
-							}
-						})
-						.any(|&x| partition_folder.starts_with(x))
-					{
-						let files = files
+				let files = files
+					.into_iter()
+					.filter(|path| {
+						if let Some((_, ty)) = path.file_name().unwrap().split_once('.') {
+							ANALYSERS.iter().any(|analyser| analyser.file_type == ty)
+								|| (ty.chars().count() == 4 && ty.chars().all(|x| x.is_uppercase()))
+						} else {
+							false
+						}
+					})
+					.map(|file| Attribution {
+						mod_id: mod_id.to_owned(),
+						source: file,
+						script_identifier: None
+					})
+					.collect_vec();
+
+				// Identify and read changed files
+				let mut changed_files = files
+					.par_iter()
+					.map(|attr| Ok((attr.to_owned(), {
+						let mut hasher = Xxh3Default::new();
+						attr.unit_hash(world)?.unwrap_or_else(rand::random).hash(&mut hasher);
+						substitutions_hash.hash(&mut hasher);
+						hasher.finish()
+					})))
+					.collect::<Result<Vec<_>>>()?
+					.into_par_iter()
+					.filter(|(attr, hash)| cache.unit_invalidated(&attr.unit(), *hash))
+					.map(|(file, hash)| {
+						let operations = get_operations_from_file(
+							world,
+							game,
+							&searcher,
+							&replacers,
+							mod_id,
+							manifest.name.loc(&config.ui_locale),
+							&file.source
+						)?;
+
+						Ok((file, (hash, operations)))
+					})
+					.collect::<Result<HashMap<_, _>>>()?;
+
+				let mut need_propagate = false;
+				let mut invalidated = vec![];
+
+				// Create skeleton operations in graph
+				for file in &files {
+					if let Some((hash, operations)) = changed_files.remove(file) {
+						let should_cache = operations.iter().all(|op| op.should_cache());
+
+						let nodes = operations
 							.into_iter()
-							.filter(|path| {
-								if let Some((_, ty)) = path.file_name().unwrap().split_once('.') {
-									ANALYSERS.iter().any(|analyser| analyser.file_type == ty)
-										|| (ty.chars().count() == 4 && ty.chars().all(|x| x.is_uppercase()))
-								} else {
-									false
-								}
-							})
-							.map(|file| Attribution {
-								mod_id: mod_id.to_owned(),
-								source: file,
-								script_identifier: None
-							})
+							.enumerate()
+							.map(|(i, op)| graph.insert_deferring(cache, file.to_owned(), Some(i), op))
 							.collect_vec();
 
-						// Identify and read changed files
-						let mut changed_files = files
-							.par_iter()
-							.map(|attr| Ok((attr.to_owned(), {
-								let mut hasher = Xxh3Default::new();
-								attr.unit_hash(world)?.unwrap_or_else(rand::random).hash(&mut hasher);
-								substitutions_hash.hash(&mut hasher);
-								hasher.finish()
-							})))
-							.collect::<Result<Vec<_>>>()?
-							.into_par_iter()
-							.filter(|(attr, hash)| cache.unit_invalidated(&attr.unit(), *hash))
-							.map(|(file, hash)| {
-								let operations = get_operations_from_file(
-									world,
-									game,
-									&searcher,
-									&replacers,
-									mod_id,
-									manifest.name.loc(&config.ui_locale),
-									&partition_folder,
-									&file.source
-								)?;
-
-								Ok((file, (hash, operations)))
-							})
-							.collect::<Result<HashMap<_, _>>>()?;
-
-						let mut need_propagate = false;
-						let mut invalidated = vec![];
-
-						// Create skeleton operations in graph
-						for file in &files {
-							if let Some((hash, operations)) = changed_files.remove(file) {
-								let should_cache = operations.iter().all(|op| op.should_cache());
-
-								let nodes = operations
-									.into_iter()
-									.enumerate()
-									.map(|(i, op)| graph.insert_deferring(cache, file.to_owned(), Some(i), op))
-									.collect_vec();
-
-								if should_cache {
-									cache.insert_unit(file.unit(), hash, nodes.into_iter().map(|x| x.into()).collect());
-								}
-
-								need_propagate = true;
-							} else {
-								for node in cache
-									.get_unit(&file.unit())
-									.ok_or_eyre("No cached data for unchanged unit")?
-									.nodes
-								{
-									if graph.insert_marker(cache, file.to_owned(), node.into()) {
-										need_propagate = true;
-										invalidated.push(file.unit());
-									}
-								}
-							}
+						if should_cache {
+							cache.insert_unit(file.unit(), hash, nodes.into_iter().map(|x| x.into()).collect());
 						}
 
-						if need_propagate {
-							invalidated.extend(cache.propagate_invalidations());
-
-							// Read any files now invalidated and populate their operations in the graph
-							for (file, operations) in files
-								.into_par_iter()
-								.filter(|file| invalidated.contains(&file.unit()))
-								.map(|file| {
-									let operations = get_operations_from_file(
-										world,
-										game,
-										&searcher,
-										&replacers,
-										mod_id,
-										manifest.name.loc(&config.ui_locale),
-										&partition_folder,
-										&file.source
-									)?;
-
-									Ok((file, operations))
-								})
-								.collect::<Result<Vec<_>>>()?
-							{
-								for (i, operation) in operations.into_iter().enumerate() {
-									graph.modify(cache, &file, i, operation);
-								}
+						need_propagate = true;
+					} else {
+						for node in cache
+							.get_unit(&file.unit())
+							.ok_or_eyre("No cached data for unchanged unit")?
+							.nodes
+						{
+							if graph.insert_marker(cache, file.to_owned(), node.into()) {
+								need_propagate = true;
+								invalidated.push(file.unit());
 							}
+						}
+					}
+				}
+
+				if need_propagate {
+					invalidated.extend(cache.propagate_invalidations());
+
+					// Read any files now invalidated and populate their operations in the graph
+					for (file, operations) in files
+						.into_par_iter()
+						.filter(|file| invalidated.contains(&file.unit()))
+						.map(|file| {
+							let operations = get_operations_from_file(
+								world,
+								game,
+								&searcher,
+								&replacers,
+								mod_id,
+								manifest.name.loc(&config.ui_locale),
+								&file.source
+							)?;
+
+							Ok((file, operations))
+						})
+						.collect::<Result<Vec<_>>>()?
+					{
+						for (i, operation) in operations.into_iter().enumerate() {
+							graph.modify(cache, &file, i, operation);
 						}
 					}
 				}
@@ -716,6 +697,7 @@ pub fn analyse(
 
 			for blob_folder in manifest.data.blob_folders {
 				let _span = tracing::info_span!("Analysing blob folder", ?blob_folder).entered();
+				log::trace!(target: manifest.name.loc(&config.ui_locale), "Analysing blob folder {}", blob_folder.as_str());
 
 				let blobs = world
 					.read_mod_blob_folder(mod_id, &blob_folder)?
@@ -806,13 +788,7 @@ pub fn analyse(
 									script_identifier: None
 								},
 								graph::OverwriteRawResource {
-									id: ResourceSpecifier {
-										id: blob_hash,
-										partition: NominalPartition("super".into())
-											.real_candidates(game.deref())
-											.unwrap()[0]
-											.to_owned()
-									},
+									id: blob_hash,
 									data: ResourceState {
 										metadata: ResourceMetadata {
 											id: blob_hash,
@@ -879,53 +855,12 @@ pub fn analyse(
 						},
 						None,
 						graph::WriteLocalisedLine {
-							line: ResourceSpecifier {
-								id: line,
-								partition: NominalPartition("super".into()).real_candidates(game.deref()).unwrap()[0]
-									.to_owned()
-							},
+							line,
 							loc: loc.as_str().into()
 						}
 						.into()
 					);
 				}
-
-				for data in manifest.data.package_definition {
-					graph.insert(
-						cache,
-						Attribution {
-							mod_id: mod_id.to_owned(),
-							source: "manifest.json".into(),
-							script_identifier: None
-						},
-						None,
-						graph::AddPackageDefinitionEntry { data }.into()
-					);
-				}
-
-				resources_to_port.extend(
-					manifest.data.port_resources.into_iter().flat_map(|data| {
-						Some((
-							match &data {
-								PortedResource::Simple(x) => *x,
-								PortedResource::WithOptions { resource, .. } => *resource
-							},
-							match data {
-								PortedResource::Simple(_) => {
-									NominalPartition("super".into()).real_candidates(game.deref()).unwrap()[0].to_owned()
-								}
-
-								PortedResource::WithOptions { for_partition, .. } => {
-									// If the partition to port for doesn't exist, don't port it (? short-circuits and will be flattened)
-									NominalPartition(for_partition.as_str().into())
-										.real_candidates(game.deref())?
-										.first()?
-										.to_owned()
-								}
-							}
-						))
-					})
-				);
 
 				// Only makes sense on filesystem World
 				if let Some(mod_root) = world.get_mod_root(mod_id) {
@@ -951,6 +886,12 @@ pub fn analyse(
 							.map(|x| (mod_id.to_owned(), x))
 					);
 				}
+
+				restore_resources.extend(
+					manifest
+						.data
+						.restore_resources
+				);
 			}
 		};
 
@@ -972,7 +913,7 @@ pub fn analyse(
 			.collect(),
 		peacock_plugins,
 		sdk_mods,
-		resources_to_port
+		restore_resources
 	)
 }
 
@@ -1452,7 +1393,6 @@ pub struct Analyser {
 		game: &GameContext,
 		mod_id: &ModID,
 		attribution: &str,
-		partition: &EcoString,
 		file: &RelativePath,
 		file_contents: Vec<u8>
 	) -> Result<Vec<Operation>>
@@ -1471,7 +1411,6 @@ fn get_operations_from_file(
 	replacers: &[String],
 	mod_id: &ModID,
 	attribution: &str,
-	partition: &EcoString,
 	file: &RelativePath
 ) -> Result<Vec<Operation>> {
 	let mut file_contents = world.read_mod_file(mod_id, file)?;
@@ -1486,7 +1425,7 @@ fn get_operations_from_file(
 	if let Some((_, file_type)) = file_name.split_once('.') {
 		for analyser in ANALYSERS {
 			if analyser.file_type == file_type {
-				return (analyser.analyse)(world.deref(), game, mod_id, attribution, partition, file, file_contents);
+				return (analyser.analyse)(world.deref(), game, mod_id, attribution, file, file_contents);
 			}
 		}
 	}
@@ -1549,30 +1488,22 @@ fn get_operations_from_file(
 			);
 		}
 
-		if let Some(spec) = game.realise_resource_specifier(id, NominalPartition(partition.to_owned()))? {
-			vec![
-				graph::OverwriteRawResource {
-					id: spec,
-					data: ResourceState {
-						metadata: metadata.unwrap_or_else(|| ResourceMetadata {
-							id,
-							resource_type,
-							compressed: ResourceMetadata::infer_compressed(resource_type),
-							scrambled: ResourceMetadata::infer_scrambled(resource_type),
-							references: vec![]
-						}),
-						data: file_contents
-					}
+		vec![
+			graph::OverwriteRawResource {
+				id,
+				data: ResourceState {
+					metadata: metadata.unwrap_or_else(|| ResourceMetadata {
+						id,
+						resource_type,
+						compressed: ResourceMetadata::infer_compressed(resource_type),
+						scrambled: ResourceMetadata::infer_scrambled(resource_type),
+						references: vec![]
+					}),
+					data: file_contents
 				}
-				.into(),
-			]
-		} else {
-			log::debug!(
-				target: attribution,
-				"Skipping content file {} as partition is not valid for current game", file.as_str()
-			);
-			vec![]
-		}
+			}
+			.into(),
+		]
 	} else {
 		vec![]
 	}

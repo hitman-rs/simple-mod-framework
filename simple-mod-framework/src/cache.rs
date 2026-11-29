@@ -6,10 +6,10 @@ use std::{
 use color_eyre::{Help, Result, eyre::Context};
 use ecow::EcoString;
 use fjall::{Database, Keyspace, KeyspaceCreateOptions, KvSeparationOptions, PersistMode};
+use glacier_commons::metadata::RuntimeID;
 use itertools::Itertools;
 use parking_lot::RwLock;
 use rkyv::{Archive, Deserialize, Serialize, rancor};
-use simple_mod_framework_core::game::ResourceSpecifier;
 use simple_mod_framework_types::HashMap;
 use tracing::instrument;
 use tryvial::try_fn;
@@ -36,10 +36,10 @@ pub struct OperationMetadata {
 	pub hash: u64,
 
 	/// All resources this operation will use.
-	pub required: Vec<ResourceSpecifier>,
+	pub required: Vec<RuntimeID>,
 
 	/// All resources this operation will modify.
-	pub affected: Vec<ResourceSpecifier>,
+	pub affected: Vec<RuntimeID>,
 
 	pub warn_on_identical: bool
 }

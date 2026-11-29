@@ -6,8 +6,6 @@ use serde::{Deserialize, Serialize};
 use simple_mod_framework_types::{ModID, VersionPlatform};
 use specta::Type;
 
-use crate::game::ResourceSpecifier;
-
 #[derive(Serialize, Deserialize, Debug, Clone, Type)]
 #[serde(tag = "type", content = "data", rename_all = "camelCase")]
 pub enum DiagnosticSeverity {
@@ -49,10 +47,10 @@ pub struct Diagnostic {
 #[serde(tag = "type", content = "data", rename_all = "camelCase")]
 pub enum DiagnosticKind {
 	ModdedResourceAlreadyIdentical {
-		resource: ResourceSpecifier
+		resource: RuntimeID
 	},
 	VanillaResourceAlreadyIdentical {
-		resource: ResourceSpecifier
+		resource: RuntimeID
 	},
 	UnsupportedPlatform {
 		platform: VersionPlatform,
@@ -64,7 +62,7 @@ pub enum DiagnosticKind {
 	UnrecognizedPatch {
 		file_name: String
 	},
-	UnrecognizedPartitionPatch {
+	UnrecognizedPartition {
 		file_name: String
 	},
 	QuickEntityPatchDiagnostic {
@@ -85,15 +83,18 @@ pub enum DiagnosticKind {
 		message: String
 	},
 	ReferencedResourceNonexistent {
-		resource_id: RuntimeID,
+		resource: RuntimeID,
 		reference_type: ReferenceType
 	},
 	ReferencedResourceDeleted {
-		resource_id: RuntimeID,
+		resource: RuntimeID,
 		reference_type: ReferenceType
 	},
 	PackageDefinitionPlatformPath {
 		suffix: String
+	},
+	UnusedResource {
+		resource: RuntimeID
 	}
 }
 
@@ -102,11 +103,12 @@ impl DiagnosticKind {
 		match self {
 			DiagnosticKind::UnsupportedPlatform { .. } => DiagnosticSeverity::Low,
 			DiagnosticKind::ApplyingMigration { .. } => DiagnosticSeverity::Low,
+			DiagnosticKind::UnusedResource { .. } => DiagnosticSeverity::Low,
 
 			DiagnosticKind::ModdedResourceAlreadyIdentical { .. } => DiagnosticSeverity::Medium,
 			DiagnosticKind::VanillaResourceAlreadyIdentical { .. } => DiagnosticSeverity::Medium,
 			DiagnosticKind::UnrecognizedPatch { .. } => DiagnosticSeverity::Medium,
-			DiagnosticKind::UnrecognizedPartitionPatch { .. } => DiagnosticSeverity::Medium,
+			DiagnosticKind::UnrecognizedPartition { .. } => DiagnosticSeverity::Medium,
 			DiagnosticKind::QuickEntityPatchDiagnostic { .. } => DiagnosticSeverity::Medium,
 			DiagnosticKind::QuickEntityPatchNoEffect => DiagnosticSeverity::Medium,
 			DiagnosticKind::DestinationsItemNotFoundBefore { .. } => DiagnosticSeverity::Medium,
@@ -141,7 +143,7 @@ impl Display for DiagnosticKind {
 			DiagnosticKind::ModdedResourceAlreadyIdentical { resource } => {
 				write!(
 					f,
-					"Resource {:?} is already identical; this operation has no effect.",
+					"Resource {} is already identical; this operation has no effect.",
 					resource
 				)
 			}
@@ -149,7 +151,7 @@ impl Display for DiagnosticKind {
 			DiagnosticKind::VanillaResourceAlreadyIdentical { resource } => {
 				write!(
 					f,
-					"Resource {:?} is already identical in the vanilla game; this operation has no effect.",
+					"Resource {} is already identical in the vanilla game; this operation has no effect.",
 					resource
 				)
 			}
@@ -190,12 +192,12 @@ impl Display for DiagnosticKind {
 				)
 			}
 
-			DiagnosticKind::UnrecognizedPartitionPatch { file_name } => {
+			DiagnosticKind::UnrecognizedPartition { file_name } => {
 				write!(
 					f,
-					"There is a patch for an unrecognised partition in your Runtime folder: {}. This could cause \
-					 issues in-game and with other mods; remove the RPKG mod and re-add it through SMF with the Add \
-					 Mod button for the best experience.",
+					"There is an unrecognised partition in your Runtime folder: {}. This could cause issues in-game \
+					 and with other mods; remove the RPKG mod and re-add it through SMF with the Add Mod button for \
+					 the best experience.",
 					file_name
 				)
 			}
@@ -225,13 +227,13 @@ impl Display for DiagnosticKind {
 			}
 
 			DiagnosticKind::ReferencedResourceNonexistent {
-				resource_id,
+				resource,
 				reference_type
 			} => {
 				write!(
 					f,
 					"Referenced resource {} does not exist and will be unavailable at runtime. {}",
-					resource_id,
+					resource,
 					if *reference_type == ReferenceType::Install {
 						"This will likely cause game crashes."
 					} else {
@@ -241,14 +243,15 @@ impl Display for DiagnosticKind {
 			}
 
 			DiagnosticKind::ReferencedResourceDeleted {
-				resource_id,
+				resource,
 				reference_type
 			} => {
 				write!(
 					f,
 					"Referenced resource {} is present only as a deleted resource and will be unavailable at runtime. \
-					 {} Use portResources to restore it as-is or replace the reference with a valid one.",
-					resource_id,
+					 {} If you wish to restore it as-is (though this may cause its own issues), you can use \
+					 restoreResources.",
+					resource,
 					if *reference_type == ReferenceType::Install {
 						"This will likely cause game crashes."
 					} else {
@@ -262,6 +265,16 @@ impl Display for DiagnosticKind {
 					f,
 					"The specified package definition path includes a platform suffix .pc_{suffix}, which is almost \
 					 certainly wrong; consider changing it to just .{suffix}"
+				)
+			}
+
+			DiagnosticKind::UnusedResource { resource } => {
+				write!(
+					f,
+					"Resource {} is not reachable from any partition root and will not be packed into the game files. \
+					 Unless other mods are dependent on it, consider removing it from the mod to reduce size and \
+					 deployment time.",
+					resource
 				)
 			}
 		}

@@ -16,6 +16,7 @@ pub mod update_checking;
 pub mod utils;
 pub mod validation;
 pub use simple_mod_framework_core::world;
+pub mod pack;
 pub mod sdk;
 
 #[cfg(feature = "run")]

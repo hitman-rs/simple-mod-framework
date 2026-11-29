@@ -5,12 +5,13 @@ use ecow::{EcoString, eco_format};
 use enum_dispatch::enum_dispatch;
 use facet::Facet;
 use futures::{StreamExt, stream::FuturesUnordered};
+use glacier_commons::metadata::RuntimeID;
 use indexmap::IndexMap;
 use itertools::Itertools;
 use ranked_semaphore::RankedSemaphore;
 use relative_path::RelativePathBuf;
 use serde::{Deserialize, Serialize};
-use simple_mod_framework_core::{diagnostics::DiagnosticTarget, game::ResourceSpecifier, utils::ResultExt};
+use simple_mod_framework_core::{diagnostics::DiagnosticTarget, utils::ResultExt};
 use simple_mod_framework_types::{HashMap, ModID, VersionPlatform};
 use specta::Type;
 use tracing::{Instrument, instrument};
@@ -146,14 +147,14 @@ pub enum NodeOperation {
 }
 
 impl NodeOperation {
-	pub fn required(&self, platform: VersionPlatform) -> Vec<ResourceSpecifier> {
+	pub fn required(&self, platform: VersionPlatform) -> Vec<RuntimeID> {
 		match self {
 			NodeOperation::Cached(meta) => meta.required.to_owned(),
 			NodeOperation::Uncached(op) => op.get_required(platform)
 		}
 	}
 
-	pub fn affected(&self, platform: VersionPlatform) -> Vec<ResourceSpecifier> {
+	pub fn affected(&self, platform: VersionPlatform) -> Vec<RuntimeID> {
 		match self {
 			NodeOperation::Cached(meta) => meta.affected.to_owned(),
 			NodeOperation::Uncached(op) => op.get_affected(platform)
@@ -161,7 +162,7 @@ impl NodeOperation {
 	}
 
 	/// The union of required and affected resources.
-	pub fn resource_deps(&self, platform: VersionPlatform) -> Vec<ResourceSpecifier> {
+	pub fn resource_deps(&self, platform: VersionPlatform) -> Vec<RuntimeID> {
 		// To make sure deploy order is applied, we consider everything the operation uses or affects as dependencies
 		// This avoids situations like
 		// -> OverwriteTexture (resource A)
@@ -661,10 +662,10 @@ pub trait GraphOperation: Send + Sync {
 	}
 
 	/// Get the resources which this operation needs, used to load all resources in before evaluating the graph.
-	fn get_required(&self, platform: VersionPlatform) -> Vec<ResourceSpecifier>;
+	fn get_required(&self, platform: VersionPlatform) -> Vec<RuntimeID>;
 
 	/// Get the resources which are modified by this operation.
-	fn get_affected(&self, platform: VersionPlatform) -> Vec<ResourceSpecifier>;
+	fn get_affected(&self, platform: VersionPlatform) -> Vec<RuntimeID>;
 
 	/// Return a hash for quickly comparing the contents of this operation. Only for caching.
 	/// This is used in favour of hashing file contents to allow for caching of script-created graph nodes.
@@ -696,7 +697,6 @@ pub enum Operation {
 	AddLocalisation(#[facet(opaque)] AddLocalisation),
 	OverrideLocalisation(#[facet(opaque)] OverrideLocalisation),
 	WriteLocalisedLine(#[facet(opaque)] WriteLocalisedLine),
-	AddPackageDefinitionEntry(#[facet(opaque)] AddPackageDefinitionEntry),
 	OverwriteRawResource(#[facet(opaque)] OverwriteRawResource),
 	OverwriteSoundDefinitions(#[facet(opaque)] OverwriteSoundDefinitions),
 	PatchSoundDefinitions(#[facet(opaque)] PatchSoundDefinitions),

@@ -71,7 +71,11 @@ enum SMFCommand {
 		#[arg(long, default_value_t = false)]
 		profile: bool,
 
-		/// Whether to run the deployment process as if not in a terminal (removing elements like progress bars).
+		/// Whether to run the deployment process as if in a terminal (forcing elements like progress bars, even if not running in a terminal).
+		#[arg(long, default_value_t = false)]
+		interactive: bool,
+
+		/// Whether to run the deployment process as if not in a terminal (removing elements like progress bars). Overrides --interactive if both are specified.
 		#[arg(long, default_value_t = false)]
 		non_interactive: bool,
 

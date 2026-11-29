@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { config, gameInstalls, gui } from "$lib/config.svelte"
-	import { chunkPartitions, getModManifest, reformatModID, getH3GamePath, loc, getV2ModInfo, allMods, getAllOptions, linesToTranslate, checkModUpdate, updateModList } from "$lib/mods.svelte"
+	import { getModManifest, reformatModID, getH3GamePath, loc, getV2ModInfo, allMods, getAllOptions, linesToTranslate, checkModUpdate, updateModList } from "$lib/mods.svelte"
 	import { SortableList } from "@jhubbardsf/svelte-sortablejs"
 	import { mkdir, exists, readDir, remove, writeTextFile, readTextFile } from "@tauri-apps/plugin-fs"
 	import { join, localDataDir } from "@tauri-apps/api/path"
@@ -215,21 +215,7 @@
 
 		await mkdir(await join("Mods", id, "content"))
 
-		let chunk = "chunk0"
-
-		let result = [...rpkgPath.matchAll(/(chunk[0-9]+)(?:patch.*)?/g)]
-		if (result.length) {
-			chunk = result[0][1]
-		}
-
-		if (!Object.hasOwn(chunkPartitions, chunk)) {
-			addingModDialog.hide()
-			validationMessage = `The RPKG file is for an unrecognised chunk and can't be automatically converted.`
-			validationDialog.show()
-			return
-		}
-
-		await commands.rsExtractRpkg(rpkgPath, await join("Mods", id, "content", chunkPartitions[chunk as keyof typeof chunkPartitions]))
+		await commands.rsExtractRpkg(rpkgPath, await join("Mods", id, "content"))
 
 		gui(config).knownMods = [...gui(config).knownMods, id]
 
