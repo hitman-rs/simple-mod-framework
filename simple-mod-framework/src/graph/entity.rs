@@ -3,7 +3,13 @@ use std::sync::Arc;
 use color_eyre::eyre::{Result, WrapErr, eyre};
 use glacier_bin1::{deserialize, ser::Bin1Serializer, serialize};
 use glacier_commons::{game::GlacierGame, metadata::RuntimeID, rid};
-use quickentity_rs::{apply_patch, entity::Entity, patch::Patch, variant::Variant};
+use lazy_regex::regex_replace;
+use quickentity_rs::{
+	apply_patch,
+	entity::{Entity, SubType},
+	patch::Patch,
+	variant::Variant
+};
 use serde::{Deserialize, Serialize};
 use simple_mod_framework_core::{intentional_halt, utils::ResultExt};
 use simple_mod_framework_types::VersionPlatform;
@@ -421,6 +427,14 @@ impl GraphOperation for ApplyQuickEntityPatch {
 						data: blu_data?
 					}
 				});
+
+				if (entity.sub_type == SubType::Scene || entity.sub_type == SubType::Brick)
+					&& let Some(path) = entity.factory.get_path()
+				{
+					mutations.push(Mutation::AddPackageDefinitionRoots {
+						roots: vec![regex_replace!(r"\.pc_([a-z_]+)$", &path, ".$1").into()]
+					});
+				}
 			}}
 		}
 
@@ -509,6 +523,14 @@ impl GraphOperation for OverwriteEntity {
 					.map_err(|x| eyre!("QuickEntity error: {:?}", x))
 					.intentional()
 					.with_artifacts(|| vec![("Entity being converted".into(), serde_json::to_vec(&self.data).unwrap())])?;
+
+				if (self.data.sub_type == SubType::Scene || self.data.sub_type == SubType::Brick)
+					&& let Some(path) = self.data.factory.get_path()
+				{
+					mutations.push(Mutation::AddPackageDefinitionRoots {
+						roots: vec![regex_replace!(r"\.pc_([a-z_]+)$", &path, ".$1").into()]
+					});
+				}
 
 				for sub_entity in self.data.sub_entities.values() {
 					if sub_entity.factory.resource
