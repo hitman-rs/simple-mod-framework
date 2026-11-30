@@ -1,7 +1,7 @@
 use std::{fs, num::NonZeroU8, path::Path};
 
 use color_eyre::eyre::{Result, WrapErr, bail};
-use ecow::EcoString;
+use ecow::{EcoString, eco_format};
 use fixedbitset::FixedBitSet;
 use fn_wrap_err::wrap_err;
 use glacier_commons::{
@@ -171,110 +171,136 @@ impl<W: World + Progress + Output> State<W> {
 			let mut package_definition = self.deployment.package_definition.lock();
 			let new_roots = self.deployment.new_roots.lock();
 
-			for (mod_id, roots) in new_roots.iter() {
-				let partition_name = format!(
-					"smfpart_{}",
-					mod_id.as_str().replace(|c: char| !c.is_ascii_alphanumeric(), "_")
-				);
+			if !new_roots.is_empty() {
+				let mut new_partitions = vec![];
 
-				let header = match self.game.version {
-					GlacierGame::H1 => format!(
-						"## --- DLC{} {}\r\n#dlc patchlevel=99\r\n",
-						H2016Parser::parse(package_definition.as_bytes())
-							.wrap_err("Couldn't read packagedefinition")?
-							.len(),
-						partition_name
-					),
-					GlacierGame::H2 => format!(
-						"// --- DLC{} {}\r\n@dlc patchlevel=99\r\n",
-						HM2Parser::parse(package_definition.as_bytes())
-							.wrap_err("Couldn't read packagedefinition")?
-							.len(),
-						partition_name
-					),
+				match self.game.version {
+					GlacierGame::H1 | GlacierGame::H2 => {
+						new_partitions.push((
+							"smfpart_modded".into(),
+							"".into(),
+							new_roots.values().flatten().unique().cloned().collect_vec()
+						));
+					}
+
 					GlacierGame::H3 | GlacierGame::FL => {
-						// Choose the best parent based on the max reachable required resources (to minimise porting)
-						let mut counts: HashMap<EcoString, usize> = HashMap::default();
-
-						let mut dfs = DfsPostOrder::empty(&graph);
-						for root in roots
-							.iter()
+						let new = new_roots
+							.values()
+							.flatten()
+							.unique()
+							.cloned()
+							.collect_vec()
+							.into_par_iter()
 							.map(|root| {
-								Ok(RuntimeID::try_from(
-									root.parse::<ResourceID>()?.into_rrid_with_platform(
+								// Choose the best parent based on the max reachable required resources (to minimise porting)
+								let mut counts: HashMap<EcoString, usize> = HashMap::default();
+
+								let root_id =
+									RuntimeID::try_from(root.parse::<ResourceID>()?.into_rrid_with_platform(
 										if self.game.version == GlacierGame::FL { "" } else { "pc" },
 										if self.game.version == GlacierGame::FL {
 											PlatformTag::Pc
 										} else {
 											PlatformTag::None
 										}
-									)
-								)?)
-							})
-							.collect::<Result<Vec<_>>>()?
-						{
-							if let Some(&start) = nodes.get(&root) {
-								dfs.move_to(start);
+									))?;
 
-								while let Some(node) = dfs.next(&graph) {
-									let res = graph.node_weight(node).unwrap().0;
+								let mut dfs = DfsPostOrder::empty(&graph);
+								if let Some(&start) = nodes.get(&root_id) {
+									dfs.move_to(start);
 
-									if let Some(partitions) = self.game.vanilla_resources.get(&res)
-										&& let Some(partition) = partitions.first()
-									{
-										*counts.entry(partition.to_owned()).or_default() += 1;
+									while let Some(node) = dfs.next(&graph) {
+										let res = graph.node_weight(node).unwrap().0;
+
+										if let Some(partitions) = self.game.vanilla_resources.get(&res)
+											&& let Some(partition) = partitions.first()
+										{
+											*counts.entry(partition.to_owned()).or_default() += 1;
+										}
 									}
 								}
+
+								let parent: EcoString = self.game.game_files.partitions[counts
+									.iter()
+									.map(|(k, v)| {
+										(
+											self.game
+												.game_files
+												.partitions
+												.iter()
+												.position(|p| {
+													p.partition_info().name.as_deref().is_some_and(|x| x == k.as_str())
+												})
+												.unwrap(),
+											v
+										)
+									})
+									.max_by_key(|(k, v)| {
+										let mut total = **v;
+										let mut partition = self.game.game_files.partitions[*k].partition_info();
+										while let Some(parent_id) = &partition.parent {
+											partition = self
+												.game
+												.game_files
+												.partitions
+												.iter()
+												.find(|p| &p.partition_info().id == parent_id)
+												.unwrap()
+												.partition_info();
+
+											total +=
+												counts.get(partition.name.as_deref().unwrap()).copied().unwrap_or(0);
+										}
+										total
+									})
+									.map(|(k, _)| k)
+									.unwrap_or(0)]
+								.partition_info()
+								.name
+								.as_deref()
+								.unwrap()
+								.into();
+
+								Ok((parent, root))
+							})
+							.collect::<Result<Vec<_>>>()?;
+
+						for (parent, root) in new {
+							if let Some(existing) = new_partitions.iter_mut().find(|(_, parent, _)| parent == parent) {
+								existing.2.push(root);
+							} else {
+								new_partitions.push((eco_format!("smfpart_{parent}_ext"), parent, vec![root]));
 							}
 						}
-
-						let parent = self.game.game_files.partitions[counts
-							.iter()
-							.map(|(k, v)| {
-								(
-									self.game
-										.game_files
-										.partitions
-										.iter()
-										.position(|p| {
-											p.partition_info().name.as_deref().is_some_and(|x| x == k.as_str())
-										})
-										.unwrap(),
-									v
-								)
-							})
-							.max_by_key(|(k, v)| {
-								let mut total = **v;
-								let mut partition = self.game.game_files.partitions[*k].partition_info();
-								while let Some(parent_id) = &partition.parent {
-									partition = self
-										.game
-										.game_files
-										.partitions
-										.iter()
-										.find(|p| &p.partition_info().id == parent_id)
-										.unwrap()
-										.partition_info();
-
-									total += counts.get(partition.name.as_deref().unwrap()).copied().unwrap_or(0);
-								}
-								total
-							})
-							.map(|(k, _)| k)
-							.unwrap_or(0)]
-						.partition_info()
-						.name
-						.as_ref()
-						.unwrap();
-
-						format!("@partition name={partition_name} parent={parent} type=standard patchlevel=99\r\n")
 					}
-				};
-				package_definition.push_str(&header);
+				}
 
-				for root in roots {
-					package_definition.push_str(root);
-					package_definition.push_str("\r\n");
+				for (name, parent, roots) in new_partitions {
+					let header = match self.game.version {
+						GlacierGame::H1 => format!(
+							"## --- DLC{} {name}\r\n#dlc patchlevel=99\r\n",
+							H2016Parser::parse(package_definition.as_bytes())
+								.wrap_err("Couldn't read packagedefinition")?
+								.len()
+								- 1
+						),
+						GlacierGame::H2 => format!(
+							"// --- DLC{} {name}\r\n@dlc patchlevel=99\r\n",
+							HM2Parser::parse(package_definition.as_bytes())
+								.wrap_err("Couldn't read packagedefinition")?
+								.len()
+								- 1
+						),
+						GlacierGame::H3 | GlacierGame::FL => {
+							format!("@partition name={name} parent={parent} type=standard patchlevel=99\r\n")
+						}
+					};
+					package_definition.push_str(&header);
+
+					for root in roots {
+						package_definition.push_str(&root);
+						package_definition.push_str("\r\n");
+					}
 				}
 			}
 
