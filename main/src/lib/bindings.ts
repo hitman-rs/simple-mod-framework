@@ -200,12 +200,6 @@ export type DiagnosticKind =
 			}
 	  }
 	| {
-			type: "unrecognizedPartition"
-			data: {
-				file_name: string
-			}
-	  }
-	| {
 			type: "quickEntityPatchDiagnostic"
 			data: {
 				diagnostic: string

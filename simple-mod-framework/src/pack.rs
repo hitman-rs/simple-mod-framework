@@ -98,8 +98,8 @@ impl<W: World + Progress + Output> State<W> {
 		for (idx, partition) in self.game.game_files.partitions.iter().enumerate() {
 			for (res, _) in partition.latest_resources() {
 				let this = RuntimeID::try_from(res.rrid())?;
-				vanilla_assignments[nodes[&this].index()].get_or_insert(idx as u8);
 				if !self.deployment.resource_states.contains_key(&this) {
+					vanilla_assignments[nodes[&this].index()].get_or_insert(idx as u8);
 					for (ref_id, flags) in res.references() {
 						let ref_id = RuntimeID::try_from(ref_id)?;
 						if let Some(&ref_node) = nodes.get(&ref_id) {
