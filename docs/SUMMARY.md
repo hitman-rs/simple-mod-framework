@@ -8,7 +8,7 @@
 * [Peacock integration](peacock-integration.md)
 * [SDK integration](sdk-integration.md)
 * [Update checking](update-checking.md)
-* [Resource porting](resource-porting.md)
+* [Resource layout](resource-layout.md)
 * [Custom enum variants](custom-enum-variants.md)
 * [RPKG mods](rpkg-mods.md)
 * [Mod template](mod-template.md)
