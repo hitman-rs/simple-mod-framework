@@ -32,6 +32,7 @@ educe = "0.6.0"
 enum_dispatch = "0.3.13"
 facet = { version = "0.46.0", features = ["reflect"] }
 fern = "0.7.1"
+fixedbitset = "0.5.9"
 fjall = "3.0.0"
 fn-wrap-err = { git = "https://github.com/atampy25/fn-wrap-err" }
 fs_extra = "1.3.0"

@@ -485,29 +485,14 @@ pub fn load_game_files(
 				}
 			} else if clear_mods {
 				fs::remove_file(rpkg.path()).suggestion("make sure the game is fully closed before applying mods")?;
-			} else {
-				world.emit_diagnostic(Diagnostic {
-					kind: DiagnosticKind::UnrecognizedPartition {
-						file_name: rpkg.file_name().to_string_lossy().to_string()
-					},
-					target: DiagnosticTarget::None
-				})?;
 			}
 		} else if regex_is_match!(r"^(chunk|dlc)([0-9]+)\.rpkg$", &rpkg.file_name().to_string_lossy())
 			&& !partitions
 				.iter()
 				.any(|p| p.filename(PatchId::Base) == rpkg.file_name().to_string_lossy())
+			&& clear_mods
 		{
-			if clear_mods {
-				fs::remove_file(rpkg.path()).suggestion("make sure the game is fully closed before applying mods")?;
-			} else {
-				world.emit_diagnostic(Diagnostic {
-					kind: DiagnosticKind::UnrecognizedPartition {
-						file_name: rpkg.file_name().to_string_lossy().to_string()
-					},
-					target: DiagnosticTarget::None
-				})?;
-			}
+			fs::remove_file(rpkg.path()).suggestion("make sure the game is fully closed before applying mods")?;
 		}
 	}
 

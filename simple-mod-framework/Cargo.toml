@@ -22,6 +22,7 @@ ecow = { workspace = true, features = ["serde"] }
 educe.workspace = true
 enum_dispatch.workspace = true
 facet.workspace = true
+fixedbitset.workspace = true
 fjall.workspace = true
 fn-wrap-err.workspace = true
 futures = { workspace = true, features = ["std", "executor"] }

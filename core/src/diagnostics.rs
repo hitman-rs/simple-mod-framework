@@ -62,9 +62,6 @@ pub enum DiagnosticKind {
 	UnrecognizedPatch {
 		file_name: String
 	},
-	UnrecognizedPartition {
-		file_name: String
-	},
 	QuickEntityPatchDiagnostic {
 		diagnostic: String
 	},
@@ -108,7 +105,6 @@ impl DiagnosticKind {
 			DiagnosticKind::ModdedResourceAlreadyIdentical { .. } => DiagnosticSeverity::Medium,
 			DiagnosticKind::VanillaResourceAlreadyIdentical { .. } => DiagnosticSeverity::Medium,
 			DiagnosticKind::UnrecognizedPatch { .. } => DiagnosticSeverity::Medium,
-			DiagnosticKind::UnrecognizedPartition { .. } => DiagnosticSeverity::Medium,
 			DiagnosticKind::QuickEntityPatchDiagnostic { .. } => DiagnosticSeverity::Medium,
 			DiagnosticKind::QuickEntityPatchNoEffect => DiagnosticSeverity::Medium,
 			DiagnosticKind::DestinationsItemNotFoundBefore { .. } => DiagnosticSeverity::Medium,
@@ -188,16 +184,6 @@ impl Display for DiagnosticKind {
 					"There is an unrecognised patch in your Runtime folder: {}. This could cause issues in-game and \
 					 with other mods; remove the RPKG mod and re-add it through SMF with the Add Mod button for the \
 					 best experience.",
-					file_name
-				)
-			}
-
-			DiagnosticKind::UnrecognizedPartition { file_name } => {
-				write!(
-					f,
-					"There is an unrecognised partition in your Runtime folder: {}. This could cause issues in-game \
-					 and with other mods; remove the RPKG mod and re-add it through SMF with the Add Mod button for \
-					 the best experience.",
 					file_name
 				)
 			}

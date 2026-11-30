@@ -10165,6 +10165,7 @@ dependencies = [
  "enum_dispatch",
  "facet",
  "fern",
+ "fixedbitset 0.5.9",
  "fjall",
  "fn-wrap-err",
  "futures",

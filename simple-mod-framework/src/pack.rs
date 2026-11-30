@@ -2,12 +2,13 @@ use std::{fs, num::NonZeroU8, path::Path};
 
 use color_eyre::eyre::{Result, WrapErr, bail};
 use ecow::EcoString;
+use fixedbitset::FixedBitSet;
 use fn_wrap_err::wrap_err;
 use glacier_commons::{
 	game::GlacierGame,
 	metadata::{ReferenceFlags, ReferenceType, RuntimeID}
 };
-use indexmap::{IndexMap, IndexSet};
+use indexmap::IndexSet;
 use itertools::Itertools;
 use petgraph::{
 	Direction, Graph,
@@ -64,6 +65,9 @@ impl<W: World + Progress + Output> State<W> {
 			nodes.entry(res).or_insert_with(|| graph.add_node((res, None)));
 		}
 
+		let n_nodes = graph.node_count();
+		let mut vanilla_assignments = vec![None::<u8>; n_nodes];
+
 		for &res in &self.deployment.restore_resources {
 			if let Some(partitions) = self.game.deleted_resources.get(&res)
 				&& let Some(partition) = partitions.first()
@@ -91,9 +95,10 @@ impl<W: World + Progress + Output> State<W> {
 				}
 			}
 		}
-		for partition in &self.game.game_files.partitions {
+		for (idx, partition) in self.game.game_files.partitions.iter().enumerate() {
 			for (res, _) in partition.latest_resources() {
 				let this = RuntimeID::try_from(res.rrid())?;
+				vanilla_assignments[nodes[&this].index()].get_or_insert(idx as u8);
 				if !self.deployment.resource_states.contains_key(&this) {
 					for (ref_id, flags) in res.references() {
 						let ref_id = RuntimeID::try_from(ref_id)?;
@@ -331,20 +336,22 @@ impl<W: World + Progress + Output> State<W> {
 		let roots_set = roots.iter().flat_map(|(_, x)| x).copied().collect::<HashSet<_>>();
 
 		struct PartitionTree {
-			parent: Vec<usize>,
-			depth: Vec<usize>,
-			tin: Vec<usize>,
-			at_tin: Vec<usize>
+			parent: Vec<u8>,
+			depth: Vec<u8>,
+			tin: Vec<u8>,
+			at_tin: Vec<u8>
 		}
 
 		impl PartitionTree {
 			fn new(pdef: &[PartitionInfo]) -> Self {
 				let n = pdef.len();
 
+				assert!(n < i8::MAX as usize, "Too many partitions");
+
 				let by_id = pdef
 					.iter()
 					.enumerate()
-					.map(|(idx, p)| (&p.id, idx))
+					.map(|(idx, p)| (&p.id, idx as u8))
 					.collect::<HashMap<_, _>>();
 
 				// Root is its own parent
@@ -357,7 +364,7 @@ impl<W: World + Progress + Output> State<W> {
 				let mut children = vec![Vec::new(); n];
 
 				for (idx, &parent_idx) in parent.iter().enumerate().skip(1) {
-					children[parent_idx].push(idx);
+					children[parent_idx as usize].push(idx);
 				}
 
 				let mut tree = Self {
@@ -371,8 +378,8 @@ impl<W: World + Progress + Output> State<W> {
 				let mut stack = vec![0];
 
 				while let Some(node) = stack.pop() {
-					tree.tin[node] = tree.at_tin.len();
-					tree.at_tin.push(node);
+					tree.tin[node] = tree.at_tin.len() as u8;
+					tree.at_tin.push(node as u8);
 
 					// Reverse to preserve pdef ordering during traversal
 					for &child in children[node].iter().rev() {
@@ -384,18 +391,18 @@ impl<W: World + Progress + Output> State<W> {
 				tree
 			}
 
-			fn lca(&self, mut a: usize, mut b: usize) -> usize {
-				while self.depth[a] > self.depth[b] {
-					a = self.parent[a];
+			fn lca(&self, mut a: u8, mut b: u8) -> u8 {
+				while self.depth[a as usize] > self.depth[b as usize] {
+					a = self.parent[a as usize];
 				}
 
-				while self.depth[b] > self.depth[a] {
-					b = self.parent[b];
+				while self.depth[b as usize] > self.depth[a as usize] {
+					b = self.parent[b as usize];
 				}
 
 				while a != b {
-					a = self.parent[a];
-					b = self.parent[b];
+					a = self.parent[a as usize];
+					b = self.parent[b as usize];
 				}
 
 				a
@@ -404,9 +411,11 @@ impl<W: World + Progress + Output> State<W> {
 
 		let partition_tree = PartitionTree::new(&pdef);
 
-		let mut spans = IndexMap::new();
+		let mut span_min = vec![u8::MAX; n_nodes];
+		let mut span_max = vec![0u8; n_nodes];
+		let mut discovery_order: Vec<NodeIndex> = Vec::new();
 		for (partition_idx, (_, roots)) in roots.iter().enumerate() {
-			let tin = partition_tree.tin[partition_idx];
+			let tin = partition_tree.tin[partition_idx] as u8;
 
 			let traversal =
 				EdgeFiltered::from_fn(&graph, |edge| edge.weight().reference_type != ReferenceType::Streamed);
@@ -415,36 +424,104 @@ impl<W: World + Progress + Output> State<W> {
 				if let Some(&start) = nodes.get(root) {
 					dfs.move_to(start);
 					while let Some(node) = dfs.next(&traversal) {
-						let res = graph.node_weight(node).unwrap().0;
-
-						let span = spans.entry(res).or_insert((tin, tin));
-						span.0 = span.0.min(tin);
-						span.1 = span.1.max(tin);
+						let idx = node.index();
+						if span_min[idx] == u8::MAX {
+							discovery_order.push(node);
+						}
+						span_min[idx] = span_min[idx].min(tin);
+						span_max[idx] = span_max[idx].max(tin);
 					}
 				}
 			}
 		}
 
-		let mut by_partition = vec![IndexSet::new(); pdef.len()];
-		for (id, (min_tin, max_tin)) in spans {
-			let a = partition_tree.at_tin[min_tin];
-			let b = partition_tree.at_tin[max_tin];
-
-			let partition_idx = partition_tree.lca(a, b);
-
-			by_partition[partition_idx].insert(id);
+		let mut assignments = vec![None::<u8>; n_nodes];
+		for &node in &discovery_order {
+			let idx = node.index();
+			let a = partition_tree.at_tin[span_min[idx] as usize];
+			let b = partition_tree.at_tin[span_max[idx] as usize];
+			assignments[idx] = Some(partition_tree.lca(a, b));
 		}
 
-		let mut reachable_from_relevant = IndexSet::new();
+		let mut reachable = FixedBitSet::with_capacity(n_nodes);
 		let mut dfs = Dfs::empty(&graph);
 		for &res in self.deployment.resource_states.keys() {
-			if let Some(&start) = nodes.get(&res) {
-				dfs.move_to(start);
+			dfs.move_to(nodes[&res]);
+			while let Some(node) = dfs.next(&graph) {
+				reachable.insert(node.index());
+			}
+		}
 
-				while let Some(node) = dfs.next(&graph) {
-					reachable_from_relevant.insert(graph.node_weight(node).unwrap().0);
+		let mut moved = FixedBitSet::with_capacity(n_nodes);
+		let mut queue: Vec<NodeIndex> = Vec::new();
+
+		let can_stay = |node: NodeIndex, orig: u8, moved: &FixedBitSet| -> bool {
+			graph
+				.edges_directed(node, Direction::Incoming)
+				.filter(|e| e.weight().reference_type != ReferenceType::Streamed)
+				.all(|edge| {
+					let si = edge.source().index();
+					let ref_part = if moved.contains(si) {
+						assignments[si]
+					} else {
+						vanilla_assignments[si].or(assignments[si])
+					};
+					let Some(ref_part) = ref_part else {
+						return true;
+					};
+					partition_tree.lca(ref_part, orig) == orig
+				})
+		};
+
+		let mut try_move = |node: NodeIndex, queue: &mut Vec<NodeIndex>| {
+			let idx = node.index();
+			let Some(orig) = vanilla_assignments[idx] else {
+				return;
+			};
+			if orig == 0 || moved.contains(idx) || assignments[idx].is_none() {
+				return;
+			}
+			if can_stay(node, orig, &moved) {
+				return;
+			}
+			moved.insert(idx);
+			for edge in graph.edges_directed(node, Direction::Outgoing) {
+				if edge.weight().reference_type == ReferenceType::Streamed {
+					continue;
+				}
+				let ti = edge.target().index();
+				if let Some(t_orig) = vanilla_assignments[ti]
+					&& t_orig != 0
+					&& !moved.contains(ti)
+					&& assignments[ti].is_some()
+				{
+					queue.push(edge.target());
 				}
 			}
+		};
+
+		for idx in reachable.ones() {
+			try_move(NodeIndex::new(idx), &mut queue);
+		}
+		while let Some(node) = queue.pop() {
+			try_move(node, &mut queue);
+		}
+
+		let mut by_partition = vec![IndexSet::new(); pdef.len()];
+		for &node in &discovery_order {
+			let idx = node.index();
+			if !reachable.contains(idx) {
+				continue;
+			}
+			let part = if moved.contains(idx) {
+				assignments[idx]
+			} else {
+				vanilla_assignments[idx].or(assignments[idx])
+			};
+			let Some(part) = part else {
+				continue;
+			};
+			by_partition[part as usize].insert(graph.node_weight(node).unwrap().0);
 		}
 
 		let mut partitions = pdef
@@ -460,7 +537,7 @@ impl<W: World + Progress + Output> State<W> {
 							.into_iter()
 							.map(|(res, _)| RuntimeID::try_from(res.rrid()).unwrap())
 							.filter(|r| !resources.contains(r))
-							.filter(|r| reachable_from_relevant.contains(r))
+							.filter(|r| reachable.contains(nodes[r].index()))
 							.collect::<Vec<_>>();
 
 						let added = resources
@@ -469,7 +546,6 @@ impl<W: World + Progress + Output> State<W> {
 								!partition.contains(&self.game.to_rrid(*r))
 									|| self.deployment.resource_states.contains_key(r)
 							})
-							.filter(|r| reachable_from_relevant.contains(r))
 							.collect::<Vec<_>>();
 
 						if removed.is_empty() && added.is_empty() {
@@ -543,7 +619,7 @@ impl<W: World + Progress + Output> State<W> {
 			}
 
 			for &res in &*added {
-				assign_weight(&mut graph, &roots_set, *nodes.get(&res).unwrap());
+				assign_weight(&mut graph, &roots_set, nodes[&res]);
 			}
 
 			added.sort_by_key(|x| graph.node_weight(nodes[x]).unwrap().1.unwrap());
@@ -554,8 +630,8 @@ impl<W: World + Progress + Output> State<W> {
 
 		if self.config.developer_mode {
 			for (res, states) in &self.deployment.resource_states {
-				if let Some(&node) = nodes.get(res)
-					&& graph.node_weight(node).unwrap().1.is_none()
+				let node = nodes[res];
+				if graph.node_weight(node).unwrap().1.is_none()
 					&& let Some((last_attr, _)) = states.lock().await.back()
 				{
 					self.world.emit_diagnostic(Diagnostic {
