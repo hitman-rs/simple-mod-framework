@@ -18,7 +18,6 @@ pub fn rune_install(module: &mut rune::Module) -> color_eyre::Result<()> {
 	module.ty::<NonEmptyString>()?;
 	module.ty::<SafeRelativePath>()?;
 	module.ty::<ManifestData>()?;
-	module.ty::<PackageDefinitionEntity>()?;
 	module.ty::<Localisation>()?;
 }
 

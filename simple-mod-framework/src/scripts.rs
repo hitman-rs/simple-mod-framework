@@ -19,10 +19,7 @@ use rune::{
 };
 use semver::Version;
 use serde::{Deserialize, Serialize};
-use simple_mod_framework_core::{
-	game::{GameContext, NominalPartition, ResourceSpecifier},
-	utils::ResultExt
-};
+use simple_mod_framework_core::{game::GameContext, utils::ResultExt};
 use simple_mod_framework_types::{
 	Config, HashMap, ManifestData, ModID, ModOptionID, ModReference, SafeRelativePath, ScriptError, VersionPlatform
 };
@@ -762,12 +759,7 @@ pub fn eval_condition(
 
 #[derive(better_rune_derive::Any)]
 #[rune(item = ::simple_mod_framework, install_with = Self::rune_install)]
-#[rune_functions(
-	Self::operation,
-	Self::custom_operation,
-	Self::infer_resource_specifier,
-	Self::realise_resource_specifier
-)]
+#[rune_functions(Self::operation, Self::custom_operation)]
 pub struct AnalysisContext {
 	#[rune(get)]
 	pub platform: VersionPlatform,
@@ -832,8 +824,8 @@ impl AnalysisContext {
 	#[rune::function(instance, path = Self::custom_operation)]
 	pub fn custom_operation(
 		&self,
-		required: Vec<ResourceSpecifier>,
-		affected: Vec<ResourceSpecifier>,
+		required: Vec<RuntimeID>,
+		affected: Vec<RuntimeID>,
 		operation: Function
 	) -> Result<ScriptOperation, ScriptError> {
 		ScriptOperation {
@@ -846,22 +838,6 @@ impl AnalysisContext {
 			rune_context: self.rune_context.clone(),
 			hash: self.script_hash
 		}
-	}
-
-	#[try_fn]
-	#[rune::function(instance, path = Self::infer_resource_specifier)]
-	pub fn infer_resource_specifier(&self, id: &mut RuntimeID) -> Result<Option<ResourceSpecifier>, ScriptError> {
-		self.game.infer_resource_specifier(*id)?
-	}
-
-	#[try_fn]
-	#[rune::function(instance, path = Self::realise_resource_specifier)]
-	pub fn realise_resource_specifier(
-		&self,
-		id: &mut RuntimeID,
-		partition: &mut NominalPartition
-	) -> Result<Option<ResourceSpecifier>, ScriptError> {
-		self.game.realise_resource_specifier(*id, partition.to_owned())?
 	}
 }
 

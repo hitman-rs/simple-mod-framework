@@ -1,3 +1,9 @@
+[unstable]
+feature-unification = true
+
+[resolver]
+feature-unification = "workspace"
+
 [build]
 rustflags = ["-C", "target-cpu=x86-64-v3"]
 

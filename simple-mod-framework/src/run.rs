@@ -30,7 +30,7 @@ use rpkg_rs::resource::{pdefs::PartitionId, resource_partition::PatchId};
 use serde::{Deserialize, Serialize};
 use serde_json::from_slice;
 use simple_mod_framework_core::{
-	game::{Filesystem, GameContext, GameOutput, NominalPartition, detect_game},
+	game::{Filesystem, GameContext, GameOutput, detect_game},
 	intentional_halt,
 	utils::{IntentionalHalt, format_json}
 };
@@ -87,8 +87,9 @@ impl PanicMessage for PanicReporter {
 
 				if let Some(game) = game.as_ref()
 					&& config.online_services
+					&& let Ok(handle) = tokio::runtime::Handle::try_current()
 				{
-					drop(tokio::task::spawn(
+					drop(handle.spawn(
 						AnalyticsSubmission {
 							config: AnalyticsConfig {
 								skip_intro: config.skip_intro,
@@ -137,15 +138,19 @@ impl PanicMessage for PanicReporter {
 				writeln!(profile, "The framework crashed due to an internal error.")?;
 				writeln!(
 					profile,
-					"The game version was: {}, {}",
+					"The game version was: {}, {} on {} ({})",
 					game.as_ref()
 						.map(|x| VersionPlatform::from(x).to_string())
 						.unwrap_or_else(|| "unavailable".into()),
-					game.as_ref().map(|x| x.hash.deref()).unwrap_or("<unavailable>")
+					game.as_ref().map(|x| x.hash.deref()).unwrap_or("<unavailable>"),
+					sysinfo::System::long_os_version().unwrap_or_else(|_| "Unknown".into()),
+					sysinfo::System::kernel_long_version().unwrap_or_else(|_| "Unknown".into())
 				)?;
 				writeln!(profile, "The error was: {panic_msg}")?;
 				writeln!(profile, "Backtrace:\n{}", Backtrace::force_capture())?;
 			};
+
+			std::thread::sleep(std::time::Duration::from_secs(2));
 
 			writeln!(f)?;
 
@@ -166,8 +171,6 @@ impl PanicMessage for PanicReporter {
 			} else {
 				write!(f, "<unknown>")?;
 			}
-
-			std::thread::sleep(std::time::Duration::from_secs(2));
 		}
 
 		Ok(())
@@ -225,7 +228,7 @@ impl<W: Mods> Mods for IPCWrapper<W> {
 				&self,
 				id: &ModID,
 				content_folder: &RelativePath
-			) -> Result<Vec<(NominalPartition, Vec<RelativePathBuf>)>>;
+			) -> Result<Vec<RelativePathBuf>>;
 			fn read_mod_blob_folder(
 				&self,
 				id: &ModID,
@@ -418,7 +421,7 @@ async fn initialise(
 	log::info!("Loading cache");
 
 	let cache = Cache::new("cache", &game.hash)?;
-	let (mut deploy_graph, mut enums, mut peacock_plugins, mut sdk_mods, mut resources_to_port) =
+	let (mut deploy_graph, mut enums, mut peacock_plugins, mut sdk_mods, mut restore_resources) =
 		analyse(&config, &world, &game, &cache)?;
 
 	migrate(
@@ -430,7 +433,7 @@ async fn initialise(
 		&mut enums,
 		&mut peacock_plugins,
 		&mut sdk_mods,
-		&mut resources_to_port
+		&mut restore_resources
 	)?;
 
 	cache.gc(&deploy_graph);
@@ -461,7 +464,7 @@ async fn initialise(
 			enums,
 			peacock_plugins,
 			sdk_mods,
-			resources_to_port,
+			restore_resources,
 			&cache
 		)
 		.await?;
@@ -529,7 +532,7 @@ pub async fn deploy(progress: Arc<dyn Progress + Send + Sync>) -> Result<()> {
 	let cache = Arc::into_inner(cache).unwrap();
 	let state = Arc::into_inner(state).unwrap();
 
-	log::info!("Cleaning up cache");
+	log::info!("Pruning cache");
 	cache.persist()?;
 
 	let (config, game, world, enums, server_side_data, server_side_assets) = state.finish().await?;
@@ -758,10 +761,12 @@ pub async fn main() -> Result<ExitCode, color_eyre::Report> {
 		.level_for("rustls_platform_verifier", log::LevelFilter::Off)
 		.level_for("fjall", log::LevelFilter::Error)
 		.level_for("lsm_tree", log::LevelFilter::Error)
-		.level_for("sfa", log::LevelFilter::Error);
+		.level_for("sfa", log::LevelFilter::Error)
+		.level_for("mio", log::LevelFilter::Error);
 
-	let indicatif = (std::io::stdin().is_terminal() && !Arguments::from_env().contains("--non-interactive"))
-		.then(MultiProgress::new);
+	let indicatif = ((std::io::stdin().is_terminal() || Arguments::from_env().contains("--interactive"))
+		&& !Arguments::from_env().contains("--non-interactive"))
+	.then(MultiProgress::new);
 
 	let progress = if let Some(indicatif) = &indicatif {
 		let (level, logger) = logger.into_log();
@@ -913,11 +918,13 @@ pub async fn main() -> Result<ExitCode, color_eyre::Report> {
 				writeln!(profile, "Deployment failed due to an error.")?;
 				writeln!(
 					profile,
-					"The game version was: {}, {}",
+					"The game version was: {}, {} on {} ({})",
 					game.as_ref()
 						.map(|x| VersionPlatform::from(x).to_string())
 						.unwrap_or_else(|| "unavailable".into()),
-					game.as_ref().map(|x| x.hash.deref()).unwrap_or("<unavailable>")
+					game.as_ref().map(|x| x.hash.deref()).unwrap_or("<unavailable>"),
+					sysinfo::System::long_os_version().unwrap_or_else(|_| "Unknown".into()),
+					sysinfo::System::kernel_long_version().unwrap_or_else(|_| "Unknown".into())
 				)?;
 				writeln!(
 					profile,

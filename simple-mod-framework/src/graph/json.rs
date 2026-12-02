@@ -13,8 +13,8 @@ use rpkg_rs::resource::pdefs::{PartitionId, PartitionType};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, from_str, json, to_string};
 use simple_mod_framework_core::{
-	game::{NominalPartition, REPO_ID, ResourceSpecifier, UNLOCKABLES_ID_FL, UNLOCKABLES_ID_WOA},
-	intentional_halt, resource_in,
+	game::{REPO_ID, UNLOCKABLES_ID_FL, UNLOCKABLES_ID_WOA},
+	intentional_halt,
 	utils::ResultExt
 };
 use simple_mod_framework_types::{HashSet, VersionPlatform};
@@ -37,7 +37,7 @@ use crate::{
 #[rune(constructor)]
 pub struct ApplyJSONMergePatch {
 	#[rune(get, set)]
-	pub spec: ResourceSpecifier,
+	pub id: RuntimeID,
 
 	#[rune(get, set)]
 	pub data: JsonValue
@@ -46,12 +46,12 @@ pub struct ApplyJSONMergePatch {
 register_operation!(ApplyJSONMergePatch);
 
 impl GraphOperation for ApplyJSONMergePatch {
-	fn get_required(&self, _: VersionPlatform) -> Vec<ResourceSpecifier> {
-		vec![self.spec.to_owned()]
+	fn get_required(&self, _: VersionPlatform) -> Vec<RuntimeID> {
+		vec![self.id]
 	}
 
-	fn get_affected(&self, _: VersionPlatform) -> Vec<ResourceSpecifier> {
-		vec![self.spec.to_owned()]
+	fn get_affected(&self, _: VersionPlatform) -> Vec<RuntimeID> {
+		vec![self.id]
 	}
 
 	fn get_hash(&self) -> u64 {
@@ -69,8 +69,8 @@ impl GraphOperation for ApplyJSONMergePatch {
 
 	#[try_fn]
 	async fn evaluate(self, attribution: Attribution, state: Arc<State<impl World>>) -> Result<Vec<Mutation>> {
-		if self.spec.id == REPO_ID {
-			let repo = state.get_resource(&self.spec).await?;
+		if self.id == REPO_ID {
+			let repo = state.get_resource(self.id).await?;
 
 			let current: Value = serde_json::from_slice(&repo.data).wrap_err("Couldn't parse repository as JSON")?;
 
@@ -180,7 +180,7 @@ impl GraphOperation for ApplyJSONMergePatch {
 						));
 
 						if state.game.vanilla_resources.contains_key(&resource)
-							|| state.deployment.all_relevant_resources.contains_key(&resource)
+							|| state.deployment.resource_states.contains_key(&resource)
 						{
 							let depend = ResourceReference {
 								resource,
@@ -202,14 +202,14 @@ impl GraphOperation for ApplyJSONMergePatch {
 			log::trace!(target: attribution.source.as_str(), "Finalising");
 
 			vec![Mutation::SetResourceValue {
-				resource: self.spec.to_owned(),
+				resource: self.id.to_owned(),
 				value: ResourceState {
 					metadata,
 					data: serde_json::to_vec(&new_repository)?
 				}
 			}]
-		} else if self.spec.id == UNLOCKABLES_ID_WOA || self.spec.id == UNLOCKABLES_ID_FL {
-			let ores = state.get_resource(&self.spec).await?;
+		} else if self.id == UNLOCKABLES_ID_WOA || self.id == UNLOCKABLES_ID_FL {
+			let ores = state.get_resource(self.id).await?;
 
 			let current: Value = from_str(&glacier_bin1::deserialize::<EcoString>(&ores.data)?)?;
 
@@ -262,7 +262,7 @@ impl GraphOperation for ApplyJSONMergePatch {
 			log::trace!(target: attribution.source.as_str(), "Finalising");
 
 			vec![Mutation::SetResourceValue {
-				resource: self.spec.to_owned(),
+				resource: self.id.to_owned(),
 				value: ResourceState {
 					metadata: ores.metadata.to_owned(),
 					data: glacier_bin1::serialize(&EcoString::from(to_string(&new_unlockables)?))?
@@ -277,17 +277,14 @@ impl GraphOperation for ApplyJSONMergePatch {
 #[linkme::distributed_slice(ANALYSERS)]
 static ANALYSE_REPOSITORY: Analyser = Analyser {
 	file_type: "repository.json",
-	analyse: |_, game, _, _, _, _, file_contents| {
+	analyse: |_, _, _, _, _, file_contents| {
 		let data: Value = serde_json::from_slice(&file_contents)
 			.wrap_err("Repository JSON was not valid JSON")
 			.intentional()?;
 
 		Ok(vec![
 			ApplyJSONMergePatch {
-				spec: ResourceSpecifier {
-					id: REPO_ID,
-					partition: NominalPartition("super".into()).real_candidates(game).unwrap()[0].to_owned()
-				},
+				id: REPO_ID,
 				data: data.into()
 			}
 			.into(),
@@ -298,7 +295,7 @@ static ANALYSE_REPOSITORY: Analyser = Analyser {
 #[linkme::distributed_slice(ANALYSERS)]
 static ANALYSE_UNLOCKABLES: Analyser = Analyser {
 	file_type: "unlockables.json",
-	analyse: |_, game, _, attribution, _, _, file_contents| {
+	analyse: |_, game, _, attribution, _, file_contents| {
 		let data: Value = serde_json::from_slice(&file_contents)
 			.wrap_err("Unlockables JSON was not valid JSON")
 			.intentional()?;
@@ -313,13 +310,10 @@ static ANALYSE_UNLOCKABLES: Analyser = Analyser {
 
 		Ok(vec![
 			ApplyJSONMergePatch {
-				spec: ResourceSpecifier {
-					id: if game.version == GlacierGame::FL {
-						UNLOCKABLES_ID_FL
-					} else {
-						UNLOCKABLES_ID_WOA
-					},
-					partition: NominalPartition("super".into()).real_candidates(game).unwrap()[0].to_owned()
+				id: if game.version == GlacierGame::FL {
+					UNLOCKABLES_ID_FL
+				} else {
+					UNLOCKABLES_ID_WOA
 				},
 				data: data.into()
 			}
@@ -333,7 +327,7 @@ static ANALYSE_UNLOCKABLES: Analyser = Analyser {
 #[rune(constructor)]
 pub struct ApplyJSONPatch {
 	#[rune(get, set)]
-	pub spec: ResourceSpecifier,
+	pub id: RuntimeID,
 
 	#[rune(get, set)]
 	pub data: JsonValue
@@ -342,12 +336,12 @@ pub struct ApplyJSONPatch {
 register_operation!(ApplyJSONPatch);
 
 impl GraphOperation for ApplyJSONPatch {
-	fn get_required(&self, _: VersionPlatform) -> Vec<ResourceSpecifier> {
-		vec![self.spec.to_owned()]
+	fn get_required(&self, _: VersionPlatform) -> Vec<RuntimeID> {
+		vec![self.id.to_owned()]
 	}
 
-	fn get_affected(&self, _: VersionPlatform) -> Vec<ResourceSpecifier> {
-		vec![self.spec.to_owned()]
+	fn get_affected(&self, _: VersionPlatform) -> Vec<RuntimeID> {
+		vec![self.id.to_owned()]
 	}
 
 	fn get_hash(&self) -> u64 {
@@ -368,7 +362,7 @@ impl GraphOperation for ApplyJSONPatch {
 		let ResourceState {
 			metadata: mut res_meta,
 			data: res_data
-		} = state.get_resource(&self.spec).await?.to_owned();
+		} = state.get_resource(self.id).await?.to_owned();
 
 		if res_meta.resource_type == "REPO" {
 			log::trace!(target: attribution.source.as_str(), "Acquiring resources");
@@ -489,7 +483,7 @@ impl GraphOperation for ApplyJSONPatch {
 						));
 
 						if state.game.vanilla_resources.contains_key(&resource)
-							|| state.deployment.all_relevant_resources.contains_key(&resource)
+							|| state.deployment.resource_states.contains_key(&resource)
 						{
 							let depend = ResourceReference {
 								resource,
@@ -511,7 +505,7 @@ impl GraphOperation for ApplyJSONPatch {
 			log::trace!(target: attribution.source.as_str(), "Finalising");
 
 			vec![Mutation::SetResourceValue {
-				resource: self.spec.to_owned(),
+				resource: self.id.to_owned(),
 				value: ResourceState {
 					metadata: res_meta,
 					data: serde_json::to_vec(&new_repository)?
@@ -582,7 +576,7 @@ impl GraphOperation for ApplyJSONPatch {
 			log::trace!(target: attribution.source.as_str(), "Finalising");
 
 			vec![Mutation::SetResourceValue {
-				resource: self.spec.to_owned(),
+				resource: self.id.to_owned(),
 				value: ResourceState {
 					metadata: res_meta,
 					data: glacier_bin1::serialize(&EcoString::from(to_string(&new_unlockables)?))?
@@ -611,7 +605,7 @@ impl GraphOperation for ApplyJSONPatch {
 			log::trace!(target: attribution.source.as_str(), "Finalising");
 
 			vec![Mutation::SetResourceValue {
-				resource: self.spec.to_owned(),
+				resource: self.id.to_owned(),
 				value: ResourceState {
 					metadata: res_meta,
 					data: serde_json::to_vec(&to_patch)?
@@ -624,43 +618,36 @@ impl GraphOperation for ApplyJSONPatch {
 #[linkme::distributed_slice(ANALYSERS)]
 static ANALYSE_JSONPATCH: Analyser = Analyser {
 	file_type: "JSON.patch.json",
-	analyse: |_, game, _, attribution, partition, file, file_contents| {
+	analyse: |_, _, _, _, _, file_contents| {
 		let data: Value = serde_json::from_slice(&file_contents)
 			.wrap_err("Patch JSON was not valid JSON")
 			.intentional()?;
 
-		if let Some(spec) = game.realise_resource_specifier(
-			serde_json::from_value::<RuntimeID>(
-				data.get("id")
-					.ok_or_eyre("Patch JSON had no id key")
-					.intentional()?
-					.to_owned()
-			)
-			.wrap_err("Patch JSON id was not valid")?,
-			NominalPartition(partition.to_owned())
-		)? {
-			Ok(vec![
-				ApplyJSONPatch {
-					spec,
-					data: data
-						.get("patch")
-						.ok_or_eyre("Patch JSON had no patch")
+		Ok(vec![
+			ApplyJSONPatch {
+				id: serde_json::from_value::<RuntimeID>(
+					data.get("id")
+						.ok_or_eyre("Patch JSON had no id key")
 						.intentional()?
 						.to_owned()
-						.into()
-				}
-				.into(),
-			])
-		} else {
-			log::debug!(target: attribution, "Skipping content file {} as partition is not valid for current game", file.as_str());
-			Ok(vec![])
-		}
+				)
+				.wrap_err("Patch JSON id was not valid")?,
+				data: data
+					.get("patch")
+					.ok_or_eyre("Patch JSON had no patch")
+					.intentional()?
+					.to_owned()
+					.into()
+			}
+			.into(),
+		])
 	}
 };
 
-const CONTRACTS_ORES_WOA: &str = "[assembly:/_pro/online/default/offlineconfig/config.contracts].pc_contracts";
+const CONTRACTS_ORES_WOA: RuntimeID =
+	rid!("[assembly:/_pro/online/default/offlineconfig/config.contracts].pc_contracts");
 
-const CONTRACTS_ORES_FL: &str = "[assembly:/_knt/online/default/offlineconfig/config.contracts].contracts";
+const CONTRACTS_ORES_FL: RuntimeID = rid!("[assembly:/_knt/online/default/offlineconfig/config.contracts].contracts");
 
 fn contract_resource(game: GlacierGame, id: &str) -> RuntimeID {
 	if game == GlacierGame::FL {
@@ -687,19 +674,19 @@ pub struct AddContractToORES {
 register_operation!(AddContractToORES);
 
 impl GraphOperation for AddContractToORES {
-	fn get_required(&self, platform: VersionPlatform) -> Vec<ResourceSpecifier> {
+	fn get_required(&self, platform: VersionPlatform) -> Vec<RuntimeID> {
 		vec![if platform.version == GlacierGame::FL {
-			resource_in!(CONTRACTS_ORES_FL, "super", platform)
+			CONTRACTS_ORES_FL
 		} else {
-			resource_in!(CONTRACTS_ORES_WOA, "super", platform)
+			CONTRACTS_ORES_WOA
 		}]
 	}
 
-	fn get_affected(&self, platform: VersionPlatform) -> Vec<ResourceSpecifier> {
+	fn get_affected(&self, platform: VersionPlatform) -> Vec<RuntimeID> {
 		vec![if platform.version == GlacierGame::FL {
-			resource_in!(CONTRACTS_ORES_FL, "super", platform)
+			CONTRACTS_ORES_FL
 		} else {
-			resource_in!(CONTRACTS_ORES_WOA, "super", platform)
+			CONTRACTS_ORES_WOA
 		}]
 	}
 
@@ -725,10 +712,10 @@ impl GraphOperation for AddContractToORES {
 		log::trace!(target: attribution.source.as_str(), "Acquiring resources");
 
 		let ores = &state
-			.get_resource(&if state.game.version == GlacierGame::FL {
-				resource_in!(CONTRACTS_ORES_FL, "super", &*state.game)
+			.get_resource(if state.game.version == GlacierGame::FL {
+				CONTRACTS_ORES_FL
 			} else {
-				resource_in!(CONTRACTS_ORES_WOA, "super", &*state.game)
+				CONTRACTS_ORES_WOA
 			})
 			.await?;
 
@@ -753,9 +740,9 @@ impl GraphOperation for AddContractToORES {
 
 				vec![Mutation::SetResourceValue {
 					resource: if state.game.version == GlacierGame::FL {
-						resource_in!(CONTRACTS_ORES_FL, "super", &*state.game)
+						CONTRACTS_ORES_FL
 					} else {
-						resource_in!(CONTRACTS_ORES_WOA, "super", &*state.game)
+						CONTRACTS_ORES_WOA
 					},
 					value: ResourceState {
 						metadata: {
@@ -809,15 +796,12 @@ impl GraphOperation for WriteContractJSON {
 		false
 	}
 
-	fn get_required(&self, _: VersionPlatform) -> Vec<ResourceSpecifier> {
+	fn get_required(&self, _: VersionPlatform) -> Vec<RuntimeID> {
 		vec![]
 	}
 
-	fn get_affected(&self, platform: VersionPlatform) -> Vec<ResourceSpecifier> {
-		vec![ResourceSpecifier {
-			id: self.id,
-			partition: NominalPartition("super".into()).real_candidates(platform).unwrap()[0].to_owned()
-		}]
+	fn get_affected(&self, _: VersionPlatform) -> Vec<RuntimeID> {
+		vec![self.id]
 	}
 
 	fn get_hash(&self) -> u64 {
@@ -834,13 +818,54 @@ impl GraphOperation for WriteContractJSON {
 	}
 
 	#[try_fn]
-	async fn evaluate(self, _: Attribution, state: Arc<State<impl World>>) -> Result<Vec<Mutation>> {
+	async fn evaluate(self, _: Attribution, _: Arc<State<impl World>>) -> Result<Vec<Mutation>> {
+		let mut roots = vec![
+			self.contract
+				.get("Metadata")
+				.and_then(|x| x.get("ScenePath"))
+				.and_then(|x| x.as_str())
+				.ok_or_eyre("Contract should have string Metadata.ScenePath")?
+				.to_owned(),
+		];
+
+		fn add_bricks(roots: &mut Vec<String>, bricks: Option<&serde_json::Value>) {
+			if let Some(bricks) = bricks
+				&& let Some(array) = bricks.as_array()
+			{
+				for brick in array {
+					if let Some(path) = brick.as_str() {
+						roots.push(path.to_owned());
+					}
+				}
+			}
+		}
+
+		if let Some(data) = self.contract.get("Data") {
+			add_bricks(&mut roots, data.get("Bricks"));
+			add_bricks(&mut roots, data.get("DevOnlyBricks"));
+			add_bricks(&mut roots, data.get("EngineModesBricks"));
+			add_bricks(&mut roots, data.get("GameModesBricks"));
+
+			if let Some(difficulties) = data.get("GameDifficulties")
+				&& let Some(difficulties) = difficulties.as_array()
+			{
+				for difficulty in difficulties {
+					add_bricks(&mut roots, difficulty.get("Bricks"));
+				}
+			}
+
+			if let Some(vr) = data.get("VR")
+				&& let Some(qualities) = vr.as_array()
+			{
+				for quality in qualities {
+					add_bricks(&mut roots, quality.get("Bricks"));
+				}
+			}
+		}
+
 		vec![
 			Mutation::SetResourceValue {
-				resource: ResourceSpecifier {
-					id: self.id,
-					partition: NominalPartition("super".into()).real_candidates(&*state.game).unwrap()[0].to_owned()
-				},
+				resource: self.id,
 				value: ResourceState {
 					metadata: ResourceMetadata {
 						id: self.id,
@@ -856,11 +881,24 @@ impl GraphOperation for WriteContractJSON {
 				contract: self.contract["Metadata"]["Id"].as_str().unwrap().into(),
 				data: self.contract
 			},
+			Mutation::AddPackageDefinitionRoots {
+				roots: roots
+					.into_iter()
+					.map(|x| {
+						if x.ends_with(".entity") {
+							format!("[{x}].entitytemplate")
+						} else {
+							format!("[{x}].entitytype")
+						}
+					})
+					.collect()
+			},
 		]
 	}
 }
 
-const MISSION_CONFIG: &str = "[assembly:/_pro/online/default/cloudstorage/resources/missionconfig.json].pc_json";
+const MISSION_CONFIG: RuntimeID =
+	rid!("[assembly:/_pro/online/default/cloudstorage/resources/missionconfig.json].pc_json");
 
 #[derive(Serialize, Deserialize, Clone, Debug, better_rune_derive::Any)]
 #[rune(item = ::simple_mod_framework::graph)]
@@ -882,12 +920,12 @@ pub struct AddContractToDestinations {
 register_operation!(AddContractToDestinations);
 
 impl GraphOperation for AddContractToDestinations {
-	fn get_required(&self, platform: VersionPlatform) -> Vec<ResourceSpecifier> {
-		vec![resource_in!(MISSION_CONFIG, "super", platform)]
+	fn get_required(&self, _: VersionPlatform) -> Vec<RuntimeID> {
+		vec![MISSION_CONFIG]
 	}
 
-	fn get_affected(&self, platform: VersionPlatform) -> Vec<ResourceSpecifier> {
-		vec![resource_in!(MISSION_CONFIG, "super", platform)]
+	fn get_affected(&self, _: VersionPlatform) -> Vec<RuntimeID> {
+		vec![MISSION_CONFIG]
 	}
 
 	fn get_hash(&self) -> u64 {
@@ -905,9 +943,7 @@ impl GraphOperation for AddContractToDestinations {
 
 	#[try_fn]
 	async fn evaluate(self, attribution: Attribution, state: Arc<State<impl World>>) -> Result<Vec<Mutation>> {
-		let missionconfig = state
-			.get_resource(&resource_in!(MISSION_CONFIG, "super", &*state.game))
-			.await?;
+		let missionconfig = state.get_resource(MISSION_CONFIG).await?;
 
 		let mut destinations =
 			serde_json::from_slice::<Value>(&missionconfig.data).wrap_err("Couldn't parse destinations as JSON")?;
@@ -1013,7 +1049,7 @@ impl GraphOperation for AddContractToDestinations {
 		}
 
 		vec![Mutation::SetResourceValue {
-			resource: resource_in!(MISSION_CONFIG, "super", &*state.game),
+			resource: MISSION_CONFIG,
 			value: ResourceState {
 				metadata: missionconfig.metadata.to_owned(),
 				data: serde_json::to_vec(&destinations)?
@@ -1025,7 +1061,7 @@ impl GraphOperation for AddContractToDestinations {
 #[linkme::distributed_slice(ANALYSERS)]
 static ANALYSE_CONTRACT: Analyser = Analyser {
 	file_type: "contract.json",
-	analyse: |_, game, _, _, _, _, file_contents| {
+	analyse: |_, game, _, _, _, file_contents| {
 		let contract: Value = serde_json::from_slice(&file_contents)
 			.wrap_err("Contract JSON was not valid JSON")
 			.intentional()?;
@@ -1048,9 +1084,9 @@ static ANALYSE_CONTRACT: Analyser = Analyser {
 				part_type: PartitionType::Standard
 			},
 			game.to_rrid(if game.version == GlacierGame::FL {
-				rid!(CONTRACTS_ORES_FL)
+				CONTRACTS_ORES_FL
 			} else {
-				rid!(CONTRACTS_ORES_WOA)
+				CONTRACTS_ORES_WOA
 			})
 		)?;
 
@@ -1153,9 +1189,9 @@ static ANALYSE_CONTRACT: Analyser = Analyser {
 	}
 };
 
-const BLOBS_ORES_WOA: &str = "[assembly:/_pro/online/default/offlineconfig/config.blobs].pc_blobs";
+const BLOBS_ORES_WOA: RuntimeID = rid!("[assembly:/_pro/online/default/offlineconfig/config.blobs].pc_blobs");
 
-const BLOBS_ORES_FL: &str = "[assembly:/_knt/online/default/offlineconfig/config.blobs].blobs";
+const BLOBS_ORES_FL: RuntimeID = rid!("[assembly:/_knt/online/default/offlineconfig/config.blobs].blobs");
 
 #[derive(Serialize, Deserialize, Clone, Debug, better_rune_derive::Any)]
 #[rune(item = ::simple_mod_framework::graph)]
@@ -1168,19 +1204,19 @@ pub struct AddBlobsToORES {
 register_operation!(AddBlobsToORES);
 
 impl GraphOperation for AddBlobsToORES {
-	fn get_required(&self, platform: VersionPlatform) -> Vec<ResourceSpecifier> {
+	fn get_required(&self, platform: VersionPlatform) -> Vec<RuntimeID> {
 		vec![if platform.version == GlacierGame::FL {
-			resource_in!(BLOBS_ORES_FL, "super", platform)
+			BLOBS_ORES_FL
 		} else {
-			resource_in!(BLOBS_ORES_WOA, "super", platform)
+			BLOBS_ORES_WOA
 		}]
 	}
 
-	fn get_affected(&self, platform: VersionPlatform) -> Vec<ResourceSpecifier> {
+	fn get_affected(&self, platform: VersionPlatform) -> Vec<RuntimeID> {
 		vec![if platform.version == GlacierGame::FL {
-			resource_in!(BLOBS_ORES_FL, "super", platform)
+			BLOBS_ORES_FL
 		} else {
-			resource_in!(BLOBS_ORES_WOA, "super", platform)
+			BLOBS_ORES_WOA
 		}]
 	}
 
@@ -1206,10 +1242,10 @@ impl GraphOperation for AddBlobsToORES {
 		log::trace!(target: attribution.source.as_str(), "Acquiring resources");
 
 		let ores = state
-			.get_resource(&if state.game.version == GlacierGame::FL {
-				resource_in!(BLOBS_ORES_FL, "super", &*state.game)
+			.get_resource(if state.game.version == GlacierGame::FL {
+				BLOBS_ORES_FL
 			} else {
-				resource_in!(BLOBS_ORES_WOA, "super", &*state.game)
+				BLOBS_ORES_WOA
 			})
 			.await?;
 
@@ -1254,9 +1290,9 @@ impl GraphOperation for AddBlobsToORES {
 
 				vec![Mutation::SetResourceValue {
 					resource: if state.game.version == GlacierGame::FL {
-						resource_in!(BLOBS_ORES_FL, "super", &*state.game)
+						BLOBS_ORES_FL
 					} else {
-						resource_in!(BLOBS_ORES_WOA, "super", &*state.game)
+						BLOBS_ORES_WOA
 					},
 					value: ResourceState { metadata, data }
 				}]
@@ -1300,9 +1336,9 @@ impl GraphOperation for AddBlobsToORES {
 
 				vec![Mutation::SetResourceValue {
 					resource: if state.game.version == GlacierGame::FL {
-						resource_in!(BLOBS_ORES_FL, "super", &*state.game)
+						BLOBS_ORES_FL
 					} else {
-						resource_in!(BLOBS_ORES_WOA, "super", &*state.game)
+						BLOBS_ORES_WOA
 					},
 					value: ResourceState { metadata, data }
 				}]

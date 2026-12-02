@@ -5,16 +5,13 @@ use color_eyre::{
 	eyre::{Result, WrapErr, bail, eyre}
 };
 use educe::Educe;
-use glacier_commons::{game::GlacierGame, metadata::RuntimeID};
+use glacier_commons::metadata::RuntimeID;
 use rkyv::rancor;
 use rune::{
 	Sources, TypeHash, Unit, Vm,
 	runtime::{RuntimeContext, SyncFunction}
 };
-use simple_mod_framework_core::{
-	game::{NominalPartition, ResourceSpecifier},
-	utils::ResultExt
-};
+use simple_mod_framework_core::utils::ResultExt;
 use simple_mod_framework_types::{Config, ScriptError, VersionPlatform};
 use tokio::runtime::Handle;
 use tryvial::try_fn;
@@ -30,8 +27,8 @@ use crate::{
 #[derive(Educe, better_rune_derive::Any)]
 #[educe(Debug)]
 pub struct ScriptOperation {
-	pub required: Vec<ResourceSpecifier>,
-	pub affected: Vec<ResourceSpecifier>,
+	pub required: Vec<RuntimeID>,
+	pub affected: Vec<RuntimeID>,
 
 	/// The operation to perform.
 	///
@@ -55,18 +52,13 @@ pub struct ScriptOperation {
 
 #[derive(better_rune_derive::Any)]
 #[rune(item = ::simple_mod_framework, install_with = Self::rune_install)]
-#[rune_functions(
-	Self::get_resource,
-	Self::get_resource_history,
-	Self::infer_resource_specifier,
-	Self::realise_resource_specifier
-)]
+#[rune_functions(Self::get_resource, Self::get_resource_history)]
 pub struct OperationContext {
 	#[rune(get)]
 	pub game: VersionPlatform,
 
 	state: Arc<State<dyn World>>,
-	required: Vec<ResourceSpecifier>
+	required: Vec<RuntimeID>
 }
 
 impl OperationContext {
@@ -79,31 +71,20 @@ impl OperationContext {
 
 	#[try_fn]
 	#[rune::function(instance, path = Self::get_resource)]
-	fn get_resource(&self, required: &mut ResourceSpecifier) -> Result<ResourceState, ScriptError> {
-		if !self.required.contains(required) {
-			return Err(eyre!("Resource {:?} was not marked as required", required).into());
+	fn get_resource(&self, required: RuntimeID) -> Result<ResourceState, ScriptError> {
+		if !self.required.contains(&required) {
+			return Err(eyre!("Cannot get resource {required} which is not marked as required").into());
 		}
 
 		let states = tokio::task::block_in_place(|| {
-			Handle::current().block_on(self.state.deployment.resource_states.get(required).unwrap().lock())
+			Handle::current().block_on(self.state.deployment.resource_states.get(&required).unwrap().lock())
 		});
 
-		let mut res = (!states.is_empty())
+		let res = (!states.is_empty())
 			.then_some(states)
-			.ok_or_else(|| eyre!("Unknown resource {:?}", required))
+			.ok_or_else(|| eyre!("Unknown resource {required}"))
 			.suggestion("is a resource being patched that has not yet been deployed?")
-			.suggestion("is the resource being patched in the correct partition?");
-
-		if self.game.version != GlacierGame::H3
-			&& required.partition
-				!= *NominalPartition("super".into())
-					.real_candidates(self.game)
-					.unwrap()
-					.first()
-					.unwrap()
-		{
-			res = res.suggestion("is the game DLC for this location installed?");
-		}
+			.suggestion("is the game DLC for this location installed?");
 
 		res?.back().unwrap().to_owned().1
 	}
@@ -112,61 +93,34 @@ impl OperationContext {
 	#[rune::function(instance, path = Self::get_resource_history)]
 	fn get_resource_history(
 		&self,
-		required: &mut ResourceSpecifier
+		required: RuntimeID
 	) -> Result<Vec<(Option<Attribution>, ResourceState)>, ScriptError> {
-		if !self.required.contains(required) {
-			return Err(eyre!("Cannot get resource {:?} which is not marked as required", required).into());
+		if !self.required.contains(&required) {
+			return Err(eyre!("Cannot get resource {required} which is not marked as required").into());
 		}
 
 		let states = tokio::task::block_in_place(|| {
-			Handle::current().block_on(self.state.deployment.resource_states.get(required).unwrap().lock())
+			Handle::current().block_on(self.state.deployment.resource_states.get(&required).unwrap().lock())
 		});
 
-		let mut res = (!states.is_empty())
+		let res = (!states.is_empty())
 			.then_some(states)
-			.ok_or_else(|| eyre!("Unknown resource {:?}", required))
+			.ok_or_else(|| eyre!("Unknown resource {required}"))
 			.suggestion("is a resource being patched that has not yet been deployed?")
-			.suggestion("is the resource being patched in the correct partition?");
-
-		if self.game.version != GlacierGame::H3
-			&& required.partition
-				!= *NominalPartition("super".into())
-					.real_candidates(self.game)
-					.unwrap()
-					.first()
-					.unwrap()
-		{
-			res = res.suggestion("is the game DLC for this location installed?");
-		}
+			.suggestion("is the game DLC for this location installed?");
 
 		res?.iter().cloned().collect()
-	}
-
-	#[try_fn]
-	#[rune::function(instance, path = Self::infer_resource_specifier)]
-	fn infer_resource_specifier(&self, id: &mut RuntimeID) -> Result<Option<ResourceSpecifier>, ScriptError> {
-		self.state.game.infer_resource_specifier(*id)?
-	}
-
-	#[try_fn]
-	#[rune::function(instance, path = Self::realise_resource_specifier)]
-	fn realise_resource_specifier(
-		&self,
-		id: &mut RuntimeID,
-		partition: &mut NominalPartition
-	) -> Result<Option<ResourceSpecifier>, ScriptError> {
-		self.state.game.realise_resource_specifier(*id, partition.to_owned())?
 	}
 }
 
 register_operation!(ScriptOperation);
 
 impl GraphOperation for ScriptOperation {
-	fn get_required(&self, _: VersionPlatform) -> Vec<ResourceSpecifier> {
+	fn get_required(&self, _: VersionPlatform) -> Vec<RuntimeID> {
 		self.required.to_owned()
 	}
 
-	fn get_affected(&self, _: VersionPlatform) -> Vec<ResourceSpecifier> {
+	fn get_affected(&self, _: VersionPlatform) -> Vec<RuntimeID> {
 		self.affected.to_owned()
 	}
 

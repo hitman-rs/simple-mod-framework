@@ -11,10 +11,7 @@ use rpkg_rs::resource::{pdefs::PartitionId, resource_partition::PatchId};
 use simple_mod_framework_types::{Manifest, ModID, PapayaMap};
 use tryvial::try_fn;
 
-use crate::{
-	diagnostics::{Diagnostic, DiagnosticTarget},
-	game::NominalPartition
-};
+use crate::diagnostics::{Diagnostic, DiagnosticTarget};
 
 #[arc_trait]
 pub trait Mods {
@@ -22,11 +19,7 @@ pub trait Mods {
 	fn get_mod_root(&self, id: &ModID) -> Option<PathBuf>;
 	fn get_mod_manifest(&self, id: &ModID) -> Result<Arc<Manifest>>;
 	fn read_mod_file(&self, id: &ModID, path: &RelativePath) -> Result<Vec<u8>>;
-	fn read_mod_content_folder(
-		&self,
-		id: &ModID,
-		content_folder: &RelativePath
-	) -> Result<Vec<(NominalPartition, Vec<RelativePathBuf>)>>;
+	fn read_mod_content_folder(&self, id: &ModID, content_folder: &RelativePath) -> Result<Vec<RelativePathBuf>>;
 	fn read_mod_blob_folder(&self, id: &ModID, blob_folder: &RelativePath) -> Result<Vec<(String, RelativePathBuf)>>;
 }
 

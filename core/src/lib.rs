@@ -40,8 +40,4 @@ pub static CLEAN_PACKAGE_DEFINITION: LazyLock<String> = LazyLock::new(|| {
 });
 
 #[try_fn]
-pub fn rune_install(module: &mut rune::Module) -> Result<()> {
-	module.ty::<game::NominalPartition>()?;
-	module.ty::<game::RealPartition>()?;
-	module.ty::<game::ResourceSpecifier>()?;
-}
+pub fn rune_install(_: &mut rune::Module) -> Result<()> {}

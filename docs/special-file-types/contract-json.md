@@ -17,3 +17,5 @@ The top-level extension key `SMF` can be used to control certain aspects of how 
     }
 }
 ```
+
+Any scenes or bricks referenced in the contract but not present in the packagedefinition will be added as roots automatically, making them available for use in the contract.

@@ -67,6 +67,8 @@ This is interpreted as a line of **English** text, with no localisation into oth
 }
 ```
 
+A language can be specified as `null` to indicate that the text is untranslatable (for example, a person's name), and should always use the first specified language.
+
 The supported languages are the same as those of the World of Assassination games and 007 First Light:
 
 * `english` (en)
@@ -171,19 +173,8 @@ _Content and information that makes up a mod or option._
             "flags": ["Variant1", "Variant2"] // for type: flags
         }
         ```
-* `packageDefinition` (array of PackageDefinitionEntity)
-  * Paths to add to packagedefinition. Custom partitions are not supported.
-  * **PackageDefinitionEntity**
-    * `partition` (string)
-      * The partition to add the path under in the packagedefinition file.
-    * `path` (string)
-      * The path to add to packagedefinition. Generally, this is a platform-agnostic resource ID.
-* `portResources` (array of PortedResource)
-  * Resources that will be made available to a given partition (or super/chunk0 if unspecified).
-  * **PortedResource**
-    * Can be specified either as a string or object.
-    * As a string: the ID of the resource to port. The resource will be made available to `super` (and thus to all partitions).
-    * As an object: `{ resource: RuntimeID, forPartition: string }` where the resource will be made available to the specified partition.
+* `restoreResources` (array of RuntimeID)
+  * Resources that will be restored, along with any recursive dependencies, from the deleted resources list.
 * `deployBefore` (array of ModReference)
   * Mods that this mod should deploy before. Used in automatic sorting by the Mod Manager.
 * `deployAfter` (array of ModReference)

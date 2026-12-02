@@ -1,58 +1,35 @@
-use std::{
-	fs,
-	path::{Path, PathBuf},
-	sync::{
-		Arc,
-		atomic::{AtomicU64, Ordering}
-	}
-};
+use std::{path::PathBuf, sync::Arc};
 
 use color_eyre::{
 	Section, SectionExt,
-	eyre::{OptionExt, Result, WrapErr, bail, eyre}
+	eyre::{OptionExt, Result, WrapErr, eyre}
 };
 use delegate::delegate;
 use ecow::EcoString;
 use fn_wrap_err::wrap_err;
-use glacier_commons::{
-	game::GlacierGame,
-	metadata::{ResourceMetadata, RuntimeID}
-};
+use glacier_commons::{game::GlacierGame, metadata::RuntimeID};
 use glacier_formats::sdef::SoundDefinitions;
-use identity_hash::BuildIdentityHasher;
 use indexmap::IndexMap;
 use itertools::Itertools;
-use lazy_regex::regex_replace;
-use papaya::Guard;
-use pico_args::Arguments;
 use quickentity_rs::{entity::Entity, generate_patch};
-use rayon::prelude::*;
 use relative_path::{RelativePath, RelativePathBuf};
-use rpkg_rs::resource::{
-	package_builder::{PackageBuilder, PackageResourceBuilder},
-	pdefs::{PartitionId, PartitionInfo},
-	resource_package::PackageVersion,
-	resource_partition::PatchId,
-	runtime_resource_id::RuntimeResourceID
-};
+use rpkg_rs::resource::{pdefs::PartitionId, resource_partition::PatchId};
 use simple_mod_framework_core::{
-	game::{Filesystem, GameContext, GameOutput, NominalPartition, RealPartition, ResourceSpecifier},
+	game::{Filesystem, GameContext, GameOutput},
 	utils::ResultExt
 };
 use simple_mod_framework_types::{
-	Config, HashMap, HashSet, Localisation, Manifest, ModID, ModOptionData, NonEmptyString, PapayaSet, UIText,
-	VersionPlatform
+	Config, HashMap, HashSet, Localisation, Manifest, ModID, ModOptionData, UIText, VersionPlatform
 };
 use tracing::instrument;
 use tryvial::try_fn;
-use velcro::vec;
 
 use crate::{
 	analysis::{analyse, get_effective_option_values, merge_option_data},
 	cache::Cache,
 	diagnostics::{Diagnostic, DiagnosticKind, DiagnosticTarget},
 	graph::{self, DeployGraph, GraphNode, NodeOperation, Operation},
-	state::{DeployContext, ResourceState, ResourceStates, State},
+	state::State,
 	topo_sort::topological_sort,
 	world::{Diagnostics, LogDiagnostics, Mods, ModsWritable, Output, Progress, World}
 };
@@ -221,7 +198,7 @@ pub fn migrate(
 	enums: &mut HashMap<String, HashMap<String, i64>>,
 	peacock_plugins: &mut Vec<PathBuf>,
 	sdk_mods: &mut Vec<(ModID, PathBuf)>,
-	resources_to_port: &mut HashSet<(RuntimeID, RealPartition)>
+	restore_resources: &mut HashSet<RuntimeID>
 ) -> Result<()> {
 	loop {
 		let mut need_reanalysis = false;
@@ -579,7 +556,7 @@ pub fn migrate(
 				// TEMP/TBLU -> entity.patch.json
 				if let Operation::OverwriteRawResource(graph::OverwriteRawResource { id, data }) = &**operation
 					&& data.metadata.resource_type == "TEMP"
-					&& game.vanilla_resources.contains_key(&id.id)
+					&& game.vanilla_resources.contains_key(id)
 				{
 					macro_rules! impl_game {
 						($game:ident, $factory:ident) => {{
@@ -611,7 +588,7 @@ pub fn migrate(
 												if matches!(
 													&**op,
 													Operation::OverwriteRawResource(graph::OverwriteRawResource { id, .. })
-														if id.id == tblu_hash
+														if *id == tblu_hash
 												)
 										)
 								}) {
@@ -627,7 +604,7 @@ pub fn migrate(
 									world.emit_diagnostic(Diagnostic {
 										kind: DiagnosticKind::ApplyingMigration {
 											message: format!(
-												"This mod overwrites a base game entity ({id:?}) with a raw resource. This \
+												"This mod overwrites a base game entity ({id}) with a raw resource. This \
 												will be converted into a patch."
 											)
 										},
@@ -650,44 +627,8 @@ pub fn migrate(
 									)
 									.map_err(|x| eyre!("QuickEntity error: {:?}", x))?;
 
-									let vanilla_fac_spec = game.infer_resource_specifier(data.metadata.id)?.unwrap();
-									let vanilla_blu_spec = game.infer_resource_specifier(tblu_data.metadata.id)?.ok_or_eyre("Blueprint resource has been changed and cannot be automatically migrated")?;
-
-									let (vanilla_fac_meta, vanilla_fac_data) = {
-										let partition = game
-											.game_files
-											.partitions
-											.iter()
-											.find(|p| {
-												p.partition_info().name.as_deref() == Some(vanilla_fac_spec.partition.as_str())
-											})
-											.unwrap();
-
-										(
-											ResourceMetadata::try_from(
-												partition.get_resource_info(&game.to_rrid(vanilla_fac_spec.id))?
-											)?,
-											partition.read_resource(&game.to_rrid(vanilla_fac_spec.id))?
-										)
-									};
-
-									let (vanilla_blu_meta, vanilla_blu_data) = {
-										let partition = game
-											.game_files
-											.partitions
-											.iter()
-											.find(|p| {
-												p.partition_info().name.as_deref() == Some(vanilla_blu_spec.partition.as_str())
-											})
-											.unwrap();
-
-										(
-											ResourceMetadata::try_from(
-												partition.get_resource_info(&game.to_rrid(vanilla_blu_spec.id))?
-											)?,
-											partition.read_resource(&game.to_rrid(vanilla_blu_spec.id))?
-										)
-									};
+									let (vanilla_fac_meta, vanilla_fac_data) = game.extract(data.metadata.id)?;
+									let (vanilla_blu_meta, vanilla_blu_data) = game.extract(tblu_data.metadata.id)?;
 
 									let vanilla_fac = glacier_bin1::deserialize::<
 										glacier_bin1::game::$game::$factory
@@ -716,7 +657,7 @@ pub fn migrate(
 
 									world.write_mod_file(
 										&node.attribution.mod_id,
-										&file_path.with_file_name(format!("{}.entity.patch.json", id.id.to_hash())),
+										&file_path.with_file_name(format!("{}.entity.patch.json", id.to_hash())),
 										&serde_json::to_vec(&patch)?
 									)?;
 
@@ -734,91 +675,17 @@ pub fn migrate(
 					}
 				}
 
-				// Remove redundant packagedefinition entries from manifest
-				if let Operation::AddPackageDefinitionEntry(graph::AddPackageDefinitionEntry { data: entry }) =
-					&**operation
-					&& deploy_graph.nodes().values().any(|other| match &other.operation {
-						NodeOperation::Uncached(op) => match &**op {
-							Operation::OverwriteEntity(graph::OverwriteEntity { data, .. }) => {
-								data.factory.get_path().is_some_and(|x| {
-									x == *entry.path
-										|| *x == *regex_replace!(r"\.(?:pc_)?([a-zA-Z]+)$", &entry.path, ".pc_$1")
-								})
-							}
-
-							Operation::ApplyQuickEntityPatch(graph::ApplyQuickEntityPatch { data, .. }) => {
-								data.factory.get_path().is_some_and(|x| {
-									x == *entry.path
-										|| *x == *regex_replace!(r"\.(?:pc_)?([a-zA-Z]+)$", &entry.path, ".pc_$1")
-								})
-							}
-
-							_ => false
-						},
-
-						_ => false
-					}) {
-					world.emit_diagnostic(Diagnostic {
-						kind: DiagnosticKind::ApplyingMigration {
-							message: format!(
-								"A packagedefinition entry is redundant due to automatic detection and will be \
-								 removed from the manifest: {}",
-								entry.path
-							)
-						},
-						target: node.attribution.to_diagnostic_target()
-					})?;
-
-					let mut manifest = (*world.get_mod_manifest(&node.attribution.mod_id)?).to_owned();
-
-					manifest.data.package_definition.retain(|x| x.path != entry.path);
-
-					fn recurse_option(path: &NonEmptyString, option: &mut ModOptionData) {
-						match option {
-							ModOptionData::Boolean { data, .. }
-							| ModOptionData::Number { data, .. }
-							| ModOptionData::Color { data, .. }
-							| ModOptionData::String { data, .. }
-							| ModOptionData::Conditional { data, .. } => {
-								data.package_definition.retain(|x| x.path != *path);
-							}
-
-							ModOptionData::Selection { data, options, .. } => {
-								data.package_definition.retain(|x| x.path != *path);
-
-								for option in options.iter_mut() {
-									option.data.package_definition.retain(|x| x.path != *path);
-								}
-							}
-
-							ModOptionData::OptionGroup { data, options, .. } => {
-								data.package_definition.retain(|x| x.path != *path);
-								options.iter_mut().for_each(|opt| recurse_option(path, &mut opt.data));
-							}
-						}
-					}
-
-					manifest
-						.options
-						.iter_mut()
-						.for_each(|opt| recurse_option(&entry.path, &mut opt.data));
-
-					world.write_mod_manifest(&node.attribution.mod_id, manifest)?;
-
-					need_reanalysis = true;
-				}
-
 				// SDEF -> sounddefs.patch.json
 				if let Operation::OverwriteRawResource(graph::OverwriteRawResource { id, data }) = &**operation
 					&& data.metadata.resource_type == "SDEF"
-					&& game.vanilla_resources.contains_key(&id.id)
+					&& game.vanilla_resources.contains_key(id)
 				{
 					let file_path = &node.attribution.source;
 
 					world.emit_diagnostic(Diagnostic {
 						kind: DiagnosticKind::ApplyingMigration {
 							message: format!(
-								"This mod overwrites a base game sound definitions file ({id:?}) with a raw resource. \
+								"This mod overwrites a base game sound definitions file ({id}) with a raw resource. \
 								 This will be converted into a patch."
 							)
 						},
@@ -828,19 +695,10 @@ pub fn migrate(
 					let mut sdef = SoundDefinitions::parse(game.version, &data.data, &data.metadata)
 						.wrap_err("Couldn't parse SDEF file")?;
 
-					let existing = game.infer_resource_specifier(id.id)?.unwrap();
-
-					let existing_partition = game
-						.game_files
-						.partitions
-						.iter()
-						.find(|p| p.partition_info().name.as_deref() == Some(existing.partition.as_str()))
-						.unwrap();
-
 					let vanilla_sdef = SoundDefinitions::parse(
 						game.version,
-						&existing_partition.read_resource(&game.to_rrid(id.id))?,
-						&existing_partition.get_resource_info(&game.to_rrid(id.id))?.try_into()?
+						&game.get_data(*id)?,
+						&game.get_metadata(*id).ok_or_eyre("Vanilla SDEF not found")?.1
 					)
 					.wrap_err("Couldn't parse SDEF file")?;
 
@@ -866,7 +724,7 @@ pub fn migrate(
 		}
 
 		if need_reanalysis {
-			(*deploy_graph, *enums, *peacock_plugins, *sdk_mods, *resources_to_port) =
+			(*deploy_graph, *enums, *peacock_plugins, *sdk_mods, *restore_resources) =
 				analyse(config, world, game, cache)?;
 			continue;
 		} else {
@@ -882,7 +740,7 @@ pub async fn apply_graph_node(
 	state: Arc<State<impl World + Mods + Progress>>,
 	id: EcoString,
 	node: GraphNode,
-	reverse_dependencies: Vec<Vec<ResourceSpecifier>>
+	reverse_dependencies: Vec<Vec<RuntimeID>>
 ) -> Result<EcoString> {
 	let attribution = node.attribution.to_owned();
 
@@ -933,7 +791,7 @@ impl Mods for DeployWorld {
 				&self,
 				id: &ModID,
 				content_folder: &RelativePath
-			) -> Result<Vec<(NominalPartition, Vec<RelativePathBuf>)>>;
+			) -> Result<Vec<RelativePathBuf>>;
 			fn read_mod_blob_folder(
 				&self,
 				id: &ModID,
@@ -981,482 +839,4 @@ impl Progress for DeployWorld {
 			fn finish_progress(&self, id: u64) -> Result<()>;
 		}
 	}
-}
-
-/// Generate and emit RPKGs for all staged resources and ported resources.
-/// Will emit AT the patch level of each partition specified by `partitions`; ensure this is computed from a patched packagedefinition.
-#[try_fn]
-#[wrap_err("Couldn't generate RPKGs")]
-#[instrument(skip_all)]
-pub fn generate_rpkgs<W: World + Progress + Output>(
-	world: &W,
-	game: &GameContext,
-	partitions: Vec<PartitionInfo>,
-	staged: HashMap<EcoString, Vec<ResourceState>>,
-	mut port_builders: HashMap<EcoString, Vec<PackageResourceBuilder>>
-) -> Result<()> {
-	let progress = world.start_progress(
-		"Generating RPKGs",
-		staged.keys().chain(port_builders.keys()).unique().count() as u64
-	)?;
-
-	staged
-		.into_iter()
-		.map(|(partition, staged)| {
-			let ports = port_builders.remove(&partition).unwrap_or_default();
-
-			(partition, staged, ports)
-		})
-		.collect_vec()
-		.into_iter()
-		.chain(
-			port_builders
-				.into_iter()
-				.map(|(partition, ports)| (partition, vec![], ports))
-		)
-		.par_bridge()
-		.try_for_each(|(partition_name, mut resources, ports)| {
-			let _span = tracing::info_span!("Generating patch for partition", ?partition_name).entered();
-
-			if !ports.is_empty() || !resources.is_empty() {
-				let spinner = world.start_spinner("Generating patch for", None, &partition_name)?;
-
-				let Some(partition_info) = partitions
-					.iter()
-					.find(|x| x.name.as_deref().is_some_and(|y| y == partition_name))
-				else {
-					bail!("No such partition {partition_name}")
-				};
-
-				// Enforce a consistent order to fix a very strange non-determinism affecting UI icons
-				resources.sort_unstable_by_key(|x| x.metadata.id);
-
-				let builder = {
-					let _span = tracing::info_span!("Generating builder").entered();
-
-					let mut builder = PackageBuilder::new_with_patch_id(
-						partition_info.id.to_owned(),
-						PatchId::Patch(partition_info.patch_level),
-						game.version.into()
-					);
-
-					builder.with_resources(ports);
-
-					if Arguments::from_env().contains("--emit-unpacked") {
-						let partition_folder = Path::new("unpacked").join(&partition_name);
-						fs::create_dir_all(&partition_folder)?;
-						for res in &resources {
-							fs::write(
-								partition_folder.join(format!(
-									"{}.{}",
-									res.metadata.id.to_hash(),
-									res.metadata.resource_type
-								)),
-								&res.data
-							)?;
-							fs::write(
-								partition_folder.join(format!(
-									"{}.{}.metadata.json",
-									res.metadata.id.to_hash(),
-									res.metadata.resource_type
-								)),
-								serde_json::to_vec_pretty(&res.metadata)?
-							)?;
-						}
-					}
-
-					builder.with_resources(
-						resources
-							.into_par_iter()
-							.map(|res| {
-								let id = res.metadata.id;
-								res.into_builder(game)
-									.wrap_err_with(|| format!("Couldn't finalise resource {id}"))
-							})
-							.collect::<Result<Vec<_>>>()?
-					);
-
-					builder
-				};
-
-				{
-					let _span = tracing::info_span!("Building RPKG").entered();
-
-					world.emit_rpkg(
-						(partition_info.id.to_owned(), PatchId::Patch(partition_info.patch_level)),
-						&builder
-							.build_to_vec(if game.version == GlacierGame::H3 || game.version == GlacierGame::FL {
-								PackageVersion::RPKGv2
-							} else {
-								PackageVersion::RPKGv1
-							})
-							.wrap_err_with(|| format!("Couldn't build RPKG for {partition_name}"))?
-					)?;
-				}
-
-				world.finish_progress(spinner)?;
-			}
-
-			world.advance_progress(progress, 1)?;
-
-			color_eyre::eyre::Ok(())
-		})
-		.wrap_err("Couldn't generate RPKGs")?;
-
-	world.finish_progress(progress)?;
-}
-
-#[try_fn]
-#[wrap_err("Couldn't port resources")]
-#[instrument(skip_all)]
-pub fn port_resources<W: Progress + Send + Sync>(
-	world: &W,
-	game: &GameContext,
-	deployment: &DeployContext
-) -> Result<HashMap<EcoString, Vec<PackageResourceBuilder>>> {
-	let resources_to_port = deployment.resources_to_port.pin_owned();
-	let resources_to_port_count = resources_to_port.len();
-
-	if resources_to_port_count != 0 {
-		let progress = world.start_progress("Gathering dependencies", resources_to_port_count as u64)?;
-
-		let partition_hierarchies = resources_to_port
-			.iter()
-			.map(|(_, for_partition)| for_partition)
-			.unique()
-			.map(|for_partition| Ok((for_partition.to_owned(), game.get_accessible_partitions(for_partition)?)))
-			.collect::<Result<HashMap<_, _>>>()?;
-
-		let to_port: HashMap<RealPartition, PapayaSet<RuntimeID, BuildIdentityHasher<u64>>> = partition_hierarchies
-			.keys()
-			.cloned()
-			.map(|p| (p, PapayaSet::default()))
-			.collect();
-
-		let idx = AtomicU64::new(0);
-		let last_idx = AtomicU64::new(0);
-		let increment = (resources_to_port_count / 100).max(1) as u64;
-
-		resources_to_port
-			.iter()
-			.par_bridge()
-			.try_for_each(|(resource, for_partition)| {
-				let to_port = to_port.get(for_partition).unwrap();
-				get_portable_references(
-					game,
-					&deployment.all_relevant_resources,
-					&deployment.resource_states,
-					*resource,
-					partition_hierarchies.get(for_partition).unwrap(),
-					(to_port, &to_port.owned_guard())
-				)?;
-
-				let idx_val = idx.fetch_add(1, Ordering::AcqRel) + 1;
-				if idx_val.is_multiple_of(increment) {
-					world.advance_progress(progress, idx_val.saturating_sub(last_idx.load(Ordering::Acquire)))?;
-					last_idx.store(idx_val, Ordering::Release);
-				}
-
-				color_eyre::eyre::Ok(())
-			})?;
-
-		world.finish_progress(progress)?;
-
-		let resources_to_port_count = to_port.values().map(|x| x.len()).sum::<usize>();
-
-		let progress = world.start_progress("Porting resources", resources_to_port_count as u64)?;
-
-		let idx = AtomicU64::new(0);
-		let last_idx = AtomicU64::new(0);
-		let increment = (resources_to_port_count / 100).max(1) as u64;
-
-		let builders = to_port
-			.into_par_iter()
-			.map(|(partition, resources)| {
-				let resources = resources
-					.pin_owned()
-					.iter()
-					.enumerate()
-					.par_bridge()
-					.map(|(i, &resource)| {
-						let res = port(
-							game,
-							&deployment.all_relevant_resources,
-							&deployment.resource_states,
-							resource
-						);
-
-						if i.is_multiple_of(increment as usize) {
-							let idx_val = idx.fetch_add(increment, Ordering::AcqRel) + increment;
-							world
-								.advance_progress(progress, idx_val.saturating_sub(last_idx.load(Ordering::Acquire)))?;
-							last_idx.store(idx_val, Ordering::Release);
-						}
-
-						res
-					})
-					.collect::<Result<Vec<_>>>()?;
-
-				let inc = resources.len() as u64 % increment;
-				let idx_val = idx.fetch_add(inc, Ordering::AcqRel) + inc;
-				world.advance_progress(progress, idx_val.saturating_sub(last_idx.load(Ordering::Acquire)))?;
-				last_idx.store(idx_val, Ordering::Release);
-
-				Ok((partition.0, resources))
-			})
-			.collect::<Result<HashMap<_, _>>>()?;
-
-		world.finish_progress(progress)?;
-
-		builders
-	} else {
-		HashMap::default()
-	}
-}
-
-/// Get the recursive references of a given resource, including the resource itself, which are not accessible for the given partition list in the vanilla game.
-#[try_fn]
-#[wrap_err("Couldn't get recursive references of resource {resource}")]
-pub fn get_portable_references<'guard, G: Guard + Sync>(
-	game: &GameContext,
-	all_relevant_resources: &HashMap<RuntimeID, Vec<RealPartition>, BuildIdentityHasher<u64>>,
-	resource_states: &HashMap<ResourceSpecifier, Arc<tokio::sync::Mutex<ResourceStates>>>,
-	resource: RuntimeID,
-	accessible_partitions: &[RealPartition],
-	to_port: (&PapayaSet<RuntimeID, BuildIdentityHasher<u64>>, &'guard G)
-) -> Result<()> {
-	let (to_port, guard) = to_port;
-
-	// Short-circuit if the resource is already being ported
-	if to_port.contains(&resource, guard) {
-		return Ok(());
-	}
-
-	// Port from staging (might be new from a mod, or just a modified copy of a vanilla resource)
-	if let Some(partitions) = all_relevant_resources.get(&resource)
-		&& !partitions.is_empty()
-	{
-		// Check if accessible
-		if !partitions.iter().any(|x| accessible_partitions.contains(x)) {
-			to_port.insert(resource, guard);
-
-			let refs = futures::executor::block_on(
-				resource_states
-					.get(&ResourceSpecifier {
-						id: resource,
-						partition: partitions[0].to_owned()
-					})
-					.unwrap()
-					.lock()
-			)
-			.back()
-			.unwrap()
-			.1
-			.metadata
-			.references
-			.to_owned();
-
-			refs.into_par_iter().try_for_each(|reference| {
-				get_portable_references(
-					game,
-					all_relevant_resources,
-					resource_states,
-					reference.resource,
-					accessible_partitions,
-					(to_port, guard)
-				)
-			})?;
-
-			return Ok(());
-		} else {
-			return Ok(());
-		}
-	}
-
-	// Port from elsewhere in vanilla game
-	if let Some(partitions) = game.vanilla_resources.get(&resource)
-		&& !partitions.is_empty()
-	{
-		// Resource exists in vanilla but might not be accessible
-		if !partitions.iter().any(|x| accessible_partitions.contains(x)) {
-			to_port.insert(resource, guard);
-
-			// Use the first (lowest) partition which contains the resource
-			let rrid = game.to_rrid(resource);
-			let partition = game
-				.game_files
-				.partitions
-				.iter()
-				.find(|p| p.partition_info().name.as_deref().unwrap() == *partitions[0])
-				.unwrap();
-
-			partition
-				.get_resource_info(&rrid)?
-				.references()
-				.par_iter()
-				.try_for_each(|&(reference, _)| {
-					get_portable_references(
-						game,
-						all_relevant_resources,
-						resource_states,
-						reference.try_into()?,
-						accessible_partitions,
-						(to_port, guard)
-					)
-				})?;
-
-			return Ok(());
-		} else {
-			return Ok(());
-		}
-	}
-
-	// Port from deleted resources
-	if let Some(partitions) = game.deleted_resources.get(&resource)
-		&& !partitions.is_empty()
-	{
-		// Find the first partition which contains the resource as a deleted resource
-		let partition = game
-			.game_files
-			.partitions
-			.iter()
-			.find(|p| p.partition_info().name.as_deref().unwrap() == *partitions[0])
-			.unwrap();
-
-		log::trace!(
-			"Porting deleted resource {} from partition {}",
-			resource,
-			partition.partition_info().name.as_deref().unwrap_or_default()
-		);
-
-		to_port.insert(resource, guard);
-
-		let rrid: RuntimeResourceID = game.to_rrid(resource);
-		let (res_info, _) = partition
-			.removed_resources()
-			.into_iter()
-			.find(|(x, _)| *x.rrid() == rrid)
-			.unwrap();
-
-		res_info.references().par_iter().try_for_each(|&(reference, _)| {
-			get_portable_references(
-				game,
-				all_relevant_resources,
-				resource_states,
-				reference.try_into()?,
-				accessible_partitions,
-				(to_port, guard)
-			)
-		})?;
-
-		return Ok(());
-	}
-}
-
-#[wrap_err("Couldn't get resource {resource} for porting")]
-pub fn port(
-	game: &GameContext,
-	all_relevant_resources: &HashMap<RuntimeID, Vec<RealPartition>, BuildIdentityHasher<u64>>,
-	resource_states: &HashMap<ResourceSpecifier, Arc<tokio::sync::Mutex<ResourceStates>>>,
-	resource: RuntimeID
-) -> Result<PackageResourceBuilder> {
-	// Check if the resource is in staging
-	if let Some(partitions) = all_relevant_resources.get(&resource)
-		&& let Some(partition) = partitions.first()
-	{
-		return futures::executor::block_on(
-			resource_states
-				.get(&ResourceSpecifier {
-					id: resource,
-					partition: partition.to_owned()
-				})
-				.unwrap()
-				.lock()
-		)
-		.back()
-		.unwrap()
-		.1
-		.to_owned()
-		.into_builder(game);
-	}
-
-	if let Some(partitions) = game.vanilla_resources.get(&resource)
-		&& !partitions.is_empty()
-	{
-		// Find the first partition which contains the resource
-		for partition in &game.game_files.partitions {
-			let rrid = game.to_rrid(resource);
-
-			if partition.contains(&rrid) {
-				let (res_info, res_data) = (
-					partition.get_resource_info(&rrid)?,
-					partition
-						.read_resource(&rrid)
-						.wrap_err("Couldn't extract ported resource")?
-				);
-
-				let mut resource = PackageResourceBuilder::from_memory(
-					*res_info.rrid(),
-					&res_info.data_type(),
-					res_data,
-					(res_info.is_compressed() && res_info.size() > 1024).then_some(1),
-					res_info.is_scrambled()
-				)
-				.wrap_err("Couldn't construct resource builder")?;
-
-				resource.with_memory_requirements(
-					res_info.system_memory_requirement(),
-					res_info.video_memory_requirement()
-				);
-
-				resource.with_references(res_info.references());
-
-				return Ok(resource);
-			}
-		}
-	}
-
-	// Check if the resource is deleted in any partition
-	if let Some(partitions) = game.deleted_resources.get(&resource)
-		&& !partitions.is_empty()
-	{
-		// Find the first partition which contains the resource as a deleted resource
-		let partition = game
-			.game_files
-			.partitions
-			.iter()
-			.find(|p| p.partition_info().name.as_deref().unwrap() == *partitions[0])
-			.unwrap();
-
-		let rrid: RuntimeResourceID = game.to_rrid(resource);
-		let (res_info, patch_id) = partition
-			.removed_resources()
-			.into_iter()
-			.find(|(x, _)| *x.rrid() == rrid)
-			.unwrap();
-
-		let res_data = partition.packages[&patch_id]
-			.read_resource(&rrid)
-			.wrap_err("Couldn't extract deleted resource from patch")?;
-
-		let mut resource = PackageResourceBuilder::from_memory(
-			*res_info.rrid(),
-			&res_info.data_type(),
-			res_data,
-			(res_info.is_compressed() && res_info.size() > 1024).then_some(1),
-			res_info.is_scrambled()
-		)
-		.wrap_err("Couldn't construct resource builder")?;
-
-		resource.with_memory_requirements(
-			res_info.system_memory_requirement(),
-			res_info.video_memory_requirement()
-		);
-
-		resource.with_references(res_info.references());
-
-		return Ok(resource);
-	}
-
-	bail!("Could not find resource {resource} to port")
 }
