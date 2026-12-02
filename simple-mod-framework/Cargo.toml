@@ -137,7 +137,7 @@ run = ["fern", "tracing-subscriber", "tracing-error", "mimalloc"]
 rune-cli = ["rune/cli"]
 
 [[bin]]
-name = "simple-mod-framework"
+name = "deploy"
 required-features = ["run"]
 
 [[bin]]
