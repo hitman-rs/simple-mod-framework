@@ -9,7 +9,6 @@ use std::{
 };
 
 use clap::Parser;
-use color_eyre::eyre::{OptionExt, Result, WrapErr, bail};
 use commands::{
 	DeployError, DeployExitCode, DeployIPCMessage, DeployOutput, ModUpgradeProgress, rs_canonicalize_path,
 	rs_copy_folder, rs_deploy, rs_detect_game, rs_detect_game_installs, rs_evaluate_condition, rs_extract_archive,
@@ -20,20 +19,16 @@ use commands::{
 	rs_get_tonytools_hash_list_version, rs_parse_profile, rs_resolve_mod_relative_path, rs_save_debug_profile,
 	rs_update_framework, rs_upgrade_mod, rs_validate_mod_folder, rs_validate_number_option, rs_validate_string_option
 };
-use fn_wrap_err::wrap_err;
-use glacier_base::encryption::xtea::XteaConfig;
-use glacier_commons::{game::GlacierGame, hash_list::HASH_LIST};
-use glacier_ini::IniFileSystem;
-use rpkg_rs::resource::{partition_manager::PartitionManager, pdefs::PackageDefinitionSource};
+use glacier_commons::hash_list::HASH_LIST;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
-use simple_mod_framework::APP_VERSION;
+use simple_mod_framework::{APP_VERSION, world::NoDiagnostics};
+use simple_mod_framework_core::game::{GameContext, detect_game};
 use simple_mod_framework_types::{Config, DeploySummary, Manifest};
 use specta::Type;
 use tauri::Url;
 use tauri_plugin_deep_link::DeepLinkExt;
 use tauri_specta::{ErrorHandlingMode, Event};
-use tryvial::try_fn;
 
 #[global_allocator]
 static ALLOC: mimalloc::MiMalloc = mimalloc::MiMalloc;
@@ -105,53 +100,6 @@ enum SMFCommand {
 #[derive(Serialize, Deserialize, Debug, Clone, Type, Event)]
 pub struct SchemeRequestReceived(Url);
 
-#[try_fn]
-#[wrap_err("Couldn't load game files")]
-pub fn load_h3_game_files(game_path: &Path) -> Result<PartitionManager> {
-	let thumbs =
-		IniFileSystem::from_path(game_path.join("thumbs.dat"), XteaConfig::Woa).wrap_err("Couldn't load thumbs.dat")?;
-
-	let (Ok(proj_path), Ok(relative_runtime_path)) = (
-		thumbs.option(("application", "PROJECT_PATH")),
-		thumbs.option(("application", "RUNTIME_PATH"))
-	) else {
-		bail!("thumbs.dat was missing required properties");
-	};
-
-	// Workaround for the Linux filesystem's case sensitivity. Copied from GlacierKit (credit: Dafitius)
-	let relative_runtime_path_uppercased = relative_runtime_path
-		.char_indices()
-		.map(|(idx, ch)| if idx == 0 { ch.to_ascii_uppercase() } else { ch })
-		.collect::<String>();
-
-	let runtime_folder = [relative_runtime_path, relative_runtime_path_uppercased]
-		.iter()
-		.flat_map(|folder| game_path.join(proj_path.replace('\\', "/")).join(folder).canonicalize())
-		.find(|joined_path| joined_path.exists())
-		.ok_or_eyre("Couldn't find valid runtime folder")?;
-
-	let mut partitions = PackageDefinitionSource::HM3(fs::read(runtime_folder.join("packagedefinition.txt"))?)
-		.read()
-		.wrap_err("Couldn't read packagedefinition")?;
-
-	for partition in &mut partitions {
-		partition.set_max_patch_level(9);
-	}
-
-	let mut partition_manager = PartitionManager::new(
-		runtime_folder,
-		GlacierGame::H3.into(),
-		&PackageDefinitionSource::Custom(partitions)
-	)
-	.wrap_err("Couldn't create partition manager")?;
-
-	partition_manager
-		.mount_partitions(|_, _| {})
-		.wrap_err("Couldn't mount partitions")?;
-
-	partition_manager
-}
-
 fn main() -> ExitCode {
 	std::env::set_current_dir({
 		let mut x = std::env::current_exe().unwrap();
@@ -193,7 +141,14 @@ fn main() -> ExitCode {
 		Some(SMFCommand::UpgradeMod { game_path, mod_folder }) => {
 			tauri::async_runtime::block_on(HASH_LIST.load_latest()).unwrap();
 			simple_mod_framework_upgrade::upgrade_mod(
-				&load_h3_game_files(&game_path).unwrap(),
+				&GameContext::from_game(
+					detect_game(game_path)
+						.expect("Couldn't detect game")
+						.expect("No game detected"),
+					&NoDiagnostics,
+					false
+				)
+				.unwrap(),
 				&tonytools::hashlist::HashList::load(&fs::read("tonytools_hash_list.hmla").unwrap()).unwrap(),
 				&reqwest::blocking::Client::new()
 					.get("https://hitman-resources.netlify.app/smf-api/v2-mods")

@@ -109,13 +109,13 @@ impl PanicMessage for PanicReporter {
 							mod_versions: config
 								.deploy_order
 								.iter()
-								.map(|mod_id| {
-									Ok((
+								.flat_map(|mod_id| {
+									color_eyre::eyre::Ok((
 										mod_id.to_owned(),
 										Filesystem::new("Mods")?.get_mod_manifest(mod_id)?.version.to_owned()
 									))
 								})
-								.collect::<Result<HashMap<_, _>>>()?,
+								.collect(),
 							version: SemVer((*APP_VERSION).to_owned()),
 							experiment: EXPERIMENT.to_owned().map(|x| x.into()),
 							game_hash: game.hash.to_owned(),
@@ -815,13 +815,13 @@ pub async fn main() -> Result<ExitCode, color_eyre::Report> {
 							mod_versions: config
 								.deploy_order
 								.iter()
-								.map(|mod_id| {
-									Ok((
+								.flat_map(|mod_id| {
+									color_eyre::eyre::Ok((
 										mod_id.to_owned(),
 										Filesystem::new("Mods")?.get_mod_manifest(mod_id)?.version.to_owned()
 									))
 								})
-								.collect::<Result<HashMap<_, _>>>()?,
+								.collect(),
 							os: format!(
 								"{} ({})",
 								sysinfo::System::long_os_version().unwrap_or_else(|_| "Unknown".into()),
@@ -889,13 +889,13 @@ pub async fn main() -> Result<ExitCode, color_eyre::Report> {
 						mod_versions: config
 							.deploy_order
 							.iter()
-							.map(|mod_id| {
-								Ok((
+							.flat_map(|mod_id| {
+								color_eyre::eyre::Ok((
 									mod_id.to_owned(),
 									Filesystem::new("Mods")?.get_mod_manifest(mod_id)?.version.to_owned()
 								))
 							})
-							.collect::<Result<HashMap<_, _>>>()?,
+							.collect(),
 						os: format!(
 							"{} ({})",
 							sysinfo::System::long_os_version().unwrap_or_else(|_| "Unknown".into()),

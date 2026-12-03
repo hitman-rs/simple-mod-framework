@@ -15,10 +15,8 @@ use glacier_commons::{
 };
 use glacier_formats::texture::{RenderFormat, TextureMetadata, TextureType};
 use image::ImageReader;
-use rpkg_rs::resource::partition_manager::PartitionManager;
+use simple_mod_framework_core::game::GameContext;
 use tryvial::try_fn;
-
-use crate::get_resource_partition;
 
 #[try_fn]
 #[wrap_err("Couldn't upgrade meta JSON {}", path.display())]
@@ -92,7 +90,7 @@ pub fn upgrade_binary_meta(path: &Path) -> Result<()> {
 
 #[try_fn]
 #[wrap_err("Couldn't upgrade raw file {}", path.display())]
-pub fn upgrade_raw_file(game_files: &PartitionManager, path: &Path) -> Result<()> {
+pub fn upgrade_raw_file(game: &GameContext, path: &Path) -> Result<()> {
 	let filename = path.file_name().unwrap().to_string_lossy();
 	let mut filetype = filename.split(".").skip(1).collect::<Vec<_>>().join(".");
 
@@ -103,15 +101,6 @@ pub fn upgrade_raw_file(game_files: &PartitionManager, path: &Path) -> Result<()
 		// Fix casing
 		if filename != filename.to_uppercase() {
 			fs::rename(&path, path.with_file_name(filename.to_uppercase()))?;
-
-			if path.with_added_extension("metadata.json").exists() {
-				fs::rename(
-					path.with_added_extension("metadata.json"),
-					path.with_file_name(filename.to_uppercase())
-						.with_added_extension("metadata.json")
-				)?;
-			}
-
 			path = path.with_file_name(filename.to_uppercase());
 			filetype = filetype.to_uppercase();
 		}
@@ -143,26 +132,16 @@ pub fn upgrade_raw_file(game_files: &PartitionManager, path: &Path) -> Result<()
 			}
 		};
 
-		if let Some(partition) = get_resource_partition(game_files, id)? {
-			let partition = game_files
-				.partitions
-				.iter()
-				.find(|p| p.partition_info().name.as_ref() == Some(partition))
-				.ok_or_eyre("No such partition")?;
+		if let Some((_, res_meta)) = game.get_metadata(id)
+			&& metadata == res_meta
+			&& game.get_data(id)? == fs::read(&path)?
+		{
+			// Remove if identical to vanilla file
+			fs::remove_file(&path)?;
 
-			let res_meta = ResourceMetadata::try_from(partition.get_resource_info(&id.as_u64().into())?)?;
-
-			if metadata == res_meta {
-				// Might be same as vanilla, check actual contents
-				if partition.read_resource(&id.as_u64().into())? == fs::read(&path)? {
-					// Remove if identical to vanilla file
-					fs::remove_file(&path)?;
-
-					// Remove meta as well
-					if path.with_added_extension("metadata.json").exists() {
-						fs::remove_file(path.with_added_extension("metadata.json"))?;
-					}
-				}
+			// Remove meta as well
+			if path.with_added_extension("metadata.json").exists() {
+				fs::remove_file(path.with_added_extension("metadata.json"))?;
 			}
 		}
 	}

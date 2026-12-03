@@ -29,7 +29,7 @@ use rpkg_rs::resource::{
 		PackageDefinitionParser, PackageDefinitionSource, PartitionId, PartitionType, bond_parser::BondParser,
 		h2016_parser::H2016Parser, hm2_parser::HM2Parser, hm3_parser::HM3Parser
 	},
-	resource_partition::PatchId,
+	resource_partition::{PatchId, ResourcePartition},
 	runtime_resource_id::RuntimeResourceID
 };
 use serde_json::Deserializer;
@@ -76,11 +76,13 @@ pub struct GameContext {
 	/// The `rpkg-rs` partition manager.
 	pub game_files: PartitionManager,
 
-	/// Sorted by the order of the partition in the game files.
-	pub vanilla_resources: HashMap<RuntimeID, Vec<EcoString>, BuildIdentityHasher<u64>>,
+	/// Map of resources to the first partition they appear in.
+	pub vanilla_resources: HashMap<RuntimeID, (EcoString, PatchId), BuildIdentityHasher<u64>>,
 
-	/// Sorted by the order of the partition in the game files.
-	pub deleted_resources: HashMap<RuntimeID, Vec<EcoString>, BuildIdentityHasher<u64>>
+	/// Map of deleted resources to the first partition they appear in. Does not include resources that are present (non-deleted) elsewhere.
+	pub deleted_resources: HashMap<RuntimeID, (EcoString, PatchId), BuildIdentityHasher<u64>>,
+
+	pub partition_indices: HashMap<EcoString, usize>
 }
 
 impl GameContext {
@@ -104,52 +106,50 @@ impl GameContext {
 			.map(|p| EcoString::from(p.partition_info().name.as_deref().unwrap()))
 			.collect::<Vec<_>>();
 
-		let (vanilla_resources, deleted_resources) = rayon::join(
-			|| {
-				let _span = tracing::info_span!("Caching vanilla resources").entered();
-				let mut res = HashMap::default();
-				for (key, val) in game_files
-					.partitions
-					.par_iter()
-					.enumerate()
-					.flat_map_iter(|(idx, partition)| {
-						let name = partition_names[idx].to_owned();
-						partition
-							.latest_resources()
-							.into_iter()
-							.map(move |(info, _)| Ok(((*info.rrid()).try_into()?, name.to_owned())))
-					})
-					.collect::<Result<Vec<_>>>()?
-				{
-					res.entry(key).or_insert_with(Vec::new).push(val);
+		let partition_indices = partition_names
+			.iter()
+			.enumerate()
+			.map(|(idx, name)| (name.to_owned(), idx))
+			.collect::<HashMap<_, _>>();
+
+		let (vanilla_resources, deleted_resources) =
+			rayon::join(
+				|| {
+					let _span = tracing::info_span!("Caching vanilla resources").entered();
+
+					game_files
+						.partitions
+						.par_iter()
+						.enumerate()
+						.rev()
+						.flat_map_iter(|(idx, partition)| {
+							let name = &partition_names[idx];
+							partition.latest_resources().into_iter().map(move |(info, patch_id)| {
+								Ok(((*info.rrid()).try_into()?, (name.to_owned(), patch_id)))
+							})
+						})
+						.collect::<Result<HashMap<_, _, _>>>()
+				},
+				|| {
+					let _span = tracing::info_span!("Caching deleted resources").entered();
+
+					game_files
+						.partitions
+						.par_iter()
+						.enumerate()
+						.rev()
+						.flat_map_iter(|(idx, partition)| {
+							let name = &partition_names[idx];
+							partition.removed_resources().into_iter().map(move |(info, patch_id)| {
+								Ok(((*info.rrid()).try_into()?, (name.to_owned(), patch_id)))
+							})
+						})
+						.collect::<Result<HashMap<_, _, _>>>()
 				}
+			);
 
-				color_eyre::eyre::Ok(res)
-			},
-			|| {
-				let _span = tracing::info_span!("Caching deleted resources").entered();
-				let mut res = HashMap::default();
-				for (key, val) in game_files
-					.partitions
-					.par_iter()
-					.enumerate()
-					.flat_map_iter(|(idx, partition)| {
-						let name = partition_names[idx].to_owned();
-						partition
-							.removed_resources()
-							.into_iter()
-							.map(move |(info, _)| Ok(((*info.rrid()).try_into()?, name.to_owned())))
-					})
-					.collect::<Result<Vec<_>>>()?
-				{
-					res.entry(key).or_insert_with(Vec::new).push(val);
-				}
-
-				color_eyre::eyre::Ok(res)
-			}
-		);
-
-		let (vanilla_resources, deleted_resources) = (vanilla_resources?, deleted_resources?);
+		let (vanilla_resources, mut deleted_resources) = (vanilla_resources?, deleted_resources?);
+		deleted_resources.retain(|id, _| !vanilla_resources.contains_key(id));
 
 		Self {
 			version: game.version,
@@ -160,7 +160,8 @@ impl GameContext {
 			clean_package_definition,
 			game_files,
 			vanilla_resources,
-			deleted_resources
+			deleted_resources,
+			partition_indices
 		}
 	}
 
@@ -183,19 +184,19 @@ impl GameContext {
 		self.to_rrid_u64(id).into()
 	}
 
+	pub fn get_partition(&self, name: &str) -> Option<&ResourcePartition> {
+		self.partition_indices
+			.get(name)
+			.copied()
+			.and_then(|idx| self.game_files.partitions.get(idx))
+	}
+
 	#[try_fn]
 	pub fn get_metadata(&self, id: RuntimeID) -> Option<(u32, ResourceMetadata)> {
-		if let Some(partitions) = self.vanilla_resources.get(&id)
-			&& let Some(partition) = partitions.first()
+		if let Some((partition, patch_id)) = self.vanilla_resources.get(&id)
+			&& let Some(partition) = self.get_partition(partition)
 		{
-			let partition = self
-				.game_files
-				.partitions
-				.iter()
-				.find(|x| x.partition_info().name.as_deref() == Some(partition.as_str()))
-				.unwrap();
-
-			let res_info = partition.get_resource_info(&self.to_rrid(id)).ok()?;
+			let res_info = partition.packages[patch_id].resources().get(&self.to_rrid(id))?;
 			(res_info.size(), res_info.try_into().ok()?)
 		} else {
 			return None;
@@ -204,17 +205,10 @@ impl GameContext {
 
 	#[try_fn]
 	pub fn get_data(&self, id: RuntimeID) -> Result<Vec<u8>> {
-		if let Some(partitions) = self.vanilla_resources.get(&id)
-			&& let Some(partition) = partitions.first()
+		if let Some((partition, patch_id)) = self.vanilla_resources.get(&id)
+			&& let Some(partition) = self.get_partition(partition)
 		{
-			let partition = self
-				.game_files
-				.partitions
-				.iter()
-				.find(|x| x.partition_info().name.as_deref() == Some(partition.as_str()))
-				.unwrap();
-
-			partition
+			partition.packages[patch_id]
 				.read_resource(&self.to_rrid(id))
 				.context("Couldn't extract resource using rpkg-rs")?
 		} else {
@@ -225,20 +219,18 @@ impl GameContext {
 	#[try_fn]
 	#[wrap_err("Couldn't extract resource {id}")]
 	pub fn extract(&self, id: RuntimeID) -> Result<(ResourceMetadata, Vec<u8>)> {
-		if let Some(partitions) = self.vanilla_resources.get(&id)
-			&& let Some(partition) = partitions.first()
+		if let Some((partition, patch_id)) = self.vanilla_resources.get(&id)
+			&& let Some(partition) = self.get_partition(partition)
 		{
-			let partition = self
-				.game_files
-				.partitions
-				.iter()
-				.find(|x| x.partition_info().name.as_deref() == Some(partition.as_str()))
-				.unwrap();
+			let rpkg = &partition.packages[patch_id];
+			let id = self.to_rrid(id);
 
 			(
-				partition.get_resource_info(&self.to_rrid(id))?.try_into()?,
-				partition
-					.read_resource(&self.to_rrid(id))
+				rpkg.resources()
+					.get(&id)
+					.ok_or_eyre("Resource not found in RPKG")?
+					.try_into()?,
+				rpkg.read_resource(&id)
 					.context("Couldn't extract resource using rpkg-rs")?
 			)
 		} else {
@@ -432,10 +424,6 @@ pub fn load_game_files(
 	}
 	.wrap_err("Couldn't read packagedefinition")?;
 
-	for partition in &mut partitions {
-		partition.set_max_patch_level(9);
-	}
-
 	let partition_names = partitions
 		.iter()
 		.filter_map(|x| x.name.as_ref().map(|name| (x.id.index, name.to_owned())))
@@ -447,7 +435,7 @@ pub fn load_game_files(
 			match &partition.id.part_type {
 				PartitionType::LanguageStandard(lang) | PartitionType::LanguageDlc(lang) => {
 					partition.name = Some(format!(
-						"{}-{}",
+						"{}_{}",
 						partition_names
 							.get(&partition.id.index)
 							.ok_or_eyre("Language package had no associated regular package")?,

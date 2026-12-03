@@ -14,7 +14,7 @@ use glacier_commons::{
 	metadata::ResourceMetadata
 };
 use ipc_channel::{IpcError, ipc::IpcOneShotServer};
-use rpkg_rs::resource::{partition_manager::PartitionManager, resource_package::ResourcePackage};
+use rpkg_rs::resource::resource_package::ResourcePackage;
 use schemars::schema_for;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, to_value};
@@ -28,7 +28,10 @@ use simple_mod_framework::{
 	},
 	validation::validate_mod_folder
 };
-use simple_mod_framework_core::game::detect_game;
+use simple_mod_framework_core::{
+	game::{GameContext, detect_game},
+	world::NoDiagnostics
+};
 use simple_mod_framework_types::{
 	Config, Game, HashMap, Manifest, ModID, ModProfile, NumberOptionValidation, SafeRelativePath, SemVer,
 	StringOptionValidation, ValidationResult, VersionPlatform
@@ -39,8 +42,6 @@ use tauri::{AppHandle, Manager, async_runtime};
 use tauri_specta::Event;
 use tryvial::{try_block, try_fn};
 use zip_archive::Archiver;
-
-use crate::load_h3_game_files;
 
 #[derive(Serialize, Deserialize, Debug, Clone, Type, Event)]
 pub struct DeployIPCMessage(DeployMessage);
@@ -463,12 +464,18 @@ pub async fn rs_upgrade_mod(
 	mod_folder: PathBuf
 ) -> Result<(), String> {
 	async_runtime::spawn_blocking(move || {
-		let game_files = if let Some(partition_manager) = app.try_state::<PartitionManager>() {
-			partition_manager
+		let game = if let Some(game) = app.try_state::<GameContext>() {
+			game
 		} else {
-			app.manage(load_h3_game_files(&game_path)?);
+			app.manage(GameContext::from_game(
+				detect_game(game_path)
+					.wrap_err("Couldn't detect game")?
+					.ok_or_eyre("No game detected")?,
+				&NoDiagnostics,
+				false
+			)?);
 
-			app.state::<PartitionManager>()
+			app.state::<GameContext>()
 		};
 
 		let tthl = if let Some(tthl) = app.try_state::<tonytools::hashlist::HashList>() {
@@ -485,7 +492,7 @@ pub async fn rs_upgrade_mod(
 		};
 
 		upgrade_mod(
-			&game_files,
+			&game,
 			&tthl,
 			&mod_info.into_iter().collect(),
 			mod_folder,

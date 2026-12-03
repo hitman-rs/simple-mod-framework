@@ -32,6 +32,7 @@ use rpkg_rs::{
 };
 use serde::{Deserialize, Serialize};
 use simple_mod_framework_core::{
+	diagnostics::{Diagnostic, DiagnosticKind, DiagnosticTarget},
 	game::{GameContext, REPO_ID, UNLOCKABLES_ID_FL, UNLOCKABLES_ID_WOA},
 	intentional_halt,
 	rkyv_helpers::AsSerde,
@@ -44,7 +45,6 @@ use uuid::Uuid;
 
 use crate::{
 	cache::Cache,
-	diagnostics::{Diagnostic, DiagnosticKind},
 	graph::{Attribution, DeployGraph},
 	scripts::JsonValue,
 	world::{Mods, Output, Progress, World}
@@ -126,7 +126,7 @@ pub struct DeployContext {
 	pub enums: HashMap<String, HashMap<String, i64>>,
 
 	/// The working values of all resources.
-	pub resource_states: HashMap<RuntimeID, Arc<tokio::sync::Mutex<ResourceStates>>>,
+	pub resource_states: HashMap<RuntimeID, Arc<tokio::sync::Mutex<ResourceStates>>, BuildIdentityHasher<u64>>,
 
 	/// The current state of the packagedefinition.txt file.
 	pub package_definition: Mutex<String>,
@@ -137,7 +137,7 @@ pub struct DeployContext {
 	/// New roots that need to be added to packagedefinition.
 	pub new_roots: Mutex<HashMap<ModID, Vec<String>>>,
 
-	pub restore_resources: HashSet<RuntimeID>,
+	pub restore_resources: HashMap<RuntimeID, Option<ModID>, BuildIdentityHasher<u64>>,
 
 	pub server_side_data: Mutex<ServerSideData>,
 	pub server_side_assets: Mutex<HashMap<Uuid, Vec<u8>>>,
@@ -243,7 +243,7 @@ impl<W: World + Mods + Output + Progress> State<W> {
 		enums: HashMap<String, HashMap<String, i64>>,
 		peacock_plugins: Vec<PathBuf>,
 		sdk_mods: Vec<(ModID, PathBuf)>,
-		restore_resources: HashSet<RuntimeID>,
+		restore_resources: HashMap<RuntimeID, ModID>,
 		cache: &Cache
 	) -> Result<()> {
 		self.deployment.enums = enums;
@@ -319,36 +319,46 @@ impl<W: World + Mods + Output + Progress> State<W> {
 				self.world.finish_progress(progress)?;
 			}
 
-			let mut restore_stack = restore_resources
-				.into_iter()
-				.filter(|id| {
-					!self.game.vanilla_resources.contains_key(id) && !self.deployment.resource_states.contains_key(id)
-				})
-				.collect_vec();
+			let mut restore_stack = Vec::with_capacity(restore_resources.len());
+			for (id, mod_id) in restore_resources {
+				if !self.game.deleted_resources.contains_key(&id) {
+					self.world.emit_diagnostic(Diagnostic {
+						kind: DiagnosticKind::InvalidRestoreResource { resource: id },
+						target: DiagnosticTarget::Operation {
+							mod_id: mod_id.to_owned(),
+							source: "manifest.json".into(),
+							script_identifier: None
+						}
+					})?;
+				} else if self.deployment.resource_states.contains_key(&id) {
+					// Warn if it's been manually restored by the same mod
+					if graph.nodes().values().any(|node| {
+						node.attribution.mod_id == mod_id && node.operation.affected((&*self.game).into()).contains(&id)
+					}) {
+						self.world.emit_diagnostic(Diagnostic {
+							kind: DiagnosticKind::InvalidRestoreResource { resource: id },
+							target: DiagnosticTarget::Operation {
+								mod_id: mod_id.to_owned(),
+								source: "manifest.json".into(),
+								script_identifier: None
+							}
+						})?;
+					}
+				} else {
+					self.deployment.restore_resources.insert(id, Some(mod_id));
+					restore_stack.push(id);
+				}
+			}
 
 			while let Some(res) = restore_stack.pop() {
-				if let Some(partitions) = self.game.deleted_resources.get(&res)
-					&& let Some(partition) = partitions.first()
+				if let Some((partition, patch_id)) = self.game.deleted_resources.get(&res)
+					&& let Some(partition) = self.game.get_partition(partition)
+					&& let Some(res_info) = partition.packages[patch_id].resources().get(&self.game.to_rrid(res))
 				{
-					let partition = self
-						.game
-						.game_files
-						.partitions
-						.iter()
-						.find(|p| p.partition_info().name.as_deref().unwrap() == partition)
-						.unwrap();
-
-					let rrid = self.game.to_rrid(res);
-					let (res_info, _) = partition
-						.removed_resources()
-						.into_iter()
-						.find(|(x, _)| *x.rrid() == rrid)
-						.unwrap();
-
-					self.deployment.restore_resources.insert(res);
+					self.deployment.restore_resources.entry(res).or_insert(None);
 					for (ref_id, _) in res_info.references() {
 						let ref_id = RuntimeID::try_from(ref_id)?;
-						if !self.game.vanilla_resources.contains_key(&ref_id)
+						if self.game.deleted_resources.contains_key(&ref_id)
 							&& !self.deployment.resource_states.contains_key(&ref_id)
 						{
 							restore_stack.push(ref_id);
@@ -502,20 +512,16 @@ impl<W: World> State<W> {
 					.try_for_each::<_, Result<_>>(|reference| {
 						let id = reference.resource;
 
-						if self.deployment.resource_states.contains_key(&id) {
-							return Ok(());
-						}
-
-						if let Some(partitions) = self.game.vanilla_resources.get(&id)
-							&& !partitions.is_empty()
+						if self.game.vanilla_resources.contains_key(&id)
+							|| self.deployment.resource_states.contains_key(&id)
 						{
 							return Ok(());
 						}
 
 						// Resource is on deletion lists or doesn't exist
-						if self.game.deleted_resources.get(&id).is_some_and(|x| !x.is_empty()) {
+						if self.game.deleted_resources.contains_key(&id) {
 							// Deleted resources are not implicitly ported
-							if !self.deployment.restore_resources.contains(&id) {
+							if !self.deployment.restore_resources.contains_key(&id) {
 								self.world.emit_diagnostic(Diagnostic {
 									kind: DiagnosticKind::ReferencedResourceDeleted {
 										resource: reference.resource,
@@ -597,9 +603,7 @@ impl<W: World> State<W> {
 							)
 					)?;
 
-					if let Some(partitions) = self.game.vanilla_resources.get(&root_id)
-						&& let Some(partition) = partitions.first()
-					{
+					if let Some((partition, _)) = self.game.vanilla_resources.get(&root_id) {
 						let new = match self.game.version {
 							GlacierGame::H1 => Regex::new(&format!(
 								r"## --- (Chunk |DLC)(\d+) +{}\r?\n#(chunk|dlc) patchlevel=(\d+)\r?\n",

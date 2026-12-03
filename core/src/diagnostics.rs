@@ -92,26 +92,34 @@ pub enum DiagnosticKind {
 	},
 	UnusedResource {
 		resource: RuntimeID
+	},
+	InvalidRestoreResource {
+		resource: RuntimeID
+	},
+	UnusedRestoreResource {
+		resource: RuntimeID
 	}
 }
 
 impl DiagnosticKind {
 	pub fn severity(&self) -> DiagnosticSeverity {
 		match self {
-			DiagnosticKind::UnsupportedPlatform { .. } => DiagnosticSeverity::Low,
-			DiagnosticKind::ApplyingMigration { .. } => DiagnosticSeverity::Low,
-			DiagnosticKind::UnusedResource { .. } => DiagnosticSeverity::Low,
+			Self::UnsupportedPlatform { .. } => DiagnosticSeverity::Low,
+			Self::ApplyingMigration { .. } => DiagnosticSeverity::Low,
+			Self::UnusedResource { .. } => DiagnosticSeverity::Low,
 
-			DiagnosticKind::ModdedResourceAlreadyIdentical { .. } => DiagnosticSeverity::Medium,
-			DiagnosticKind::VanillaResourceAlreadyIdentical { .. } => DiagnosticSeverity::Medium,
-			DiagnosticKind::UnrecognizedPatch { .. } => DiagnosticSeverity::Medium,
-			DiagnosticKind::QuickEntityPatchDiagnostic { .. } => DiagnosticSeverity::Medium,
-			DiagnosticKind::QuickEntityPatchNoEffect => DiagnosticSeverity::Medium,
-			DiagnosticKind::DestinationsItemNotFoundBefore { .. } => DiagnosticSeverity::Medium,
-			DiagnosticKind::DestinationsItemNotFoundAfter { .. } => DiagnosticSeverity::Medium,
-			DiagnosticKind::LocalisationOverrideSameValue { .. } => DiagnosticSeverity::Medium,
+			Self::ModdedResourceAlreadyIdentical { .. } => DiagnosticSeverity::Medium,
+			Self::VanillaResourceAlreadyIdentical { .. } => DiagnosticSeverity::Medium,
+			Self::UnrecognizedPatch { .. } => DiagnosticSeverity::Medium,
+			Self::QuickEntityPatchDiagnostic { .. } => DiagnosticSeverity::Medium,
+			Self::QuickEntityPatchNoEffect => DiagnosticSeverity::Medium,
+			Self::DestinationsItemNotFoundBefore { .. } => DiagnosticSeverity::Medium,
+			Self::DestinationsItemNotFoundAfter { .. } => DiagnosticSeverity::Medium,
+			Self::LocalisationOverrideSameValue { .. } => DiagnosticSeverity::Medium,
+			Self::InvalidRestoreResource { .. } => DiagnosticSeverity::Medium,
+			Self::UnusedRestoreResource { .. } => DiagnosticSeverity::Medium,
 
-			DiagnosticKind::ReferencedResourceNonexistent { reference_type, .. } => {
+			Self::ReferencedResourceNonexistent { reference_type, .. } => {
 				if *reference_type == ReferenceType::Install {
 					DiagnosticSeverity::High
 				} else {
@@ -119,7 +127,7 @@ impl DiagnosticKind {
 				}
 			}
 
-			DiagnosticKind::ReferencedResourceDeleted { reference_type, .. } => {
+			Self::ReferencedResourceDeleted { reference_type, .. } => {
 				if *reference_type == ReferenceType::Install {
 					DiagnosticSeverity::High
 				} else {
@@ -127,8 +135,8 @@ impl DiagnosticKind {
 				}
 			}
 
-			DiagnosticKind::ScriptDebug { .. } => DiagnosticSeverity::High,
-			DiagnosticKind::PackageDefinitionPlatformPath { .. } => DiagnosticSeverity::High
+			Self::ScriptDebug { .. } => DiagnosticSeverity::High,
+			Self::PackageDefinitionPlatformPath { .. } => DiagnosticSeverity::High
 		}
 	}
 }
@@ -136,7 +144,7 @@ impl DiagnosticKind {
 impl Display for DiagnosticKind {
 	fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
 		match self {
-			DiagnosticKind::ModdedResourceAlreadyIdentical { resource } => {
+			Self::ModdedResourceAlreadyIdentical { resource } => {
 				write!(
 					f,
 					"Resource {} is already identical; this operation has no effect.",
@@ -144,7 +152,7 @@ impl Display for DiagnosticKind {
 				)
 			}
 
-			DiagnosticKind::VanillaResourceAlreadyIdentical { resource } => {
+			Self::VanillaResourceAlreadyIdentical { resource } => {
 				write!(
 					f,
 					"Resource {} is already identical in the vanilla game; this operation has no effect.",
@@ -152,7 +160,7 @@ impl Display for DiagnosticKind {
 				)
 			}
 
-			DiagnosticKind::UnsupportedPlatform { platform, supported } => {
+			Self::UnsupportedPlatform { platform, supported } => {
 				write!(
 					f,
 					"This mod may not have been designed for {}. If you experience issues, try playing on {}.",
@@ -174,11 +182,11 @@ impl Display for DiagnosticKind {
 				)
 			}
 
-			DiagnosticKind::ApplyingMigration { message } => {
+			Self::ApplyingMigration { message } => {
 				write!(f, "{}", message)
 			}
 
-			DiagnosticKind::UnrecognizedPatch { file_name } => {
+			Self::UnrecognizedPatch { file_name } => {
 				write!(
 					f,
 					"There is an unrecognised patch in your Runtime folder: {}. This could cause issues in-game and \
@@ -188,31 +196,31 @@ impl Display for DiagnosticKind {
 				)
 			}
 
-			DiagnosticKind::QuickEntityPatchDiagnostic { diagnostic, .. } => {
+			Self::QuickEntityPatchDiagnostic { diagnostic, .. } => {
 				write!(f, "In patching entity: {diagnostic}")
 			}
 
-			DiagnosticKind::QuickEntityPatchNoEffect => {
+			Self::QuickEntityPatchNoEffect => {
 				write!(f, "The entity is already identical; this patch has no effect.")
 			}
 
-			DiagnosticKind::DestinationsItemNotFoundBefore { identifier } => {
+			Self::DestinationsItemNotFoundBefore { identifier } => {
 				write!(f, "Couldn't find destinations item {} to place before", identifier)
 			}
 
-			DiagnosticKind::DestinationsItemNotFoundAfter { identifier } => {
+			Self::DestinationsItemNotFoundAfter { identifier } => {
 				write!(f, "Couldn't find destinations item {} to place after", identifier)
 			}
 
-			DiagnosticKind::LocalisationOverrideSameValue { lang, key } => {
+			Self::LocalisationOverrideSameValue { lang, key } => {
 				write!(f, "Overriding existing localisation for {lang} with same value: {key}")
 			}
 
-			DiagnosticKind::ScriptDebug { message, .. } => {
+			Self::ScriptDebug { message, .. } => {
 				write!(f, "dbg called with arguments: {message}")
 			}
 
-			DiagnosticKind::ReferencedResourceNonexistent {
+			Self::ReferencedResourceNonexistent {
 				resource,
 				reference_type
 			} => {
@@ -228,7 +236,7 @@ impl Display for DiagnosticKind {
 				)
 			}
 
-			DiagnosticKind::ReferencedResourceDeleted {
+			Self::ReferencedResourceDeleted {
 				resource,
 				reference_type
 			} => {
@@ -246,7 +254,7 @@ impl Display for DiagnosticKind {
 				)
 			}
 
-			DiagnosticKind::PackageDefinitionPlatformPath { suffix } => {
+			Self::PackageDefinitionPlatformPath { suffix } => {
 				write!(
 					f,
 					"The specified package definition path includes a platform suffix .pc_{suffix}, which is almost \
@@ -254,13 +262,27 @@ impl Display for DiagnosticKind {
 				)
 			}
 
-			DiagnosticKind::UnusedResource { resource } => {
+			Self::UnusedResource { resource } => {
 				write!(
 					f,
-					"Resource {} is not reachable from any partition root and will not be packed into the game files. \
-					 Unless other mods are dependent on it, consider removing it from the mod to reduce size and \
-					 deployment time.",
-					resource
+					"Resource {resource} is not reachable from any partition root and will not be packed into the \
+					 game files. Unless other mods are dependent on it, consider removing it from the mod to reduce \
+					 size and deployment time."
+				)
+			}
+
+			Self::InvalidRestoreResource { resource } => {
+				write!(
+					f,
+					"Resource {resource} listed in restoreResources is not a deleted resource and will be ignored."
+				)
+			}
+
+			Self::UnusedRestoreResource { resource } => {
+				write!(
+					f,
+					"Resource {resource} listed in restoreResources was not referenced by any other resource and will \
+					 be ignored."
 				)
 			}
 		}

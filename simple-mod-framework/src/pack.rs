@@ -30,15 +30,15 @@ use rpkg_rs::{
 		runtime_resource_id::{PlatformTag, RuntimeResourceID}
 	}
 };
-use simple_mod_framework_core::world::{Output, Progress, World};
+use simple_mod_framework_core::{
+	diagnostics::{Diagnostic, DiagnosticKind, DiagnosticTarget},
+	world::{Output, Progress, World}
+};
 use simple_mod_framework_types::{HashMap, HashSet};
 use tracing::instrument;
 use tryvial::try_fn;
 
-use crate::{
-	diagnostics::{Diagnostic, DiagnosticKind, DiagnosticTarget},
-	state::{ResourceState, State}
-};
+use crate::state::{ResourceState, State};
 
 impl<W: World + Progress + Output> State<W> {
 	/// Resolve the partitions that need to be altered based on the current deployment state and the packagedefinition.
@@ -52,7 +52,7 @@ impl<W: World + Progress + Output> State<W> {
 		let mut graph: Graph<(_, Option<NonZeroU8>), _, _, _> = Graph::new();
 		let mut nodes: HashMap<RuntimeID, NodeIndex> = HashMap::default();
 
-		for &res in &self.deployment.restore_resources {
+		for &res in self.deployment.restore_resources.keys() {
 			nodes.entry(res).or_insert_with(|| graph.add_node((res, None)));
 		}
 		for partition in &self.game.game_files.partitions {
@@ -68,25 +68,11 @@ impl<W: World + Progress + Output> State<W> {
 		let n_nodes = graph.node_count();
 		let mut vanilla_assignments = vec![None::<u8>; n_nodes];
 
-		for &res in &self.deployment.restore_resources {
-			if let Some(partitions) = self.game.deleted_resources.get(&res)
-				&& let Some(partition) = partitions.first()
+		for &res in self.deployment.restore_resources.keys() {
+			if let Some((partition, patch_id)) = self.game.deleted_resources.get(&res)
+				&& let Some(partition) = self.game.get_partition(partition)
+				&& let Some(res_info) = partition.packages[patch_id].resources().get(&self.game.to_rrid(res))
 			{
-				let partition = self
-					.game
-					.game_files
-					.partitions
-					.iter()
-					.find(|p| p.partition_info().name.as_deref().unwrap() == partition)
-					.unwrap();
-
-				let rrid: RuntimeResourceID = self.game.to_rrid(res);
-				let (res_info, _) = partition
-					.removed_resources()
-					.into_iter()
-					.find(|(x, _)| *x.rrid() == rrid)
-					.unwrap();
-
 				for (ref_id, flags) in res_info.references() {
 					let ref_id = RuntimeID::try_from(ref_id)?;
 					if let Some(&ref_node) = nodes.get(&ref_id) {
@@ -172,7 +158,7 @@ impl<W: World + Progress + Output> State<W> {
 			let new_roots = self.deployment.new_roots.lock();
 
 			if !new_roots.is_empty() {
-				let mut new_partitions = vec![];
+				let mut new_partitions: Vec<(EcoString, EcoString, Vec<String>)> = vec![];
 
 				match self.game.version {
 					GlacierGame::H1 | GlacierGame::H2 => {
@@ -212,9 +198,7 @@ impl<W: World + Progress + Output> State<W> {
 									while let Some(node) = dfs.next(&graph) {
 										let res = graph.node_weight(node).unwrap().0;
 
-										if let Some(partitions) = self.game.vanilla_resources.get(&res)
-											&& let Some(partition) = partitions.first()
-										{
+										if let Some((partition, _)) = self.game.vanilla_resources.get(&res) {
 											*counts.entry(partition.to_owned()).or_default() += 1;
 										}
 									}
@@ -266,7 +250,10 @@ impl<W: World + Progress + Output> State<W> {
 							.collect::<Result<Vec<_>>>()?;
 
 						for (parent, root) in new {
-							if let Some(existing) = new_partitions.iter_mut().find(|(_, parent, _)| parent == parent) {
+							if let Some(existing) = new_partitions
+								.iter_mut()
+								.find(|(_, existing_parent, _)| *existing_parent == parent)
+							{
 								existing.2.push(root);
 							} else {
 								new_partitions.push((eco_format!("smfpart_{parent}_ext"), parent, vec![root]));
@@ -550,6 +537,24 @@ impl<W: World + Progress + Output> State<W> {
 			by_partition[part as usize].insert(graph.node_weight(node).unwrap().0);
 		}
 
+		for (res, mod_id) in self
+			.deployment
+			.restore_resources
+			.iter()
+			.filter_map(|(res, mod_id)| mod_id.as_ref().map(|mod_id| (res, mod_id)))
+		{
+			if !by_partition.iter().any(|p| p.contains(res)) {
+				self.world.emit_diagnostic(Diagnostic {
+					kind: DiagnosticKind::UnusedRestoreResource { resource: *res },
+					target: DiagnosticTarget::Operation {
+						mod_id: mod_id.to_owned(),
+						source: "manifest.json".into(),
+						script_identifier: None
+					}
+				})?;
+			}
+		}
+
 		let mut partitions = pdef
 			.iter()
 			.enumerate()
@@ -765,25 +770,12 @@ impl<W: World + Progress + Output> State<W> {
 									ResourceState { metadata, data }
 										.into_builder(&self.game)
 										.wrap_err_with(|| format!("Couldn't finalise vanilla resource {id}"))
-								} else if let Some(partitions) = self.game.deleted_resources.get(&id)
-									&& let Some(partition) = partitions.first()
+								} else if let Some((partition, patch_id)) = self.game.deleted_resources.get(&id)
+									&& let Some(partition) = self.game.get_partition(partition)
 								{
-									let partition = self
-										.game
-										.game_files
-										.partitions
-										.iter()
-										.find(|p| p.partition_info().name.as_deref().unwrap() == partition)
-										.unwrap();
-
-									let rrid: RuntimeResourceID = self.game.to_rrid(id);
-									let (res_info, patch_id) = partition
-										.removed_resources()
-										.into_iter()
-										.find(|(x, _)| *x.rrid() == rrid)
-										.unwrap();
-
-									let res_data = partition.packages[&patch_id]
+									let rrid = self.game.to_rrid(id);
+									let res_info = &partition.packages[patch_id].resources()[&rrid];
+									let res_data = partition.packages[patch_id]
 										.read_resource(&rrid)
 										.wrap_err("Couldn't extract deleted resource from patch")?;
 

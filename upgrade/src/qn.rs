@@ -3,18 +3,13 @@ use std::{fs, panic::catch_unwind, path::Path, process::Command, sync::atomic::O
 use color_eyre::eyre::{OptionExt, Result, WrapErr, bail, eyre};
 use fn_wrap_err::wrap_err;
 use glacier_bin1::game::h3::{STemplateEntityBlueprint, STemplateEntityFactory};
-use glacier_commons::{
-	game::GlacierGame,
-	hash_list::HASH_LIST,
-	metadata::{ResourceMetadata, RuntimeID},
-	rpkg_tool::RpkgResourceMeta
-};
+use glacier_commons::{game::GlacierGame, hash_list::HASH_LIST, metadata::RuntimeID, rpkg_tool::RpkgResourceMeta};
 use quickentity_rs::{
 	entity::{CommentEntity, Entity},
 	generate_patch
 };
-use rpkg_rs::resource::partition_manager::PartitionManager;
 use serde_json::Value;
+use simple_mod_framework_core::game::GameContext;
 use tempfile::TempDir;
 use tryvial::try_fn;
 use walkdir::WalkDir;
@@ -40,17 +35,6 @@ impl RunCommandExt for Command {
 			));
 		}
 	}
-}
-
-#[wrap_err("Couldn't get partition of resource")]
-pub fn get_resource_partition(game_files: &PartitionManager, id: RuntimeID) -> Result<Option<&String>> {
-	for partition in &game_files.partitions {
-		if partition.get_resource_info(&id.as_u64().into()).is_ok() {
-			return Ok(partition.partition_info().name.as_ref());
-		}
-	}
-
-	Ok(None)
 }
 
 fn no_window(command: &mut Command) -> &mut Command {
@@ -292,7 +276,7 @@ pub fn upgrade_entity(entity_path: &Path) -> Result<()> {
 
 #[try_fn]
 #[wrap_err("Couldn't upgrade patch")]
-pub fn upgrade_patch(partition_manager: &PartitionManager, mod_path: &Path, patch_path: &Path) -> Result<()> {
+pub fn upgrade_patch(game: &GameContext, mod_path: &Path, patch_path: &Path) -> Result<()> {
 	if HASH_LIST.version.load(Ordering::SeqCst) == 0 {
 		HASH_LIST.load_cached().wrap_err("Couldn't load hash list")?;
 	}
@@ -317,9 +301,8 @@ pub fn upgrade_patch(partition_manager: &PartitionManager, mod_path: &Path, patc
 		.ok_or_eyre("tempHash not string")?
 		.parse()?;
 
-	let fac_partition = get_resource_partition(partition_manager, fac_id)?;
-
-	let (vanilla_fac_meta, vanilla_fac, vanilla_blu_meta, vanilla_blu) = if let Some(fac_partition) = fac_partition {
+	let (vanilla_fac_meta, vanilla_fac, vanilla_blu_meta, vanilla_blu) = if game.vanilla_resources.contains_key(&fac_id)
+	{
 		let blu_id = orig_file
 			.get("tbluHash")
 			.ok_or_eyre("tbluHash nonexistent")?
@@ -327,50 +310,25 @@ pub fn upgrade_patch(partition_manager: &PartitionManager, mod_path: &Path, patc
 			.ok_or_eyre("tbluHash not string")?
 			.parse()?;
 
-		let blu_partition = get_resource_partition(partition_manager, blu_id)?.ok_or_eyre("TBLU file not in game")?;
-
-		let vanilla_fac_res = (
-			ResourceMetadata::try_from(
-				partition_manager
-					.partitions
-					.iter()
-					.find(|x| x.partition_info().name.as_ref() == Some(fac_partition))
-					.unwrap()
-					.get_resource_info(&fac_id.as_u64().into())?
-			)?,
-			partition_manager
-				.partitions
-				.iter()
-				.find(|x| x.partition_info().name.as_ref() == Some(fac_partition))
-				.unwrap()
-				.read_resource(&fac_id.as_u64().into())?
-		);
-
-		let vanilla_blu_res = (
-			ResourceMetadata::try_from(
-				partition_manager
-					.partitions
-					.iter()
-					.find(|x| x.partition_info().name.as_ref() == Some(blu_partition))
-					.unwrap()
-					.get_resource_info(&blu_id.as_u64().into())?
-			)?,
-			partition_manager
-				.partitions
-				.iter()
-				.find(|x| x.partition_info().name.as_ref() == Some(blu_partition))
-				.unwrap()
-				.read_resource(&blu_id.as_u64().into())?
-		);
-
 		let (vanilla_fac, vanilla_blu) = rayon::join(
-			|| glacier_bin1::deserialize::<STemplateEntityFactory>(&vanilla_fac_res.1),
-			|| glacier_bin1::deserialize::<STemplateEntityBlueprint>(&vanilla_blu_res.1)
+			|| {
+				let (res_meta, res_data) = game.extract(fac_id)?;
+				color_eyre::eyre::Ok((
+					res_meta,
+					glacier_bin1::deserialize::<STemplateEntityFactory>(&res_data)?
+				))
+			},
+			|| {
+				let (res_meta, res_data) = game.extract(blu_id)?;
+				color_eyre::eyre::Ok((
+					res_meta,
+					glacier_bin1::deserialize::<STemplateEntityBlueprint>(&res_data)?
+				))
+			}
 		);
 
-		let (vanilla_fac, vanilla_blu) = (vanilla_fac?, vanilla_blu?);
-
-		(vanilla_fac_res.0, vanilla_fac, vanilla_blu_res.0, vanilla_blu)
+		let ((vanilla_fac_meta, vanilla_fac), (vanilla_blu_meta, vanilla_blu)) = (vanilla_fac?, vanilla_blu?);
+		(vanilla_fac_meta, vanilla_fac, vanilla_blu_meta, vanilla_blu)
 	} else {
 		// Attempt to find the entity somewhere else in the mod
 		let temp_hash = orig_file

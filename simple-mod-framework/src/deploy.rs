@@ -198,7 +198,7 @@ pub fn migrate(
 	enums: &mut HashMap<String, HashMap<String, i64>>,
 	peacock_plugins: &mut Vec<PathBuf>,
 	sdk_mods: &mut Vec<(ModID, PathBuf)>,
-	restore_resources: &mut HashSet<RuntimeID>
+	restore_resources: &mut HashMap<RuntimeID, ModID>
 ) -> Result<()> {
 	loop {
 		let mut need_reanalysis = false;

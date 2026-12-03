@@ -59,6 +59,15 @@ pub trait World: Diagnostics + Send + Sync + 'static {}
 impl<T: Diagnostics + Send + Sync + 'static> World for T {}
 
 #[derive(Debug, Clone)]
+pub struct NoDiagnostics;
+
+impl Diagnostics for NoDiagnostics {
+	fn emit_diagnostic(&self, _: Diagnostic) -> Result<()> {
+		Ok(())
+	}
+}
+
+#[derive(Debug, Clone)]
 pub struct LogDiagnostics;
 
 impl Diagnostics for LogDiagnostics {

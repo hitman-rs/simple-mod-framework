@@ -15,7 +15,7 @@ use tracing::instrument;
 use tryvial::try_fn;
 use xxhash_rust::xxh3::xxh3_64;
 
-use crate::{APP_VERSION, graph::DeployGraph, state::Mutation};
+use crate::{APP_VERSION, EXPERIMENT, graph::DeployGraph, state::Mutation};
 
 #[derive(Archive, Serialize, Deserialize)]
 pub struct CacheMetadata {
@@ -74,6 +74,8 @@ impl Cache {
 
 		fs::create_dir_all(root).wrap_err("Couldn't create cache folder")?;
 
+		let framework_version = format!("{} {}", *APP_VERSION, EXPERIMENT.unwrap_or(""));
+
 		let metadata = fs::read(root.join("cache.meta"))
 			.ok()
 			.and_then(|x| {
@@ -84,11 +86,11 @@ impl Cache {
 					.ok()
 			})
 			.and_then(|x: CacheMetadata| {
-				if x.framework_version != APP_VERSION.to_string() {
+				if x.framework_version != framework_version {
 					log::trace!(
 						"Throwing away cache due to version mismatch: {}/{}",
 						x.framework_version,
-						*APP_VERSION
+						framework_version
 					);
 					let _ = fs::remove_dir_all(root);
 					let _ = fs::create_dir_all(root);
@@ -107,7 +109,7 @@ impl Cache {
 				}
 			})
 			.unwrap_or_else(|| CacheMetadata {
-				framework_version: APP_VERSION.to_string(),
+				framework_version,
 				game_hash: game_hash.into(),
 				units: Default::default(),
 				nodes: Default::default()

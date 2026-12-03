@@ -31,8 +31,8 @@ use simple_mod_framework_core::{
 	utils::ResultExt
 };
 use simple_mod_framework_types::{
-	Config, EnumVariantKind, HashMap, HashSet, ManifestConditions, ManifestData, ModID, ModOption, ModOptionData,
-	ModOptionID, ModOptionValue, NumberOptionValidation, SelectionOption, ValidationResult, VersionPlatform
+	Config, EnumVariantKind, HashMap, ManifestConditions, ManifestData, ModID, ModOption, ModOptionData, ModOptionID,
+	ModOptionValue, NumberOptionValidation, SelectionOption, ValidationResult, VersionPlatform
 };
 use tracing::instrument;
 use tryvial::{try_block, try_fn};
@@ -62,12 +62,12 @@ pub fn analyse(
 	HashMap<String, HashMap<String, i64>>,
 	Vec<PathBuf>,
 	Vec<(ModID, PathBuf)>,
-	HashSet<RuntimeID>
+	HashMap<RuntimeID, ModID>
 )> {
 	let mut graph = DeployGraph::new(game.deref());
 	let mut peacock_plugins = vec![];
 	let mut sdk_mods = vec![];
-	let mut restore_resources = HashSet::default();
+	let mut restore_resources = HashMap::default();
 
 	log::info!("Analysing mods");
 
@@ -891,6 +891,8 @@ pub fn analyse(
 					manifest
 						.data
 						.restore_resources
+						.into_iter()
+						.map(|x| (x, mod_id.to_owned()))
 				);
 			}
 		};

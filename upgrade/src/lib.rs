@@ -4,7 +4,7 @@ mod meta;
 mod qn;
 mod v2;
 
-use std::{fs, ops::Deref, path::Path};
+use std::{fs, ops::Deref, path::Path, str::FromStr};
 
 use color_eyre::eyre::{self, OptionExt, Result, WrapErr, bail, eyre};
 use ecow::{EcoString, eco_format};
@@ -22,12 +22,14 @@ use lazy_regex::{regex_captures, regex_replace, regex_replace_all};
 pub use meta::*;
 pub use qn::*;
 use relative_path::{PathExt, RelativePathBuf};
-use rpkg_rs::resource::partition_manager::PartitionManager;
 use semver::Version;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, from_value, json, to_string, to_value};
 use serde_json5::from_slice;
-use simple_mod_framework_core::{game::UNLOCKABLES_ID_WOA, utils::format_json};
+use simple_mod_framework_core::{
+	game::{GameContext, UNLOCKABLES_ID_WOA},
+	utils::format_json
+};
 use simple_mod_framework_types::{
 	HashMap, Manifest, ManifestConditions, ManifestData, ModID, ModOption, ModOptionData, ModReference, NonEmptyVec,
 	Platform, SafeRelativePath, SelectionOption, SemVer, UIText, UrlOrNull, VersionPlatform, VersionRange
@@ -61,7 +63,7 @@ pub struct ModInfo {
 
 #[try_fn]
 pub fn upgrade_mod(
-	game_files: &PartitionManager,
+	game: &GameContext,
 	tthl: &tonytools::hashlist::HashList,
 	mods: &HashMap<String, ModInfo>,
 	mod_folder: impl AsRef<Path>,
@@ -110,7 +112,7 @@ pub fn upgrade_mod(
 	{
 		progress("Upgrading mod from v2 to v3");
 		upgrade_v2_mod(
-			game_files,
+			game,
 			tthl,
 			mods,
 			mod_folder,
@@ -226,7 +228,7 @@ pub fn reformat_mod_id(id: &str) -> Result<ModID> {
 #[try_fn]
 #[wrap_err("Couldn't upgrade mod from v2 to v3")]
 pub fn upgrade_v2_mod(
-	game_files: &PartitionManager,
+	game: &GameContext,
 	tthl: &tonytools::hashlist::HashList,
 	mods: &HashMap<String, ModInfo>,
 	mod_folder: impl AsRef<Path>,
@@ -296,7 +298,7 @@ pub fn upgrade_v2_mod(
 	}
 
 	let (conditions, data, mut path_renames) = upgrade_v2_data(
-		game_files,
+		game,
 		tthl,
 		mods,
 		mod_folder,
@@ -406,7 +408,7 @@ pub fn upgrade_v2_mod(
 				name,
 				..
 			} => upgrade_v2_data(
-				game_files,
+				game,
 				tthl,
 				mods,
 				mod_folder,
@@ -451,7 +453,7 @@ pub fn upgrade_v2_mod(
 				name,
 				..
 			} => upgrade_v2_data(
-				game_files,
+				game,
 				tthl,
 				mods,
 				mod_folder,
@@ -496,7 +498,7 @@ pub fn upgrade_v2_mod(
 				name,
 				..
 			} => upgrade_v2_data(
-				game_files,
+				game,
 				tthl,
 				mods,
 				mod_folder,
@@ -878,7 +880,7 @@ pub fn upgrade_v2_mod(
 
 #[try_fn]
 pub fn upgrade_v2_data(
-	game_files: &PartitionManager,
+	game: &GameContext,
 	tthl: &tonytools::hashlist::HashList,
 	mods: &HashMap<String, ModInfo>,
 	mod_folder: impl AsRef<Path>,
@@ -952,7 +954,7 @@ pub fn upgrade_v2_data(
 				.into_iter()
 				.filter(|entry| entry.metadata().is_ok_and(|m| m.is_file()))
 				.try_for_each(|file| {
-					upgrade_v2_content_file(game_files, mod_folder, file.path(), &progress)
+					upgrade_v2_content_file(game, mod_folder, file.path(), &progress)
 						.wrap_err_with(|| eyre!("Couldn't upgrade file {}", file.path().to_string_lossy()))
 				})
 		})?;
@@ -962,7 +964,8 @@ pub fn upgrade_v2_data(
 			{
 				let chunk_idx = chunk_idx.parse::<usize>()?;
 
-				let partition_name = game_files
+				let partition_name = game
+					.game_files
 					.partitions
 					.get(chunk_idx)
 					.ok_or_else(|| eyre!("Unknown chunk {chunk_idx}"))?
@@ -1017,14 +1020,15 @@ pub fn upgrade_v2_data(
 
 		let file = file.parse::<RuntimeID>()?;
 
-		let partition_folder =
-			content_folders.first().unwrap().to_logical_path(mod_folder).join(
-				get_resource_partition(game_files, file)?.ok_or_else(|| eyre!("No such localisation file {file}"))?
-			);
+		let content_folder = content_folders
+			.first()
+			.unwrap()
+			.to_logical_path(mod_folder)
+			.join("localisation");
 
-		fs::create_dir_all(&partition_folder)?;
+		fs::create_dir_all(&content_folder)?;
 		fs::write(
-			partition_folder.join(format!(
+			content_folder.join(format!(
 				"{}.localisation.patch.json",
 				file.get_path()
 					.and_then(|path| path
@@ -1118,7 +1122,21 @@ pub fn upgrade_v2_data(
 				})
 				.collect::<Result<_>>()?,
 			enums: Default::default(),
-			restore_resources: vec![],
+			restore_resources: data
+				.dependencies
+				.map(Vec::from)
+				.unwrap_or_default()
+				.iter()
+				.map(|depend| match depend {
+					v2::manifest::DependenciesItem::Dependency(depend) => depend.runtime_id.as_str(),
+					v2::manifest::DependenciesItem::NonEmptyString(id) => id.as_str()
+				})
+				.flat_map(|depend| depend.split(',').map(|x| x.trim()))
+				.map(RuntimeID::from_str)
+				.collect::<Result<Vec<_>, _>>()?
+				.into_iter()
+				.filter(|id| game.deleted_resources.contains_key(id))
+				.collect(),
 			deploy_before: data
 				.load_before
 				.map(Vec::from)
@@ -1151,7 +1169,7 @@ pub fn upgrade_v2_data(
 
 #[try_fn]
 pub fn upgrade_v2_content_file(
-	game_files: &PartitionManager,
+	game: &GameContext,
 	mod_folder: impl AsRef<Path>,
 	file_path: impl AsRef<Path>,
 	progress: impl Fn(&str)
@@ -1173,7 +1191,7 @@ pub fn upgrade_v2_content_file(
 		}
 
 		filename if filename.ends_with(".entity.patch.json") => {
-			upgrade_patch(game_files, mod_folder, file_path)?;
+			upgrade_patch(game, mod_folder, file_path)?;
 		}
 
 		filename if filename.ends_with(".JSON.patch.json") => {
@@ -1201,10 +1219,11 @@ pub fn upgrade_v2_content_file(
 			if let Some(mut value) = data.shift_remove("PACKAGE_STARTING_PACKAGE") {
 				let base_unlocks = from_value::<Vec<String>>(
 					serde_json::from_str::<Vec<Value>>(&glacier_bin1::deserialize::<EcoString>(
-						&game_files
-							.find_partition(game_files.root_partition()?)
+						&game
+							.game_files
+							.find_partition(game.game_files.root_partition()?)
 							.ok_or_eyre("No game root partition found")?
-							.read_resource(&UNLOCKABLES_ID_WOA.as_u64().into())?
+							.read_resource(&game.to_rrid(UNLOCKABLES_ID_WOA))?
 					)?)?
 					.into_iter()
 					.find(|item| {
@@ -1580,27 +1599,23 @@ pub fn upgrade_v2_content_file(
 			let wwev = wwev.parse::<RuntimeID>()?;
 			let index = index.parse::<usize>()?;
 
-			for partition in &game_files.partitions {
-				if let Ok(res_meta) = partition.get_resource_info(&wwev.as_u64().into())
-					&& let Ok(res_data) = partition.read_resource(&wwev.as_u64().into())
-				{
-					let wwev_data = WwiseEvent::parse(GlacierGame::H3, &res_data, &res_meta.try_into()?)?;
-					let id = wwev_data
-						.non_streamed
-						.get(index)
-						.ok_or_else(|| eyre!("No such non-streamed audio object with index {index}"))?
-						.wem_id;
+			if let Ok((res_meta, res_data)) = game.extract(wwev) {
+				let wwev_data = WwiseEvent::parse(GlacierGame::H3, &res_data, &res_meta)?;
+				let id = wwev_data
+					.non_streamed
+					.get(index)
+					.ok_or_else(|| eyre!("No such non-streamed audio object with index {index}"))?
+					.wem_id;
 
-					fs::rename(
-						file_path,
-						file_path.with_file_name(format!("{}~{}.sfx.wem", wwev.to_hash(), id))
-					)?;
-				}
+				fs::rename(
+					file_path,
+					file_path.with_file_name(format!("{}~{}.sfx.wem", wwev.to_hash(), id))
+				)?;
 			}
 		}
 
 		filename if filename.starts_with('0') => {
-			upgrade_raw_file(game_files, file_path)?;
+			upgrade_raw_file(game, file_path)?;
 		}
 
 		_ => {}
