@@ -42,7 +42,6 @@ use xxhash_rust::xxh3::Xxh3Default;
 use crate::{
 	APP_VERSION,
 	cache::Cache,
-	diagnostics::{Diagnostic, DiagnosticKind, DiagnosticTarget},
 	graph::{self, Attribution, DeployGraph, GraphOperation, Operation},
 	scripts::{ConditionContext, eval_condition, eval_script_data, eval_script_operations},
 	state::ResourceState,
@@ -515,17 +514,6 @@ pub fn analyse(
 
 			let script_manifest_data = manifest.data.to_owned();
 
-			log::trace!(target: manifest.name.loc(&config.ui_locale), "Checking platform requirements");
-			if !manifest.conditions.supported_games.contains(&(&**game).into()) {
-				world.emit_diagnostic(Diagnostic {
-					kind: DiagnosticKind::UnsupportedPlatform {
-						platform: (&**game).into(),
-						supported: manifest.conditions.supported_games.iter().copied().collect()
-					},
-					target: DiagnosticTarget::Mod { mod_id: mod_id.clone() }
-				})?;
-			}
-
 			log::trace!(target: manifest.name.loc(&config.ui_locale), "Checking requirements/incompatibilities");
 			if let ValidationResult::Fail(msg) = evaluate_manifest_conditions(
 				world.deref(),
@@ -932,14 +920,29 @@ pub fn evaluate_manifest_conditions(
 	attribution: &str
 ) -> Result<ValidationResult> {
 	if !manifest_conditions.supported_games.is_empty() && !manifest_conditions.supported_games.contains(&platform) {
+		let mut supported = manifest_conditions
+			.supported_games
+			.iter()
+			.map(|x| x.to_string())
+			.sorted()
+			.collect_vec();
+
 		return Ok(ValidationResult::Fail(format!(
-			"This mod is not compatible with the current platform ({platform})! Supported platforms: {}",
-			manifest_conditions
-				.supported_games
-				.iter()
-				.map(|x| x.to_string())
-				.collect_vec()
-				.join(", ")
+			"This mod is not compatible with {platform}! It only supports {}.",
+			if supported.len() == 1 {
+				supported.remove(0)
+			} else {
+				format!(
+					"{} and {}",
+					supported
+						.iter()
+						.take(supported.len() - 1)
+						.map(|x| x.as_str())
+						.collect::<Vec<_>>()
+						.join(", "),
+					supported.last().unwrap()
+				)
+			}
 		)));
 	}
 

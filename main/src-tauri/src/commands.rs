@@ -120,7 +120,10 @@ pub fn rs_deploy(app: AppHandle) -> Result<(), String> {
 				}
 			};
 
-			if let Err(e) = x {
+			if let Err(e) = x
+				&& e.downcast_ref::<IpcError>()
+					.is_none_or(|x| !matches!(x, IpcError::Disconnected))
+			{
 				DeployError(format!("{e:?}")).emit(&app).unwrap();
 			}
 		}

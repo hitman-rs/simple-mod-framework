@@ -181,13 +181,6 @@ export type DiagnosticKind =
 			}
 	  }
 	| {
-			type: "unsupportedPlatform"
-			data: {
-				platform: string
-				supported: string[]
-			}
-	  }
-	| {
 			type: "applyingMigration"
 			data: {
 				message: string
@@ -253,6 +246,18 @@ export type DiagnosticKind =
 	  }
 	| {
 			type: "unusedResource"
+			data: {
+				resource: string
+			}
+	  }
+	| {
+			type: "invalidRestoreResource"
+			data: {
+				resource: string
+			}
+	  }
+	| {
+			type: "unusedRestoreResource"
 			data: {
 				resource: string
 			}

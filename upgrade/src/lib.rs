@@ -4,7 +4,12 @@ mod meta;
 mod qn;
 mod v2;
 
-use std::{fs, ops::Deref, path::Path, str::FromStr};
+use std::{
+	fs,
+	ops::Deref,
+	path::{Path, PathBuf},
+	str::FromStr
+};
 
 use color_eyre::eyre::{self, OptionExt, Result, WrapErr, bail, eyre};
 use ecow::{EcoString, eco_format};
@@ -18,6 +23,7 @@ use glacier_formats::{
 	wwev::WwiseEvent
 };
 use indexmap::IndexMap;
+use itertools::Itertools;
 use lazy_regex::{regex_captures, regex_replace, regex_replace_all};
 pub use meta::*;
 pub use qn::*;
@@ -297,10 +303,12 @@ pub fn upgrade_v2_mod(
 		}
 	}
 
+	let mut cached_folders = HashMap::default();
 	let (conditions, data, mut path_renames) = upgrade_v2_data(
 		game,
 		tthl,
 		mods,
+		&mut cached_folders,
 		mod_folder,
 		"manifest",
 		v2::manifest::ManifestOptionData {
@@ -411,6 +419,7 @@ pub fn upgrade_v2_mod(
 				game,
 				tthl,
 				mods,
+				&mut cached_folders,
 				mod_folder,
 				&name,
 				v2::manifest::ManifestOptionData {
@@ -456,6 +465,7 @@ pub fn upgrade_v2_mod(
 				game,
 				tthl,
 				mods,
+				&mut cached_folders,
 				mod_folder,
 				&name,
 				v2::manifest::ManifestOptionData {
@@ -501,6 +511,7 @@ pub fn upgrade_v2_mod(
 				game,
 				tthl,
 				mods,
+				&mut cached_folders,
 				mod_folder,
 				&name,
 				v2::manifest::ManifestOptionData {
@@ -883,9 +894,10 @@ pub fn upgrade_v2_data(
 	game: &GameContext,
 	tthl: &tonytools::hashlist::HashList,
 	mods: &HashMap<String, ModInfo>,
+	cached_folders: &mut HashMap<PathBuf, ContentFolderResult>,
 	mod_folder: impl AsRef<Path>,
 	name: &str,
-	data: v2::manifest::ManifestOptionData,
+	mut data: v2::manifest::ManifestOptionData,
 	progress: impl Fn(&str) + Send + Sync
 ) -> Result<(
 	ManifestConditions,
@@ -939,49 +951,24 @@ pub fn upgrade_v2_data(
 		.collect::<Result<_>>()?;
 
 	for content_folder in &content_folders {
-		let content_folder = content_folder.to_logical_path(mod_folder);
+		let folder_result = upgrade_v2_content_folder(
+			game,
+			cached_folders,
+			mod_folder,
+			content_folder.to_logical_path(mod_folder),
+			&progress
+		)?;
 
-		let mut chunk_folders = fs::read_dir(&content_folder)?.collect::<Result<Vec<_>, _>>()?;
-		chunk_folders.sort_by_key(|x| x.file_name());
-
-		chunk_folders.iter().try_for_each(|chunk_folder| {
-			let entries = WalkDir::new(chunk_folder.path())
-				.sort_by_file_name()
-				.into_iter()
-				.collect::<Result<Vec<_>, _>>()?;
-
-			entries
-				.into_iter()
-				.filter(|entry| entry.metadata().is_ok_and(|m| m.is_file()))
-				.try_for_each(|file| {
-					upgrade_v2_content_file(game, mod_folder, file.path(), &progress)
-						.wrap_err_with(|| eyre!("Couldn't upgrade file {}", file.path().to_string_lossy()))
-				})
-		})?;
-
-		for chunk_folder in chunk_folders {
-			if let Some((_, chunk_idx)) = regex_captures!(r#"chunk(\d+)"#, &chunk_folder.file_name().to_string_lossy())
-			{
-				let chunk_idx = chunk_idx.parse::<usize>()?;
-
-				let partition_name = game
-					.game_files
-					.partitions
-					.get(chunk_idx)
-					.ok_or_else(|| eyre!("Unknown chunk {chunk_idx}"))?
-					.partition_info()
-					.name
-					.as_deref()
-					.ok_or_eyre("Partition has no name")?;
-
-				fs::rename(chunk_folder.path(), content_folder.join(partition_name))?;
-
-				path_renames.push((
-					chunk_folder.path().relative_to(mod_folder)?,
-					content_folder.join(partition_name).relative_to(mod_folder)?
+		for dependency in folder_result.dependencies {
+			data.dependencies
+				.get_or_insert_with(|| v2::manifest::Dependencies(vec![]))
+				.0
+				.push(v2::manifest::DependenciesItem::NonEmptyString(
+					dependency.to_hash().try_into().unwrap()
 				));
-			}
 		}
+
+		path_renames.extend(folder_result.path_renames);
 	}
 
 	for (file, localisation_override) in data.localisation_overrides {
@@ -1136,6 +1123,7 @@ pub fn upgrade_v2_data(
 				.collect::<Result<Vec<_>, _>>()?
 				.into_iter()
 				.filter(|id| game.deleted_resources.contains_key(id))
+				.unique()
 				.collect(),
 			deploy_before: data
 				.load_before
@@ -1167,15 +1155,112 @@ pub fn upgrade_v2_data(
 	)
 }
 
+#[derive(Clone)]
+struct ContentFolderResult {
+	dependencies: Vec<RuntimeID>,
+	path_renames: Vec<(RelativePathBuf, RelativePathBuf)>
+}
+
+#[try_fn]
+pub fn upgrade_v2_content_folder(
+	game: &GameContext,
+	cached: &mut HashMap<PathBuf, ContentFolderResult>,
+	mod_folder: impl AsRef<Path>,
+	content_folder: impl AsRef<Path>,
+	progress: &(impl Fn(&str) + Send + Sync)
+) -> Result<ContentFolderResult> {
+	let content_folder = content_folder.as_ref();
+
+	if let Some(cached) = cached.get(content_folder) {
+		return Ok(cached.to_owned());
+	}
+
+	let mut result = ContentFolderResult {
+		dependencies: vec![],
+		path_renames: vec![]
+	};
+
+	let mod_folder = mod_folder.as_ref();
+
+	let mut chunk_folders = fs::read_dir(content_folder)?.collect::<Result<Vec<_>, _>>()?;
+	chunk_folders.sort_by_key(|x| x.file_name());
+
+	let mut cached_files = HashMap::default();
+
+	let results = chunk_folders
+		.iter()
+		.map(|chunk_folder| {
+			let entries = WalkDir::new(chunk_folder.path())
+				.sort_by_file_name()
+				.into_iter()
+				.collect::<Result<Vec<_>, _>>()?;
+
+			entries
+				.into_iter()
+				.filter(|entry| entry.metadata().is_ok_and(|m| m.is_file()))
+				.map(|file| {
+					upgrade_v2_content_file(game, &mut cached_files, mod_folder, file.path(), progress)
+						.wrap_err_with(|| eyre!("Couldn't upgrade file {}", file.path().to_string_lossy()))
+				})
+				.collect::<Result<Vec<_>>>()
+		})
+		.flatten_ok()
+		.collect::<Result<Vec<_>, _>>()?;
+
+	for file_result in results {
+		result.dependencies.extend(file_result.dependencies);
+	}
+
+	for chunk_folder in chunk_folders {
+		if let Some((_, chunk_idx)) = regex_captures!(r#"chunk(\d+)"#, &chunk_folder.file_name().to_string_lossy()) {
+			let chunk_idx = chunk_idx.parse::<usize>()?;
+
+			let partition_name = game
+				.game_files
+				.partitions
+				.iter()
+				.find(|p| p.partition_info().id.index == chunk_idx)
+				.ok_or_else(|| eyre!("Unknown chunk {chunk_idx}"))?
+				.partition_info()
+				.name
+				.as_deref()
+				.ok_or_eyre("Partition has no name")?;
+
+			fs::rename(chunk_folder.path(), content_folder.join(partition_name))?;
+
+			result.path_renames.push((
+				chunk_folder.path().relative_to(mod_folder)?,
+				content_folder.join(partition_name).relative_to(mod_folder)?
+			));
+		}
+	}
+
+	cached.insert(content_folder.to_owned(), result.to_owned());
+	result
+}
+
+#[derive(Clone)]
+struct ContentFileResult {
+	dependencies: Vec<RuntimeID>
+}
+
 #[try_fn]
 pub fn upgrade_v2_content_file(
 	game: &GameContext,
+	cached: &mut HashMap<PathBuf, ContentFileResult>,
 	mod_folder: impl AsRef<Path>,
 	file_path: impl AsRef<Path>,
-	progress: impl Fn(&str)
-) -> Result<()> {
-	let mod_folder = mod_folder.as_ref();
+	progress: &impl Fn(&str)
+) -> Result<ContentFileResult> {
 	let file_path = file_path.as_ref();
+
+	if let Some(cached) = cached.get(file_path) {
+		return Ok(cached.to_owned());
+	}
+
+	let mut result = ContentFileResult { dependencies: vec![] };
+
+	let mod_folder = mod_folder.as_ref();
 
 	progress(&format!("Processing {}", file_path.to_string_lossy()));
 
@@ -1191,7 +1276,7 @@ pub fn upgrade_v2_content_file(
 		}
 
 		filename if filename.ends_with(".entity.patch.json") => {
-			upgrade_patch(game, mod_folder, file_path)?;
+			upgrade_patch(game, cached, mod_folder, file_path, progress)?;
 		}
 
 		filename if filename.ends_with(".JSON.patch.json") => {
@@ -1615,9 +1700,14 @@ pub fn upgrade_v2_content_file(
 		}
 
 		filename if filename.starts_with('0') => {
-			upgrade_raw_file(game, file_path)?;
+			if let Some(id) = upgrade_raw_file(game, file_path)? {
+				result.dependencies.push(id);
+			}
 		}
 
 		_ => {}
 	}
+
+	cached.insert(file_path.to_owned(), result.to_owned());
+	result
 }

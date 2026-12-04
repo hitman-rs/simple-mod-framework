@@ -199,7 +199,11 @@ impl<W: World + Progress + Output> State<W> {
 										let res = graph.node_weight(node).unwrap().0;
 
 										if let Some((partition, _)) = self.game.vanilla_resources.get(&res) {
-											*counts.entry(partition.to_owned()).or_default() += 1;
+											if let Some(count) = counts.get_mut(partition) {
+												*count += 1;
+											} else {
+												counts.insert(partition.to_owned(), 1);
+											}
 										}
 									}
 								}

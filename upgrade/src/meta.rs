@@ -88,9 +88,10 @@ pub fn upgrade_binary_meta(path: &Path) -> Result<()> {
 	fs::remove_file(path)?;
 }
 
+/// Upgrade a raw file. Returns the ID of a resource to add to dependencies, in the event that the file is identical to a deleted resource and is removed.
 #[try_fn]
 #[wrap_err("Couldn't upgrade raw file {}", path.display())]
-pub fn upgrade_raw_file(game: &GameContext, path: &Path) -> Result<()> {
+pub fn upgrade_raw_file(game: &GameContext, path: &Path) -> Result<Option<RuntimeID>> {
 	let filename = path.file_name().unwrap().to_string_lossy();
 	let mut filetype = filename.split(".").skip(1).collect::<Vec<_>>().join(".");
 
@@ -132,19 +133,46 @@ pub fn upgrade_raw_file(game: &GameContext, path: &Path) -> Result<()> {
 			}
 		};
 
-		if let Some((_, res_meta)) = game.get_metadata(id)
-			&& metadata == res_meta
-			&& game.get_data(id)? == fs::read(&path)?
-		{
-			// Remove if identical to vanilla file
-			fs::remove_file(&path)?;
+		if let Some((_, res_meta)) = game.get_metadata(id) {
+			if metadata == res_meta && game.get_data(id)? == fs::read(&path)? {
+				// Remove if identical to vanilla file
+				fs::remove_file(&path)?;
 
-			// Remove meta as well
-			if path.with_added_extension("metadata.json").exists() {
-				fs::remove_file(path.with_added_extension("metadata.json"))?;
+				// Remove meta as well
+				if path.with_added_extension("metadata.json").exists() {
+					fs::remove_file(path.with_added_extension("metadata.json"))?;
+				}
+			}
+		} else if let Some((partition, patch_id)) = game.deleted_resources.get(&id)
+			&& let Some(partition) = game.get_partition(partition)
+		{
+			let res_meta: ResourceMetadata = partition.packages[patch_id]
+				.resources()
+				.get(&game.to_rrid(id))
+				.ok_or_eyre("Resource not found in partition")?
+				.try_into()?;
+
+			if metadata == res_meta {
+				let res_data = partition.packages[patch_id]
+					.read_resource(&game.to_rrid(id))
+					.context("Couldn't extract resource using rpkg-rs")?;
+
+				if res_data == fs::read(&path)? {
+					// Remove if identical to deleted file
+					fs::remove_file(&path)?;
+
+					// Remove meta as well
+					if path.with_added_extension("metadata.json").exists() {
+						fs::remove_file(path.with_added_extension("metadata.json"))?;
+					}
+
+					return Ok(Some(id));
+				}
 			}
 		}
 	}
+
+	None
 }
 
 #[try_fn]

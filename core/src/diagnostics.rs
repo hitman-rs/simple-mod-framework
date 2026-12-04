@@ -3,7 +3,7 @@ use std::fmt::{Display, Formatter};
 use glacier_commons::metadata::{ReferenceType, RuntimeID};
 use relative_path::RelativePathBuf;
 use serde::{Deserialize, Serialize};
-use simple_mod_framework_types::{ModID, VersionPlatform};
+use simple_mod_framework_types::ModID;
 use specta::Type;
 
 #[derive(Serialize, Deserialize, Debug, Clone, Type)]
@@ -51,10 +51,6 @@ pub enum DiagnosticKind {
 	},
 	VanillaResourceAlreadyIdentical {
 		resource: RuntimeID
-	},
-	UnsupportedPlatform {
-		platform: VersionPlatform,
-		supported: Vec<VersionPlatform>
 	},
 	ApplyingMigration {
 		message: String
@@ -104,7 +100,6 @@ pub enum DiagnosticKind {
 impl DiagnosticKind {
 	pub fn severity(&self) -> DiagnosticSeverity {
 		match self {
-			Self::UnsupportedPlatform { .. } => DiagnosticSeverity::Low,
 			Self::ApplyingMigration { .. } => DiagnosticSeverity::Low,
 			Self::UnusedResource { .. } => DiagnosticSeverity::Low,
 
@@ -157,28 +152,6 @@ impl Display for DiagnosticKind {
 					f,
 					"Resource {} is already identical in the vanilla game; this operation has no effect.",
 					resource
-				)
-			}
-
-			Self::UnsupportedPlatform { platform, supported } => {
-				write!(
-					f,
-					"This mod may not have been designed for {}. If you experience issues, try playing on {}.",
-					platform,
-					if supported.len() == 1 {
-						supported[0].to_string()
-					} else {
-						format!(
-							"{} or {}",
-							supported
-								.iter()
-								.take(supported.len() - 1)
-								.map(|x| x.to_string())
-								.collect::<Vec<_>>()
-								.join(", "),
-							supported.last().unwrap()
-						)
-					}
 				)
 			}
 

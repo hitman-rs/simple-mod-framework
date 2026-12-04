@@ -90,7 +90,7 @@ export async function validateConfig(config: Config) {
 	}
 
 	for (const [idx, knownMod] of gui(config).knownMods.entries().toArray().reverse()) {
-		if (gui(config).knownMods.indexOf(knownMod) !== idx) {
+		if (gui(config).knownMods.indexOf(knownMod) !== idx || !allMods.includes(knownMod)) {
 			gui(config).knownMods.splice(idx, 1)
 		}
 	}

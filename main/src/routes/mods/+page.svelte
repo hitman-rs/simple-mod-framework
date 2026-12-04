@@ -452,89 +452,124 @@
 			</sl-input>
 		</div>
 		<div class="mt-4 pr-4">
-			{#await Promise.all(allMods.map((a) => getModManifest(a))) then manifests}
-				<Masonry
-					style="justify-content: start"
-					items={[
-						...manifests
-							.filter((a) => !config.deployOrder.includes(a.id))
-							.filter((a) => (disabledModsFilter ? (loc(a.name) + loc(a.description)).toLowerCase().includes(disabledModsFilter.toLowerCase()) : true))
-							.sort((a, b) => loc(a.name).localeCompare(loc(b.name))),
-						null
-					] as const}
-					gap={15}
-					getId={(a) => a?.id || "dummy"}
-					virtualize
-					height="calc(100vh - 15rem)"
-					getEstimatedHeight={() => 240}
-					order="row-first"
-				>
-					{#snippet children({ item: manifest })}
-						{#if manifest}
-							<sl-card class="w-full">
-								<div slot="header">
-									<h2 class="text-xl font-bold">{loc(manifest.name)} <span class="font-light">{manifest.version}</span></h2>
-									<div class="text-sm">{manifest.authors.join(", ")}</div>
-								</div>
-								<div class="text-[0.95rem] 2xl:text-base">{loc(manifest.description)}</div>
-								<div slot="footer" class="flex flex-wrap gap-2">
-									{#await validateManifest then validateManifest}
-										{#if validateManifest(manifest) && manifest.frameworkVersion.startsWith("3.")}
-											<sl-button variant="primary" onclick={() => config.deployOrder.push(manifest.id)}>{m.EnableButton()}</sl-button>
-										{:else}
-											<sl-button variant="danger" disabled title={m.InvalidModButtonDesc()}>{m.InvalidModButton()}</sl-button>
+			{#await config.gamePath ? commands.rsDetectGame(config.gamePath).then((a) => (a ? [a.version, a.platform] : null)) : null then selectedGame}
+				{#await Promise.all(allMods.map((a) => getModManifest(a))) then manifests}
+					<Masonry
+						style="justify-content: start"
+						items={[
+							...manifests
+								.filter((a) => !config.deployOrder.includes(a.id))
+								.filter((a) => (disabledModsFilter ? (loc(a.name) + loc(a.description)).toLowerCase().includes(disabledModsFilter.toLowerCase()) : true))
+								.sort((a, b) => {
+									const aSupported = selectedGame && !(a.conditions?.supportedGames?.includes(selectedGame[0]) || a.conditions?.supportedGames?.includes(selectedGame.join("-")))
+									const bSupported = selectedGame && !(b.conditions?.supportedGames?.includes(selectedGame[0]) || b.conditions?.supportedGames?.includes(selectedGame.join("-")))
+									if (aSupported !== bSupported) return aSupported ? 1 : -1
+									return loc(a.name).localeCompare(loc(b.name))
+								}),
+							null
+						] as const}
+						gap={15}
+						getId={(a) => a?.id || "dummy"}
+						virtualize
+						height="calc(100vh - 15rem)"
+						getEstimatedHeight={() => 240}
+						order="row-first"
+					>
+						{#snippet children({ item: manifest })}
+							{#if manifest}
+								{@const unsupportedGame =
+									selectedGame && !(manifest.conditions?.supportedGames?.includes(selectedGame[0]) || manifest.conditions?.supportedGames?.includes(selectedGame.join("-")))}
+								<sl-card class="w-full" class:opacity-50={unsupportedGame}>
+									<div slot="header">
+										<h2 class="text-xl font-bold">{loc(manifest.name)} <span class="font-light">{manifest.version}</span></h2>
+										<div class="text-sm">{manifest.authors.join(", ")}</div>
+									</div>
+									<div class="text-[0.95rem] 2xl:text-base">{loc(manifest.description)}</div>
+									{#if manifest.url === null}
+										<div class="mt-4 text-[0.95rem] 2xl:text-base">
+											<div class="text-yellow-400 font-semibold">Cannot check for updates</div>
+											<div class="text-neutral-300">The source of this mod is unknown. The framework will not be able to inform you of updates.</div>
+										</div>
+									{/if}
+									{#if unsupportedGame}
+										<div class="mt-4 text-[0.95rem] 2xl:text-base">
+											<div class="text-neutral-400 font-semibold"
+												>{m.OnlySupports({
+													supported: (manifest.conditions?.supportedGames || [])
+														.map((a) => {
+															let game = { h1: "HITMAN™", h2: "HITMAN 2", h3: "HITMAN 3", fl: "007 First Light" }[a.split("-")[0]]
+															if (a.split("-").length === 2) {
+																game += ` (${{ steam: "Steam", epic: "Epic", microsoft: "Microsoft", gog: "GOG" }[a.split("-")[1]]})`
+															}
+															return game
+														})
+														.join(", ")
+												})}</div
+											>
+											<div class="text-neutral-300">This mod is not compatible with the selected game.</div>
+										</div>
+									{/if}
+									<div slot="footer" class="flex flex-wrap gap-2">
+										{#await validateManifest then validateManifest}
+											{#if validateManifest(manifest) && manifest.frameworkVersion.startsWith("3.")}
+												<sl-button variant="primary" onclick={() => config.deployOrder.push(manifest.id)}>{m.EnableButton()}</sl-button>
+											{:else}
+												<sl-button variant="danger" disabled title={m.InvalidModButtonDesc()}>{m.InvalidModButton()}</sl-button>
+											{/if}
+										{/await}
+										<sl-button
+											variant="danger"
+											onclick={async () => {
+												await remove(await join("Mods", manifest.id), { recursive: true })
+											}}>{m.DeleteButton()}</sl-button
+										>
+										<div class="flex-grow"></div>
+										{#if linesToTranslate(manifest, getLocale()).length}
+											<sl-tooltip content={m.HelpTranslateMod()}>
+												<sl-button circle variant="success" href="/translate-mod?mod={manifest.id}">
+													<sl-icon name="translate" label={m.HelpTranslateMod()}></sl-icon>
+												</sl-button>
+											</sl-tooltip>
 										{/if}
-									{/await}
-									<sl-button
-										variant="danger"
-										onclick={async () => {
-											await remove(await join("Mods", manifest.id), { recursive: true })
-											gui(config).knownMods = gui(config).knownMods.filter((a) => a !== manifest.id)
-										}}>{m.DeleteButton()}</sl-button
-									>
-									<div class="flex-grow"></div>
-									{#if linesToTranslate(manifest, getLocale()).length}
-										<sl-tooltip content={m.HelpTranslateMod()}>
-											<sl-button circle variant="success" href="/translate-mod?mod={manifest.id}">
-												<sl-icon name="translate" label={m.HelpTranslateMod()}></sl-icon>
-											</sl-button>
-										</sl-tooltip>
-									{/if}
-									{#if manifest.links?.info}
-										<sl-tooltip content={m.InfoLinkDesc()}>
-											<sl-button circle variant="primary" href="#" onclick={() => shellOpen(manifest.links?.info || "")}>
-												<sl-icon name="info-lg" label={m.InfoLinkDesc()}></sl-icon>
-											</sl-button>
-										</sl-tooltip>
-									{/if}
-									{#if manifest.links?.issues}
-										<sl-tooltip content={m.IssuesLinkDesc()}>
-											<sl-button circle variant="primary" href="#" onclick={() => shellOpen(manifest.links?.issues || "")}>
-												<sl-icon name="bug" label={m.IssuesLinkDesc()}></sl-icon>
-											</sl-button>
-										</sl-tooltip>
-									{/if}
-									{#if manifest.links?.support}
-										<sl-tooltip content={m.SupportLinkDesc()}>
-											<sl-button circle variant="primary" href="#" onclick={() => shellOpen(manifest.links?.support || "")}>
-												<sl-icon name="envelope-paper-heart" label={m.SupportLinkDesc()}></sl-icon>
-											</sl-button>
-										</sl-tooltip>
-									{/if}
-									{#if manifest.url}
-										<sl-tooltip content={m.HomeLinkDesc()}>
-											<sl-button circle variant="primary" href="#" onclick={() => shellOpen(manifest.url || "")}>
-												<sl-icon name="house-door" label={m.HomeLinkDesc()}></sl-icon>
-											</sl-button>
-										</sl-tooltip>
-									{/if}
-								</div>
-							</sl-card>
-						{:else}
-							<div class="h-96"></div>
-						{/if}
-					{/snippet}
-				</Masonry>
+										{#if manifest.links?.info}
+											<sl-tooltip content={m.InfoLinkDesc()}>
+												<sl-button circle variant="primary" href="#" onclick={() => shellOpen(manifest.links?.info || "")}>
+													<sl-icon name="info-lg" label={m.InfoLinkDesc()}></sl-icon>
+												</sl-button>
+											</sl-tooltip>
+										{/if}
+										{#if manifest.links?.issues}
+											<sl-tooltip content={m.IssuesLinkDesc()}>
+												<sl-button circle variant="primary" href="#" onclick={() => shellOpen(manifest.links?.issues || "")}>
+													<sl-icon name="bug" label={m.IssuesLinkDesc()}></sl-icon>
+												</sl-button>
+											</sl-tooltip>
+										{/if}
+										{#if manifest.links?.support}
+											<sl-tooltip content={m.SupportLinkDesc()}>
+												<sl-button circle variant="primary" href="#" onclick={() => shellOpen(manifest.links?.support || "")}>
+													<sl-icon name="envelope-paper-heart" label={m.SupportLinkDesc()}></sl-icon>
+												</sl-button>
+											</sl-tooltip>
+										{/if}
+										{#if manifest.url}
+											<sl-tooltip content={m.HomeLinkDesc()}>
+												<sl-button circle variant="primary" href="#" onclick={() => shellOpen(manifest.url || "")}>
+													<sl-icon name="house-door" label={m.HomeLinkDesc()}></sl-icon>
+												</sl-button>
+											</sl-tooltip>
+										{/if}
+									</div>
+								</sl-card>
+							{:else}
+								<div class="h-96"></div>
+							{/if}
+						{/snippet}
+					</Masonry>
+				{:catch e}
+					<p>{m.ErrorGettingMods()}</p>
+					<pre><code>{String(e)}</code></pre>
+				{/await}
 			{:catch e}
 				<p>{m.ErrorGettingMods()}</p>
 				<pre><code>{String(e)}</code></pre>

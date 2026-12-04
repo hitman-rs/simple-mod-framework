@@ -545,6 +545,47 @@ pub async fn deploy(progress: Arc<dyn Progress + Send + Sync>) -> Result<()> {
 
 	log::info!("Finalising");
 
+	let submission = if config.online_services {
+		Some(tokio::task::spawn(
+			AnalyticsSubmission {
+				config: AnalyticsConfig {
+					skip_intro: config.skip_intro,
+					use_alternative_output_directory: config.use_alternative_output_directory.is_some(),
+					mod_options: config
+						.mod_options
+						.clone()
+						.into_iter()
+						.filter(|(x, _)| config.deploy_order.contains(x))
+						.collect(),
+					deploy_order: config.deploy_order.to_owned(),
+					developer_mode: config.developer_mode,
+					ui_locale: config.ui_locale.to_owned(),
+					auto_disable_dynres: config.auto_disable_dynres,
+					boot_scene: config.boot_scene.is_some()
+				},
+				mod_versions: mod_versions.to_owned(),
+				version: SemVer((*APP_VERSION).to_owned()),
+				experiment: EXPERIMENT.to_owned().map(|x| x.into()),
+				platform: VersionPlatform {
+					version: game.version,
+					platform: game.platform
+				},
+				game_hash: game.hash.to_owned(),
+				os: format!(
+					"{} ({})",
+					sysinfo::System::long_os_version().unwrap_or_else(|_| "Unknown".into()),
+					sysinfo::System::kernel_long_version().unwrap_or_else(|_| "Unknown".into())
+				),
+				result: AnalyticsDeployResult::Successful {
+					total_time: start_time.elapsed().as_millis().try_into()?
+				}
+			}
+			.submit()
+		))
+	} else {
+		None
+	};
+
 	let smf_appdata_dir = dirs::data_local_dir()
 		.ok_or_eyre("No app data directory found")?
 		.join("Simple Mod Framework");
@@ -598,7 +639,7 @@ pub async fn deploy(progress: Arc<dyn Progress + Send + Sync>) -> Result<()> {
 		deployment_dir.join("summary.json"),
 		serde_json::to_vec(&DeploySummary {
 			config: (*config).to_owned(),
-			mod_versions: mod_versions.to_owned(),
+			mod_versions,
 			game: Game {
 				version: game.version,
 				platform: game.platform,
@@ -619,46 +660,11 @@ pub async fn deploy(progress: Arc<dyn Progress + Send + Sync>) -> Result<()> {
 		fs::write(deployment_dir.join(asset_id.to_string()), data)?;
 	}
 
-	if config.online_services {
-		// Submit analytics (errors are ignored because it doesn't matter too much)
-		let _ = AnalyticsSubmission {
-			config: AnalyticsConfig {
-				skip_intro: config.skip_intro,
-				use_alternative_output_directory: config.use_alternative_output_directory.is_some(),
-				mod_options: config
-					.mod_options
-					.clone()
-					.into_iter()
-					.filter(|(x, _)| config.deploy_order.contains(x))
-					.collect(),
-				deploy_order: config.deploy_order.to_owned(),
-				developer_mode: config.developer_mode,
-				ui_locale: config.ui_locale.to_owned(),
-				auto_disable_dynres: config.auto_disable_dynres,
-				boot_scene: config.boot_scene.is_some()
-			},
-			mod_versions,
-			version: SemVer((*APP_VERSION).to_owned()),
-			experiment: EXPERIMENT.to_owned().map(|x| x.into()),
-			platform: VersionPlatform {
-				version: game.version,
-				platform: game.platform
-			},
-			game_hash: game.hash.to_owned(),
-			os: format!(
-				"{} ({})",
-				sysinfo::System::long_os_version().unwrap_or_else(|_| "Unknown".into()),
-				sysinfo::System::kernel_long_version().unwrap_or_else(|_| "Unknown".into())
-			),
-			result: AnalyticsDeployResult::Successful {
-				total_time: start_time.elapsed().as_millis().try_into()?
-			}
-		}
-		.submit()
-		.await;
-	}
-
 	log::info!("Done in {}", hrtime::from_sec_padded(start_time.elapsed().as_secs()));
+
+	if let Some(submission) = submission {
+		let _ = submission.await;
+	}
 }
 
 #[try_fn]

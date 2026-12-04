@@ -203,6 +203,12 @@ pub fn migrate(
 	loop {
 		let mut need_reanalysis = false;
 
+		let all_relevant_resources = deploy_graph
+			.nodes()
+			.values()
+			.flat_map(|node| node.operation.resource_deps((&**game).into()))
+			.collect::<HashSet<_>>();
+
 		for mod_id in &config.deploy_order {
 			let mut manifest = (*world.get_mod_manifest(mod_id)?).to_owned();
 
@@ -384,7 +390,45 @@ pub fn migrate(
 				}
 			}
 
-			fn recurse_option(option: &mut ModOptionData) {
+			#[try_fn]
+			fn handle_restore_resources(
+				game: &GameContext,
+				all_relevant_resources: &HashSet<RuntimeID>,
+				restore_resources: &mut Vec<RuntimeID>
+			) -> Result<()> {
+				*restore_resources = std::mem::take(restore_resources).into_iter().unique().collect();
+				restore_resources.retain(|id| game.deleted_resources.contains_key(id));
+
+				for specified in restore_resources.clone() {
+					let mut stack = vec![specified];
+					while let Some(res) = stack.pop() {
+						if let Some((partition, patch_id)) = game.deleted_resources.get(&res)
+							&& let Some(partition) = game.get_partition(partition)
+							&& let Some(res_info) = partition.packages[patch_id].resources().get(&game.to_rrid(res))
+						{
+							if res != specified {
+								restore_resources.retain(|&x| x != res);
+							}
+
+							for (ref_id, _) in res_info.references() {
+								let ref_id = RuntimeID::try_from(ref_id)?;
+								if game.deleted_resources.contains_key(&ref_id)
+									&& !all_relevant_resources.contains(&ref_id)
+								{
+									stack.push(ref_id);
+								}
+							}
+						}
+					}
+				}
+			}
+
+			#[try_fn]
+			fn recurse_option(
+				game: &GameContext,
+				all_relevant_resources: &HashSet<RuntimeID>,
+				option: &mut ModOptionData
+			) -> Result<()> {
 				match option {
 					ModOptionData::Boolean {
 						name,
@@ -428,12 +472,16 @@ pub fn migrate(
 						for loc in data.localisation.values_mut() {
 							handle_localisation(loc);
 						}
+
+						handle_restore_resources(game, all_relevant_resources, &mut data.restore_resources)?;
 					}
 
 					ModOptionData::Conditional { data, .. } => {
 						for loc in data.localisation.values_mut() {
 							handle_localisation(loc);
 						}
+
+						handle_restore_resources(game, all_relevant_resources, &mut data.restore_resources)?;
 					}
 
 					ModOptionData::Selection {
@@ -459,6 +507,8 @@ pub fn migrate(
 							handle_localisation(loc);
 						}
 
+						handle_restore_resources(game, all_relevant_resources, &mut data.restore_resources)?;
+
 						for option in options.iter_mut() {
 							handle_uitext(&mut option.name);
 							option.description.as_mut().map(handle_uitext);
@@ -474,6 +524,8 @@ pub fn migrate(
 							for loc in option.data.localisation.values_mut() {
 								handle_localisation(loc);
 							}
+
+							handle_restore_resources(game, all_relevant_resources, &mut data.restore_resources)?;
 						}
 					}
 
@@ -494,12 +546,16 @@ pub fn migrate(
 							handle_localisation(loc);
 						}
 
+						handle_restore_resources(game, all_relevant_resources, &mut data.restore_resources)?;
+
 						for preset in presets {
 							handle_uitext(&mut preset.name);
 							preset.description.as_mut().map(handle_uitext);
 						}
 
-						options.iter_mut().for_each(|opt| recurse_option(&mut opt.data));
+						options
+							.iter_mut()
+							.try_for_each(|opt| recurse_option(game, all_relevant_resources, &mut opt.data))?;
 					}
 				}
 			}
@@ -524,16 +580,19 @@ pub fn migrate(
 				handle_localisation(loc);
 			}
 
+			handle_restore_resources(game, &all_relevant_resources, &mut manifest.data.restore_resources)?;
+
 			manifest
 				.options
 				.iter_mut()
-				.for_each(|opt| recurse_option(&mut opt.data));
+				.try_for_each(|opt| recurse_option(game, &all_relevant_resources, &mut opt.data))?;
 
 			if manifest != *world.get_mod_manifest(mod_id)? {
 				world.emit_diagnostic(Diagnostic {
 					kind: DiagnosticKind::ApplyingMigration {
 						message: "Localisation entries not requiring translation (whose translation is the same as \
-						          the original) will be set to null."
+						          the original) will be set to null and unnecessary restoreResources entries will be \
+						          removed."
 							.into()
 					},
 					target: DiagnosticTarget::Mod {

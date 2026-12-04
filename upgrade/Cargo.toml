@@ -29,6 +29,7 @@ glacier-formats = { workspace = true, features = [
 ] }
 image = { workspace = true, features = ["tga"] }
 indexmap.workspace = true
+itertools.workspace = true
 lazy-regex.workspace = true
 quickentity-3.workspace = true
 quickentity-31.workspace = true

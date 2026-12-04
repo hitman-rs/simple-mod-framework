@@ -1,4 +1,10 @@
-use std::{fs, panic::catch_unwind, path::Path, process::Command, sync::atomic::Ordering};
+use std::{
+	fs,
+	panic::catch_unwind,
+	path::{Path, PathBuf},
+	process::Command,
+	sync::atomic::Ordering
+};
 
 use color_eyre::eyre::{OptionExt, Result, WrapErr, bail, eyre};
 use fn_wrap_err::wrap_err;
@@ -10,9 +16,12 @@ use quickentity_rs::{
 };
 use serde_json::Value;
 use simple_mod_framework_core::game::GameContext;
+use simple_mod_framework_types::HashMap;
 use tempfile::TempDir;
 use tryvial::try_fn;
 use walkdir::WalkDir;
+
+use crate::{ContentFileResult, upgrade_v2_content_file};
 
 pub trait RunCommandExt {
 	/// Run the command, returning its stdout. If the command fails (status code non-zero), an error is returned with the stderr output.
@@ -276,7 +285,13 @@ pub fn upgrade_entity(entity_path: &Path) -> Result<()> {
 
 #[try_fn]
 #[wrap_err("Couldn't upgrade patch")]
-pub fn upgrade_patch(game: &GameContext, mod_path: &Path, patch_path: &Path) -> Result<()> {
+pub fn upgrade_patch(
+	game: &GameContext,
+	cached: &mut HashMap<PathBuf, ContentFileResult>,
+	mod_folder: &Path,
+	patch_path: &Path,
+	progress: &impl Fn(&str)
+) -> Result<()> {
 	if HASH_LIST.version.load(Ordering::SeqCst) == 0 {
 		HASH_LIST.load_cached().wrap_err("Couldn't load hash list")?;
 	}
@@ -338,7 +353,7 @@ pub fn upgrade_patch(game: &GameContext, mod_path: &Path, patch_path: &Path) -> 
 			.ok_or_eyre("tempHash not string")?
 			.to_owned();
 
-		let Some(found) = WalkDir::new(mod_path)
+		let Some(found) = WalkDir::new(mod_folder)
 			.sort_by_file_name()
 			.into_iter()
 			.flatten()
@@ -351,7 +366,7 @@ pub fn upgrade_patch(game: &GameContext, mod_path: &Path, patch_path: &Path) -> 
 					if let Some(value) = entity.get("tempHash") {
 						if value.as_str().ok_or_eyre("tempHash was not string")? == temp_hash {
 							// Found matching but not upgraded entity
-							upgrade_entity(entry.path())?;
+							upgrade_v2_content_file(game, cached, mod_folder, entry.path(), progress)?;
 							return Ok(true);
 						}
 					} else if serde_json::from_value::<RuntimeID>(
