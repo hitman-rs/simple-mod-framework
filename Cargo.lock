@@ -10071,7 +10071,7 @@ dependencies = [
 
 [[package]]
 name = "simple-mod-framework"
-version = "3.0.0-rc.23"
+version = "3.0.0-rc.24"
 dependencies = [
  "aho-corasick",
  "anyhow",
@@ -10219,6 +10219,7 @@ dependencies = [
  "glacier-commons",
  "glacier-ini 1.0.0",
  "ipc-channel",
+ "lazy-regex",
  "mimalloc",
  "os_info",
  "reqwest 0.13.5",

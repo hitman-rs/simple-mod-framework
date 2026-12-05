@@ -1,6 +1,9 @@
 use std::{fs, num::NonZeroU8, path::Path};
 
-use color_eyre::eyre::{Result, WrapErr, bail};
+use color_eyre::{
+	Section, SectionExt,
+	eyre::{Result, WrapErr, bail, eyre}
+};
 use ecow::{EcoString, eco_format};
 use fixedbitset::FixedBitSet;
 use fn_wrap_err::wrap_err;
@@ -12,6 +15,7 @@ use indexmap::IndexSet;
 use itertools::Itertools;
 use petgraph::{
 	Direction, Graph,
+	algo::{is_cyclic_directed, tarjan_scc},
 	graph::NodeIndex,
 	visit::{Dfs, DfsPostOrder, EdgeFiltered, EdgeRef}
 };
@@ -32,6 +36,7 @@ use rpkg_rs::{
 };
 use simple_mod_framework_core::{
 	diagnostics::{Diagnostic, DiagnosticKind, DiagnosticTarget},
+	utils::ResultExt,
 	world::{Output, Progress, World}
 };
 use simple_mod_framework_types::{HashMap, HashSet};
@@ -53,7 +58,6 @@ impl<W: World + Progress + Output> State<W> {
 		let mut nodes: HashMap<RuntimeID, NodeIndex> = HashMap::default();
 
 		{
-			let _span = tracing::info_span!("Adding graph nodes").entered();
 			for &res in self.deployment.restore_resources.keys() {
 				nodes.entry(res).or_insert_with(|| graph.add_node((res, None)));
 			}
@@ -69,7 +73,6 @@ impl<W: World + Progress + Output> State<W> {
 		let mut vanilla_assignments = vec![None::<u8>; n_nodes];
 
 		{
-			let _span = tracing::info_span!("Adding graph edges").entered();
 			let pdef = match self.game.version {
 				GlacierGame::H1 => H2016Parser::parse(self.deployment.package_definition.lock().as_bytes()),
 				GlacierGame::H2 => HM2Parser::parse(self.deployment.package_definition.lock().as_bytes()),
@@ -173,7 +176,6 @@ impl<W: World + Progress + Output> State<W> {
 		let spinner = self.world.start_spinner("Resolving", None, "partitions")?;
 
 		let pdef = {
-			let _span = tracing::info_span!("Adding partitions").entered();
 			let mut package_definition = self.deployment.package_definition.lock();
 			let new_roots = self.deployment.new_roots.lock();
 
@@ -373,6 +375,100 @@ impl<W: World + Progress + Output> State<W> {
 
 		let roots_set = roots.iter().flat_map(|(_, x)| x).copied().collect::<HashSet<_>>();
 
+		{
+			if is_cyclic_directed(&graph) {
+				let cycle = tarjan_scc(&graph)
+					.into_iter()
+					.find(|scc| scc.len() > 1 || graph.neighbors(scc[0]).contains(&scc[0]))
+					.unwrap();
+
+				// Sort the cycle
+				let mut dfs = Dfs::empty(&graph);
+				let mut order = vec![];
+				'outer: for root in roots.iter().flat_map(|(_, x)| x) {
+					if let Some(&start) = nodes.get(root) {
+						dfs.move_to(start);
+						while let Some(node) = dfs.next(&graph) {
+							if cycle.contains(&node) {
+								order.push(node);
+								if order.len() == cycle.len() {
+									break 'outer;
+								}
+							}
+						}
+					}
+				}
+
+				let incoming = graph
+					.neighbors_directed(order[0], Direction::Incoming)
+					.find(|n| !cycle.contains(n));
+
+				return Err(eyre!(
+					"A cycle in resource references was detected; this would cause infinite loading screens if allowed"
+				))
+				.intentional()
+				.note(
+					"this occurs when a resource references another resource that eventually references the first \
+					 resource again, creating a loop"
+				)
+				.suggestion("this is sometimes caused by incorrect external scene references")
+				.section({
+					let incoming = graph
+						.node_weight(incoming.unwrap_or_else(|| order.remove(0)))
+						.unwrap()
+						.0;
+
+					let mut s = format!(
+						"{}{}",
+						incoming,
+						if let Some(states) = self.deployment.resource_states.get(&incoming)
+							&& let Some((Some(attr), _)) = states.lock().await.back()
+						{
+							format!(" (last modified by {} - {})", attr.mod_id, attr.source)
+						} else {
+							"".into()
+						}
+					);
+
+					for (depth, &node) in order.iter().enumerate() {
+						if depth == 0 {
+							s.push_str(&format!(
+								"\n    ├🠚 {} (first in cycle{})",
+								graph.node_weight(node).unwrap().0,
+								if let Some(states) =
+									self.deployment.resource_states.get(&graph.node_weight(node).unwrap().0)
+									&& let Some((Some(attr), _)) = states.lock().await.back()
+								{
+									format!("; last modified by {} - {}", attr.mod_id, attr.source)
+								} else {
+									"".into()
+								}
+							));
+						} else {
+							s.push_str(&format!(
+								"\n    │   {}⤷ {}{}",
+								"    ".repeat(depth - 1),
+								graph.node_weight(node).unwrap().0,
+								if let Some(states) =
+									self.deployment.resource_states.get(&graph.node_weight(node).unwrap().0)
+									&& let Some((Some(attr), _)) = states.lock().await.back()
+								{
+									format!(" (last modified by {} - {})", attr.mod_id, attr.source)
+								} else {
+									"".into()
+								}
+							));
+						}
+					}
+
+					let closing_dashes = if order.len() == 1 { 2 } else { 4 * order.len() - 3 };
+					s.push_str(&format!("\n    ╰{}↵", "─".repeat(closing_dashes)));
+
+					s.header("Detected cycle:")
+				});
+			}
+		}
+
 		struct PartitionTree {
 			parent: Vec<u8>,
 			depth: Vec<u8>,
@@ -447,7 +543,6 @@ impl<W: World + Progress + Output> State<W> {
 			}
 		}
 
-		let mut _span = tracing::info_span!("Assigning resource partitions").entered();
 		let partition_tree = PartitionTree::new(&pdef);
 
 		let mut span_min = vec![u8::MAX; n_nodes];
@@ -482,8 +577,6 @@ impl<W: World + Progress + Output> State<W> {
 			assignments[idx] = Some(partition_tree.lca(a, b));
 		}
 
-		_span.exit();
-		let _span = tracing::info_span!("Computing reachability").entered();
 		let mut reachable = FixedBitSet::with_capacity(n_nodes);
 		let mut dfs = Dfs::empty(&graph);
 		for &res in self.deployment.resource_states.keys() {
@@ -541,8 +634,6 @@ impl<W: World + Progress + Output> State<W> {
 			}
 		};
 
-		_span.exit();
-		let _span = tracing::info_span!("Determining movements").entered();
 		for idx in reachable.ones() {
 			try_move(NodeIndex::new(idx), &mut queue);
 		}
@@ -567,8 +658,6 @@ impl<W: World + Progress + Output> State<W> {
 			by_partition[part as usize].insert(graph.node_weight(node).unwrap().0);
 		}
 
-		_span.exit();
-		let _span = tracing::info_span!("Identifying unused restore resources").entered();
 		for (res, mod_id) in self
 			.deployment
 			.restore_resources
@@ -587,8 +676,6 @@ impl<W: World + Progress + Output> State<W> {
 			}
 		}
 
-		_span.exit();
-		let _span = tracing::info_span!("Computing final partitions").entered();
 		let mut partitions = pdef
 			.iter()
 			.enumerate()
@@ -635,10 +722,7 @@ impl<W: World + Progress + Output> State<W> {
 		self.world.finish_progress(spinner)?;
 		let spinner = self.world.start_spinner("Resolving", None, "weights")?;
 
-		_span.exit();
-		let _span = tracing::info_span!("Assigning weights").entered();
 		for (_, partition, added, removed) in partitions.iter_mut().filter(|(_, _, added, _)| !added.is_empty()) {
-			let _span = tracing::info_span!("Assigning weights in partition", ?partition).entered();
 			fn weight_val(ty: ReferenceType) -> NonZeroU8 {
 				match ty {
 					ReferenceType::Install => NonZeroU8::new(1).unwrap(),
@@ -697,7 +781,6 @@ impl<W: World + Progress + Output> State<W> {
 		self.world.finish_progress(spinner)?;
 
 		if self.config.developer_mode {
-			let _span = tracing::info_span!("Identifying unused resources").entered();
 			for (res, states) in &self.deployment.resource_states {
 				let node = nodes[res];
 				if graph.node_weight(node).unwrap().1.is_none()

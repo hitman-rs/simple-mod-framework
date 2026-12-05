@@ -52,6 +52,7 @@ glacier-commons = { workspace = true, features = [
     "game-detection",
 ] }
 ipc-channel.workspace = true
+lazy-regex.workspace = true
 mimalloc.workspace = true
 os_info.workspace = true
 reqwest.workspace = true
