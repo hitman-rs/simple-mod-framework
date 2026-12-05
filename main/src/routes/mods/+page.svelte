@@ -487,8 +487,8 @@
 									<div class="text-[0.95rem] 2xl:text-base">{loc(manifest.description)}</div>
 									{#if manifest.url === null}
 										<div class="mt-4 text-[0.95rem] 2xl:text-base">
-											<div class="text-yellow-400 font-semibold">Cannot check for updates</div>
-											<div class="text-neutral-300">The source of this mod is unknown. The framework will not be able to inform you of updates.</div>
+											<div class="text-yellow-400 font-semibold">{m.CannotCheckModUpdates()}</div>
+											<div class="text-neutral-300">{m.CannotCheckModUpdatesDesc()}</div>
 										</div>
 									{/if}
 									{#if unsupportedGame}
@@ -506,7 +506,7 @@
 														.join(", ")
 												})}</div
 											>
-											<div class="text-neutral-300">This mod is not compatible with the selected game.</div>
+											<div class="text-neutral-300">{m.ModIncompatibleWithGame()}</div>
 										</div>
 									{/if}
 									<div slot="footer" class="flex flex-wrap gap-2">

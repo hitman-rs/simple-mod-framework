@@ -861,6 +861,14 @@ impl GraphOperation for WriteContractJSON {
 					add_bricks(&mut roots, quality.get("Bricks"));
 				}
 			}
+
+			if let Some(groups) = data.get("RandomBricks")
+				&& let Some(groups) = groups.as_object()
+			{
+				for bricks in groups.values() {
+					add_bricks(&mut roots, Some(bricks));
+				}
+			}
 		}
 
 		vec![

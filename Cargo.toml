@@ -101,8 +101,8 @@ tempfile = "3.27.0"
 tokio = "1.47.1"
 tonytools = { git = "https://github.com/AnthonyFuller/tonytools-rs" }
 tracing = "0.1.40"
-tracing-chrome = { path = "tracing-chrome" }
 tracing-error = "0.2.0"
+tracing-perfetto = "0.1.5"
 tracing-subscriber = { version = "0.3.17", default-features = false }
 tryvial = "0.2.0"
 typify = "0.7.0"

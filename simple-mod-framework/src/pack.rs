@@ -52,98 +52,117 @@ impl<W: World + Progress + Output> State<W> {
 		let mut graph: Graph<(_, Option<NonZeroU8>), _, _, _> = Graph::new();
 		let mut nodes: HashMap<RuntimeID, NodeIndex> = HashMap::default();
 
-		for &res in self.deployment.restore_resources.keys() {
-			nodes.entry(res).or_insert_with(|| graph.add_node((res, None)));
-		}
-		for partition in &self.game.game_files.partitions {
-			for (res, _) in partition.latest_resources() {
-				let this = RuntimeID::try_from(res.rrid())?;
-				nodes.entry(this).or_insert_with(|| graph.add_node((this, None)));
+		{
+			let _span = tracing::info_span!("Adding graph nodes").entered();
+			for &res in self.deployment.restore_resources.keys() {
+				nodes.entry(res).or_insert_with(|| graph.add_node((res, None)));
 			}
-		}
-		for &res in self.deployment.resource_states.keys() {
-			nodes.entry(res).or_insert_with(|| graph.add_node((res, None)));
+			for &res in self.game.vanilla_resources.keys() {
+				nodes.entry(res).or_insert_with(|| graph.add_node((res, None)));
+			}
+			for &res in self.deployment.resource_states.keys() {
+				nodes.entry(res).or_insert_with(|| graph.add_node((res, None)));
+			}
 		}
 
 		let n_nodes = graph.node_count();
 		let mut vanilla_assignments = vec![None::<u8>; n_nodes];
 
-		for &res in self.deployment.restore_resources.keys() {
-			if let Some((partition, patch_id)) = self.game.deleted_resources.get(&res)
-				&& let Some(partition) = self.game.get_partition(partition)
-				&& let Some(res_info) = partition.packages[patch_id].resources().get(&self.game.to_rrid(res))
-			{
-				for (ref_id, flags) in res_info.references() {
-					let ref_id = RuntimeID::try_from(ref_id)?;
-					if let Some(&ref_node) = nodes.get(&ref_id) {
-						graph.add_edge(nodes[&res], ref_node, ReferenceFlags::from(flags));
-					}
-				}
+		{
+			let _span = tracing::info_span!("Adding graph edges").entered();
+			let pdef = match self.game.version {
+				GlacierGame::H1 => H2016Parser::parse(self.deployment.package_definition.lock().as_bytes()),
+				GlacierGame::H2 => HM2Parser::parse(self.deployment.package_definition.lock().as_bytes()),
+				GlacierGame::H3 => HM3Parser::parse(self.deployment.package_definition.lock().as_bytes()),
+				GlacierGame::FL => BondParser::parse(self.deployment.package_definition.lock().as_bytes())
 			}
-		}
-		for (idx, partition) in self.game.game_files.partitions.iter().enumerate() {
-			for (res, _) in partition.latest_resources() {
-				let this = RuntimeID::try_from(res.rrid())?;
-				if !self.deployment.resource_states.contains_key(&this) {
-					vanilla_assignments[nodes[&this].index()].get_or_insert(idx as u8);
-					for (ref_id, flags) in res.references() {
+			.wrap_err("Couldn't read packagedefinition")?;
+
+			for &res in self.deployment.restore_resources.keys() {
+				if let Some((partition, patch_id)) = self.game.deleted_resources.get(&res)
+					&& let Some(partition) = self.game.get_partition(partition)
+					&& let Some(res_info) = partition.packages[patch_id].resources().get(&self.game.to_rrid(res))
+				{
+					for (ref_id, flags) in res_info.references() {
 						let ref_id = RuntimeID::try_from(ref_id)?;
 						if let Some(&ref_node) = nodes.get(&ref_id) {
-							graph.add_edge(nodes[&this], ref_node, ReferenceFlags::from(flags));
+							graph.add_edge(nodes[&res], ref_node, ReferenceFlags::from(flags));
 						}
 					}
 				}
 			}
-		}
-		for (res, states) in &self.deployment.resource_states {
-			if let Some((_, state)) = states.lock().await.back() {
-				for reference in &state.metadata.references {
-					if let Some(&ref_node) = nodes.get(&reference.resource) {
-						graph.add_edge(nodes[res], ref_node, reference.flags.to_owned());
+
+			for partition in &self.game.game_files.partitions {
+				// The index in pdef can differ from game files if a partition is not physically present (e.g. DLC not installed)
+				let partition_idx = pdef
+					.iter()
+					.position(|x| x.id == partition.partition_info().id)
+					.expect("Invalid partition") as u8;
+
+				for (res, _) in partition.latest_resources() {
+					let this = RuntimeID::try_from(res.rrid())?;
+					if !self.deployment.resource_states.contains_key(&this) {
+						vanilla_assignments[nodes[&this].index()].get_or_insert(partition_idx);
+						for (ref_id, flags) in res.references() {
+							let ref_id = RuntimeID::try_from(ref_id)?;
+							if let Some(&ref_node) = nodes.get(&ref_id) {
+								graph.add_edge(nodes[&this], ref_node, ReferenceFlags::from(flags));
+							}
+						}
 					}
 				}
+			}
 
-				if state.metadata.resource_type == "VIDB" {
-					// VIDB resources contain the RTLV IDs inside the content but do not reference them
-					// Technically videodatabase entities are used by IOI for this, but they are not needed
-					// So we simply pretend that VIDB files have weak references to their RTLVs
-					for video in match self.game.version {
-						GlacierGame::H1 => {
-							glacier_bin1::deserialize::<glacier_bin1::game::h1::SVideoDatabaseData>(&state.data)
-								.wrap_err("VIDB file was invalid")?
-								.videos
-								.into_iter()
-								.map(|v| v.runtime_localized_video_rid)
-								.collect_vec()
+			for (res, states) in &self.deployment.resource_states {
+				if let Some((_, state)) = states.lock().await.back() {
+					for reference in &state.metadata.references {
+						if let Some(&ref_node) = nodes.get(&reference.resource) {
+							graph.add_edge(nodes[res], ref_node, reference.flags.to_owned());
 						}
+					}
 
-						GlacierGame::H2 => {
-							glacier_bin1::deserialize::<glacier_bin1::game::h2::SVideoDatabaseData>(&state.data)
-								.wrap_err("VIDB file was invalid")?
-								.videos
-								.into_iter()
-								.map(|v| v.runtime_localized_video_rid)
-								.collect_vec()
-						}
+					if state.metadata.resource_type == "VIDB" {
+						// VIDB resources contain the RTLV IDs inside the content but do not reference them
+						// Technically videodatabase entities are used by IOI for this, but they are not needed
+						// So we simply pretend that VIDB files have weak references to their RTLVs
+						for video in match self.game.version {
+							GlacierGame::H1 => {
+								glacier_bin1::deserialize::<glacier_bin1::game::h1::SVideoDatabaseData>(&state.data)
+									.wrap_err("VIDB file was invalid")?
+									.videos
+									.into_iter()
+									.map(|v| v.runtime_localized_video_rid)
+									.collect_vec()
+							}
 
-						GlacierGame::H3 | GlacierGame::FL => {
-							glacier_bin1::deserialize::<glacier_bin1::game::h3::SVideoDatabaseData>(&state.data)
-								.wrap_err("VIDB file was invalid")?
-								.videos
-								.into_iter()
-								.map(|v| v.runtime_localized_video_rid)
-								.collect_vec()
-						}
-					} {
-						if let Some(&ref_node) = nodes.get(&RuntimeID::try_from(video.as_u64())?) {
-							graph.add_edge(
-								nodes[res],
-								ref_node,
-								ReferenceFlags {
-									reference_type: ReferenceType::Weak,
-									..Default::default()
-								}
-							);
+							GlacierGame::H2 => {
+								glacier_bin1::deserialize::<glacier_bin1::game::h2::SVideoDatabaseData>(&state.data)
+									.wrap_err("VIDB file was invalid")?
+									.videos
+									.into_iter()
+									.map(|v| v.runtime_localized_video_rid)
+									.collect_vec()
+							}
+
+							GlacierGame::H3 | GlacierGame::FL => {
+								glacier_bin1::deserialize::<glacier_bin1::game::h3::SVideoDatabaseData>(&state.data)
+									.wrap_err("VIDB file was invalid")?
+									.videos
+									.into_iter()
+									.map(|v| v.runtime_localized_video_rid)
+									.collect_vec()
+							}
+						} {
+							if let Some(&ref_node) = nodes.get(&RuntimeID::try_from(video.as_u64())?) {
+								graph.add_edge(
+									nodes[res],
+									ref_node,
+									ReferenceFlags {
+										reference_type: ReferenceType::Weak,
+										..Default::default()
+									}
+								);
+							}
 						}
 					}
 				}
@@ -154,6 +173,7 @@ impl<W: World + Progress + Output> State<W> {
 		let spinner = self.world.start_spinner("Resolving", None, "partitions")?;
 
 		let pdef = {
+			let _span = tracing::info_span!("Adding partitions").entered();
 			let mut package_definition = self.deployment.package_definition.lock();
 			let new_roots = self.deployment.new_roots.lock();
 
@@ -165,7 +185,7 @@ impl<W: World + Progress + Output> State<W> {
 						new_partitions.push((
 							"smfpart_modded".into(),
 							"".into(),
-							new_roots.values().flatten().unique().cloned().collect_vec()
+							new_roots.values().flatten().unique().cloned().sorted().collect_vec()
 						));
 					}
 
@@ -175,6 +195,7 @@ impl<W: World + Progress + Output> State<W> {
 							.flatten()
 							.unique()
 							.cloned()
+							.sorted()
 							.collect_vec()
 							.into_par_iter()
 							.map(|root| {
@@ -426,6 +447,7 @@ impl<W: World + Progress + Output> State<W> {
 			}
 		}
 
+		let mut _span = tracing::info_span!("Assigning resource partitions").entered();
 		let partition_tree = PartitionTree::new(&pdef);
 
 		let mut span_min = vec![u8::MAX; n_nodes];
@@ -460,6 +482,8 @@ impl<W: World + Progress + Output> State<W> {
 			assignments[idx] = Some(partition_tree.lca(a, b));
 		}
 
+		_span.exit();
+		let _span = tracing::info_span!("Computing reachability").entered();
 		let mut reachable = FixedBitSet::with_capacity(n_nodes);
 		let mut dfs = Dfs::empty(&graph);
 		for &res in self.deployment.resource_states.keys() {
@@ -517,6 +541,8 @@ impl<W: World + Progress + Output> State<W> {
 			}
 		};
 
+		_span.exit();
+		let _span = tracing::info_span!("Determining movements").entered();
 		for idx in reachable.ones() {
 			try_move(NodeIndex::new(idx), &mut queue);
 		}
@@ -541,6 +567,8 @@ impl<W: World + Progress + Output> State<W> {
 			by_partition[part as usize].insert(graph.node_weight(node).unwrap().0);
 		}
 
+		_span.exit();
+		let _span = tracing::info_span!("Identifying unused restore resources").entered();
 		for (res, mod_id) in self
 			.deployment
 			.restore_resources
@@ -559,6 +587,8 @@ impl<W: World + Progress + Output> State<W> {
 			}
 		}
 
+		_span.exit();
+		let _span = tracing::info_span!("Computing final partitions").entered();
 		let mut partitions = pdef
 			.iter()
 			.enumerate()
@@ -605,7 +635,10 @@ impl<W: World + Progress + Output> State<W> {
 		self.world.finish_progress(spinner)?;
 		let spinner = self.world.start_spinner("Resolving", None, "weights")?;
 
-		for (_, _, added, removed) in partitions.iter_mut().filter(|(_, _, added, _)| !added.is_empty()) {
+		_span.exit();
+		let _span = tracing::info_span!("Assigning weights").entered();
+		for (_, partition, added, removed) in partitions.iter_mut().filter(|(_, _, added, _)| !added.is_empty()) {
+			let _span = tracing::info_span!("Assigning weights in partition", ?partition).entered();
 			fn weight_val(ty: ReferenceType) -> NonZeroU8 {
 				match ty {
 					ReferenceType::Install => NonZeroU8::new(1).unwrap(),
@@ -664,6 +697,7 @@ impl<W: World + Progress + Output> State<W> {
 		self.world.finish_progress(spinner)?;
 
 		if self.config.developer_mode {
+			let _span = tracing::info_span!("Identifying unused resources").entered();
 			for (res, states) in &self.deployment.resource_states {
 				let node = nodes[res];
 				if graph.node_weight(node).unwrap().1.is_none()

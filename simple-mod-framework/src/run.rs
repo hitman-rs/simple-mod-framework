@@ -37,9 +37,9 @@ use simple_mod_framework_core::{
 use simple_mod_framework_types::{Config, DeploySummary, Game, HashMap, Manifest, ModID, SemVer, VersionPlatform};
 use specta::Type;
 use tracing::instrument;
-use tracing_chrome::{ChromeLayerBuilder, TraceStyle};
 use tracing_error::ErrorLayer;
-use tracing_subscriber::{prelude::__tracing_subscriber_SubscriberExt, util::SubscriberInitExt};
+use tracing_perfetto::PerfettoLayer;
+use tracing_subscriber::layer::SubscriberExt;
 use tryvial::{try_block, try_fn};
 use uuid::Uuid;
 
@@ -660,38 +660,28 @@ pub async fn deploy(progress: Arc<dyn Progress + Send + Sync>) -> Result<()> {
 		fs::write(deployment_dir.join(asset_id.to_string()), data)?;
 	}
 
-	log::info!("Done in {}", hrtime::from_sec_padded(start_time.elapsed().as_secs()));
-
 	if let Some(submission) = submission {
 		let _ = submission.await;
 	}
+
+	log::info!("Done in {}", hrtime::from_sec_padded(start_time.elapsed().as_secs()));
 }
 
 #[try_fn]
 pub async fn main() -> Result<ExitCode, color_eyre::Report> {
-	let _guard = if Arguments::from_env().contains("--profile") {
-		let (chrome_layer, _guard) = ChromeLayerBuilder::new()
-			.trace_style(TraceStyle::Async)
-			.include_args(true)
-			.include_locations(false)
-			.file(
+	tracing::dispatcher::set_global_default(if Arguments::from_env().contains("--profile") {
+		tracing_subscriber::registry()
+			.with(ErrorLayer::default())
+			.with(PerfettoLayer::new(std::sync::Mutex::new(File::create(
 				dirs::data_local_dir()
 					.ok_or_eyre("No app data directory found")?
 					.join("Simple Mod Framework")
-					.join("tracing.json")
-			)
-			.build();
-
-		tracing_subscriber::registry()
-			.with(ErrorLayer::default())
-			.with(chrome_layer)
-			.init();
-
-		Some(_guard)
+					.join("deploy.pftrace")
+			)?)))
+			.into()
 	} else {
-		tracing_subscriber::registry().with(ErrorLayer::default()).init();
-		None
-	};
+		tracing_subscriber::registry().with(ErrorLayer::default()).into()
+	})?;
 
 	color_eyre::config::HookBuilder::new()
 		.panic_message(PanicReporter)

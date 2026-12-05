@@ -67,7 +67,7 @@ export const commands = {
 export const events = {
 	deployError: makeEvent<DeployError>("deploy-error"),
 	deployExitCode: makeEvent<DeployExitCode>("deploy-exit-code"),
-	deployIpcMessage: makeEvent<DeployIPCMessage>("deploy-ipc-message"),
+	deployIpcMessages: makeEvent<DeployIPCMessages>("deploy-ipc-messages"),
 	deployOutput: makeEvent<DeployOutput>("deploy-output"),
 	modUpgradeProgress: makeEvent<ModUpgradeProgress>("mod-upgrade-progress")
 }
@@ -107,7 +107,7 @@ export type DeployError = string
 
 export type DeployExitCode = number
 
-export type DeployIPCMessage = DeployMessage
+export type DeployIPCMessages = DeployMessage[]
 
 export type DeployMessage =
 	| {

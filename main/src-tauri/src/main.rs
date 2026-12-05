@@ -10,7 +10,7 @@ use std::{
 
 use clap::Parser;
 use commands::{
-	DeployError, DeployExitCode, DeployIPCMessage, DeployOutput, ModUpgradeProgress, rs_canonicalize_path,
+	DeployError, DeployExitCode, DeployIPCMessages, DeployOutput, ModUpgradeProgress, rs_canonicalize_path,
 	rs_copy_folder, rs_deploy, rs_detect_game, rs_detect_game_installs, rs_evaluate_condition, rs_extract_archive,
 	rs_extract_rpkg, rs_get_experiment, rs_get_framework_version, rs_get_github_changelog, rs_get_github_download_url,
 	rs_get_github_version, rs_get_installed_sdk_version, rs_get_latest_sdk_artifact, rs_get_latest_sdk_download_url,
@@ -231,7 +231,7 @@ fn main() -> ExitCode {
 					rs_parse_profile
 				])
 				.events(tauri_specta::collect_events![
-					DeployIPCMessage,
+					DeployIPCMessages,
 					DeployError,
 					DeployOutput,
 					DeployExitCode,
@@ -256,6 +256,7 @@ fn main() -> ExitCode {
 				}
 			}
 
+			#[allow(clippy::large_unopt_stack_frames)]
 			tauri::Builder::default()
 				.plugin(tauri_plugin_single_instance::init(|_, _, _| {}))
 				.plugin(tauri_plugin_deep_link::init())

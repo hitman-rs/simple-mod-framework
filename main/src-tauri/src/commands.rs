@@ -13,7 +13,7 @@ use glacier_commons::{
 	game_detection::{GameInstall, detect_installs},
 	metadata::ResourceMetadata
 };
-use ipc_channel::{IpcError, ipc::IpcOneShotServer};
+use ipc_channel::{IpcError, TryRecvError, ipc::IpcOneShotServer};
 use rpkg_rs::resource::resource_package::ResourcePackage;
 use schemars::schema_for;
 use serde::{Deserialize, Serialize};
@@ -44,7 +44,7 @@ use tryvial::{try_block, try_fn};
 use zip_archive::Archiver;
 
 #[derive(Serialize, Deserialize, Debug, Clone, Type, Event)]
-pub struct DeployIPCMessage(DeployMessage);
+pub struct DeployIPCMessages(Vec<DeployMessage>);
 
 #[derive(Serialize, Deserialize, Debug, Clone, Type, Event)]
 pub struct DeployError(String);
@@ -95,27 +95,29 @@ pub fn rs_deploy(app: AppHandle) -> Result<(), String> {
 			let x: Result<_> = try_block! {
 				let (rx, msg) = ipc.accept()?;
 
-				let forward = |msg: &[u8]| {
-					let mut tries = 0;
-					loop {
-						match DeployIPCMessage(serde_brief::from_slice(msg)?).emit(&app) {
-							Ok(_) => return color_eyre::eyre::Ok(()),
-							Err(e) if tries == 3 => return Err(e.into()),
-							_ => {
-								tries += 1;
-								std::thread::sleep(std::time::Duration::from_millis(50));
+				DeployIPCMessages(vec![serde_brief::from_slice(&msg)?]).emit(&app)?;
+
+				let mut received: Vec<DeployMessage> = vec![];
+				let mut last_emit = std::time::Instant::now();
+				loop {
+					match rx.try_recv_timeout(std::time::Duration::from_millis(10)) {
+						Ok(msg) => {
+							received.push(serde_brief::from_slice(&msg)?);
+							if last_emit.elapsed() > std::time::Duration::from_millis(20) {
+								DeployIPCMessages(std::mem::take(&mut received)).emit(&app)?;
+								last_emit = std::time::Instant::now();
 							}
 						}
-					}
-				};
 
-				forward(&msg)?;
+						Err(TryRecvError::Empty) => {
+							if !received.is_empty() && last_emit.elapsed() > std::time::Duration::from_millis(20) {
+								DeployIPCMessages(std::mem::take(&mut received)).emit(&app)?;
+								last_emit = std::time::Instant::now();
+							}
+						}
 
-				loop {
-					match rx.recv() {
-						Ok(msg) => forward(&msg)?,
-						Err(IpcError::Disconnected) => break,
-						Err(e) => Err(eyre!("IPC error: {e:?}"))?
+						Err(TryRecvError::IpcError(IpcError::Disconnected)) => break,
+						Err(TryRecvError::IpcError(e)) => Err(eyre!("IPC error: {e:?}"))?
 					}
 				}
 			};

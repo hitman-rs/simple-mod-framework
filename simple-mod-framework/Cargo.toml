@@ -105,8 +105,8 @@ specta = { workspace = true, features = ["url", "indexmap"] }
 sysinfo.workspace = true
 tokio = { workspace = true, features = ["fs", "macros", "rt-multi-thread"] }
 tonytools.workspace = true
-tracing-chrome.workspace = true
 tracing.workspace = true
+tracing-perfetto.workspace = true
 tryvial.workspace = true
 url = { workspace = true, features = ["serde"] }
 uuid.workspace = true

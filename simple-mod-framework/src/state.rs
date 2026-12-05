@@ -374,7 +374,7 @@ impl<W: World> State<W> {
 	/// Stage a resource. This will remove all older copies of the resource from the global state. Only to be used at an end node in the graph.
 	#[try_fn]
 	#[wrap_err("Couldn't stage resource {id}")]
-	#[instrument]
+	#[instrument(skip(self))]
 	pub async fn stage(&self, id: RuntimeID) -> Result<()> {
 		let mut states = self
 			.deployment
@@ -392,7 +392,7 @@ impl<W: World> State<W> {
 	/// Ready a resource for use by extracting it and inserting it into resource_states.
 	#[try_fn]
 	#[wrap_err("Couldn't preload resource {id}")]
-	#[instrument]
+	#[instrument(skip(self))]
 	pub fn preload(&self, attribution: &str, id: RuntimeID) -> Result<()> {
 		// This mutex shouldn't be contended so easier to do this in Rayon than Tokio
 		let mut states = futures::executor::block_on(
@@ -442,7 +442,7 @@ impl<W: World> State<W> {
 	/// Apply a mutation to the state.
 	#[try_fn]
 	#[wrap_err("Couldn't apply mutation to state")]
-	#[instrument]
+	#[instrument(skip(self))]
 	pub async fn apply(&self, attribution: &Attribution, mutation: Mutation, warn_on_identical: bool) -> Result<()> {
 		match mutation {
 			Mutation::SetResourceValue { resource, value } => {
@@ -807,7 +807,7 @@ impl<W: World> State<W> {
 }
 
 impl<W: World + Progress + Output> State<W> {
-	/// Check for resource leaks, finalise server-side data, port resources, patch configs and emit output files.
+	/// Check for resource leaks, finalise server-side data, resolve partitions, patch configs and emit output files.
 	#[try_fn]
 	#[instrument(skip_all)]
 	pub async fn finish(
@@ -867,12 +867,6 @@ impl<W: World + Progress + Output> State<W> {
 			self.deployment.server_side_data.into_inner(),
 			self.deployment.server_side_assets.into_inner()
 		)
-	}
-}
-
-impl<W: World> Debug for State<W> {
-	fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-		f.write_str("State (opaque)")
 	}
 }
 

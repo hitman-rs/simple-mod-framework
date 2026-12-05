@@ -1,7 +1,7 @@
 <script lang="ts">
 	import "@xterm/xterm/css/xterm.css"
 	import { onDestroy, onMount } from "svelte"
-	import { commands, type DeployIPCMessage, events } from "$lib/bindings"
+	import { commands, type DeployIPCMessages, events } from "$lib/bindings"
 	import { updateConfig } from "$lib/config.svelte"
 	import { exists } from "@tauri-apps/plugin-fs"
 	import * as m from "$lib/paraglide/messages"
@@ -13,6 +13,7 @@
 	import { Terminal } from "@xterm/xterm"
 	import { FitAddon } from "@xterm/addon-fit"
 	import { WebglAddon } from "@xterm/addon-webgl"
+	import { v4 } from "uuid"
 
 	let deployProcError: string | undefined = $state()
 	let deployStarted = $state(false)
@@ -94,40 +95,65 @@
 			)
 
 			unlisteners.push(
-				await events.deployIpcMessage.listen(({ payload }) => {
-					switch (payload.type) {
-						case "diagnostic":
-							diagnostics = [...diagnostics, payload.data]
-							break
-						case "unrecognisedGameVersion":
-							getCurrentWindow()
-								.maximize()
-								.then(() => goto("/unrecognised-game-version"))
-							break
-						case "progressStart":
-							progress = { id: payload.data.id, name: payload.data.name, current: 0, max: payload.data.max }
-							break
-						case "spinnerStart":
-							spinners = [
-								...spinners,
+				await events.deployIpcMessages.listen(({ payload }) => {
+					for (const message of payload) {
+						switch (message.type) {
+							case "diagnostic":
 								{
-									id: payload.data.id,
-									prefix: payload.data.prefix,
-									target: payload.data.target,
-									name: payload.data.name
+									const target = message.data.target.type === "none" ? "Main" : loc(modManifests[message.data.target.data.modId].name)
+									const collated = diagnostics.find((a) => a.target === target && a.message.endsWith(" warnings produced; see log for details."))
+									if (collated) {
+										collated.message = `${+collated.message.match(/(\d+) warnings produced; see log for details./)![1] + 1} warnings produced; see log for details.`
+									} else {
+										if (diagnostics.filter((a) => a.target === target).length >= 3) {
+											diagnostics = [
+												...diagnostics.filter((a) => a.target !== target),
+												{
+													id: v4(),
+													target,
+													message: `${diagnostics.filter((a) => a.target === target).length} warnings produced; see log for details.`
+												}
+											]
+										} else {
+											diagnostics.push({
+												id: v4(),
+												target,
+												message: message.data.message
+											})
+										}
+									}
 								}
-							]
-							break
-						case "progressAdvance":
-							progress!.current += payload.data.amount
-							break
-						case "progressFinish":
-							if (payload.data.id === progress?.id) {
-								progress = null
-							} else {
-								spinners = spinners.filter((a) => a.id !== payload.data.id)
-							}
-							break
+								break
+							case "unrecognisedGameVersion":
+								getCurrentWindow()
+									.maximize()
+									.then(() => goto("/unrecognised-game-version"))
+								break
+							case "progressStart":
+								progress = { id: message.data.id, name: message.data.name, current: 0, max: message.data.max }
+								break
+							case "spinnerStart":
+								spinners = [
+									...spinners,
+									{
+										id: message.data.id,
+										prefix: message.data.prefix,
+										target: message.data.target,
+										name: message.data.name
+									}
+								]
+								break
+							case "progressAdvance":
+								progress!.current += message.data.amount
+								break
+							case "progressFinish":
+								if (message.data.id === progress?.id) {
+									progress = null
+								} else {
+									spinners = spinners.filter((a) => a.id !== message.data.id)
+								}
+								break
+						}
 					}
 				})
 			)
@@ -147,47 +173,19 @@
 		}
 	})
 
-	let diagnostics: (DeployIPCMessage & { type: "diagnostic" })["data"][] = $state([])
-
-	function computeDiagnostics(diagnostics: (DeployIPCMessage & { type: "diagnostic" })["data"][]) {
-		const diags: { id: string; target: string; message: string }[] = []
-
-		const modId = (target) => (target.type === "mod" || target.type === "operation" ? target.data.modId : null)
-
-		for (const target of diagnostics
-			.filter((a) => diagnostics.filter((diag) => modId(a.target) === modId(diag.target)).length >= 3)
-			.map((a) => modId(a.target))
-			.filter((a, i, arr) => arr.indexOf(a) === i)) {
-			diags.push({
-				id: `${target}-warnings`,
-				target: loc(modManifests[target].name),
-				message: `${diagnostics.filter((diag) => modId(diag.target) === target).length} warnings produced; see log for details.`
-			})
-		}
-
-		for (const [idx, diag] of diagnostics.entries()) {
-			if (diag.target.type !== "none" && diagnostics.filter((a) => modId(a.target) === modId(diag.target)).length >= 3) {
-				continue
-			}
-
-			diags.push({
-				id: idx.toString(),
-				target: diag.target.type === "none" ? "Main" : loc(modManifests[modId(diag.target)].name),
-				message: diag.message
-			})
-		}
-
-		return diags
-	}
+	let diagnostics: { id: string; target: string; message: string }[] = $state([])
 
 	const stripAnsi = (input: string) => input.replaceAll(/[\u001b\u009b][[()#;?]*(?:[0-9]{1,4}(?:;[0-9]{0,4})*)?[0-9A-ORZcf-nqry=><]/g, "")
 
 	const modManifests = {}
 
-	function computeErrors(deployOutput: string[]) {
-		let errors: { id: string; target: string; message: string }[] = []
+	const errors: { id: string; target: string; message: string }[] = []
+	let lastProcessedLine = 0
 
-		for (const [idx, line] of deployOutput.filter((a) => a.match(/.*Error.*\t/)).entries()) {
+	function computeErrors(deployOutput: string[]) {
+		const nextVal = deployOutput.length - 1
+
+		for (const line of deployOutput.slice(lastProcessedLine).filter((a) => /.*Error.*\t/.test(a))) {
 			const target = stripAnsi(line)
 				.match(/Error\t(.*?)\t/)![1]
 				.trim()
@@ -195,7 +193,7 @@
 			const modID = target.match(/^(.*?) - /)?.[1]
 
 			errors.push({
-				id: idx.toString(),
+				id: v4(),
 				target: modID ? loc(modManifests[modID].name) : target,
 				message: stripAnsi(line)
 					.replace(/.*Error\t.*?\t/, "")
@@ -203,6 +201,7 @@
 			})
 		}
 
+		lastProcessedLine = nextVal
 		return errors
 	}
 
@@ -283,7 +282,7 @@
 				<div><code class="break-all">{deployProcError}</code></div>
 			</sl-alert>
 		{/if}
-		{#each computeDiagnostics(diagnostics) as diagnostic (diagnostic.id)}
+		{#each diagnostics as diagnostic (diagnostic.id)}
 			<sl-alert class="mb-4" variant="warning" open>
 				<sl-icon slot="icon" name="exclamation-triangle"></sl-icon>
 				<strong>{diagnostic.target === "Main" ? m.Warning() : diagnostic.target}</strong><br />
