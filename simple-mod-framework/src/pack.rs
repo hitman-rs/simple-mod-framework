@@ -147,7 +147,6 @@ impl<W: World + Progress + Output> State<W> {
 								.flatten()
 								.map(|x| x.to_ascii_lowercase())
 								.unique()
-								.cloned()
 								.sorted()
 								.collect_vec()
 						));
@@ -159,7 +158,6 @@ impl<W: World + Progress + Output> State<W> {
 							.flatten()
 							.map(|x| x.to_ascii_lowercase())
 							.unique()
-							.cloned()
 							.sorted()
 							.collect_vec()
 							.into_par_iter()
