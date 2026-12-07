@@ -585,7 +585,11 @@ impl<W: World> State<W> {
 				.wrap_err("Couldn't read packagedefinition")?;
 
 				for root in roots {
-					if partitions.iter().any(|p| p.roots.iter().any(|x| x.uri() == root)) {
+					if partitions.iter().any(|p| {
+						p.roots
+							.iter()
+							.any(|x| x.uri().to_ascii_lowercase() == root.to_ascii_lowercase())
+					}) {
 						// Already in packagedefinition
 						return Ok(());
 					}

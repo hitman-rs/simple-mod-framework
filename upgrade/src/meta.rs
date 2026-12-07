@@ -27,10 +27,7 @@ pub fn upgrade_meta_json(path: &Path) -> Result<()> {
 
 	let mut meta = ResourceMetadata::try_from(serde_json::from_slice::<RpkgResourceMeta>(&fs::read(path)?)?)?;
 
-	if meta.compressed != ResourceMetadata::infer_compressed(meta.resource_type)
-		|| meta.scrambled != ResourceMetadata::infer_scrambled(meta.resource_type)
-		|| !meta.references.is_empty()
-	{
+	if !meta.references.is_empty() {
 		meta.id = path
 			.file_name()
 			.unwrap()
@@ -62,10 +59,7 @@ pub fn upgrade_binary_meta(path: &Path) -> Result<()> {
 
 	let mut meta = ResourceMetadata::try_from(RpkgResourceMeta::from_binary(&fs::read(path)?)?)?;
 
-	if meta.compressed != ResourceMetadata::infer_compressed(meta.resource_type)
-		|| meta.scrambled != ResourceMetadata::infer_scrambled(meta.resource_type)
-		|| !meta.references.is_empty()
-	{
+	if !meta.references.is_empty() {
 		meta.id = path
 			.file_name()
 			.unwrap()
@@ -134,7 +128,10 @@ pub fn upgrade_raw_file(game: &GameContext, path: &Path) -> Result<Option<Runtim
 		};
 
 		if let Some((_, res_meta)) = game.get_metadata(id) {
-			if metadata == res_meta && game.get_data(id)? == fs::read(&path)? {
+			if metadata.resource_type == res_meta.resource_type
+				&& metadata.references == res_meta.references
+				&& game.get_data(id)? == fs::read(&path)?
+			{
 				// Remove if identical to vanilla file
 				fs::remove_file(&path)?;
 
@@ -152,7 +149,7 @@ pub fn upgrade_raw_file(game: &GameContext, path: &Path) -> Result<Option<Runtim
 				.ok_or_eyre("Resource not found in partition")?
 				.try_into()?;
 
-			if metadata == res_meta {
+			if metadata.resource_type == res_meta.resource_type && metadata.references == res_meta.references {
 				let res_data = partition.packages[patch_id]
 					.read_resource(&game.to_rrid(id))
 					.context("Couldn't extract resource using rpkg-rs")?;

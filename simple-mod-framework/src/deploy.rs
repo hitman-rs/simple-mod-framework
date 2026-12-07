@@ -203,13 +203,14 @@ pub fn migrate(
 	loop {
 		let mut need_reanalysis = false;
 
-		let all_relevant_resources = deploy_graph
-			.nodes()
-			.values()
-			.flat_map(|node| node.operation.resource_deps((&**game).into()))
-			.collect::<HashSet<_>>();
-
 		for mod_id in &config.deploy_order {
+			let mod_resources = deploy_graph
+				.nodes()
+				.values()
+				.filter(|node| node.attribution.mod_id == *mod_id)
+				.flat_map(|node| node.operation.resource_deps((&**game).into()))
+				.collect::<HashSet<_>>();
+
 			let mut manifest = (*world.get_mod_manifest(mod_id)?).to_owned();
 
 			fn handle_uitext(data: &mut UIText) {
@@ -393,11 +394,11 @@ pub fn migrate(
 			#[try_fn]
 			fn handle_restore_resources(
 				game: &GameContext,
-				all_relevant_resources: &HashSet<RuntimeID>,
+				mod_resources: &HashSet<RuntimeID>,
 				restore_resources: &mut Vec<RuntimeID>
 			) -> Result<()> {
 				*restore_resources = std::mem::take(restore_resources).into_iter().unique().collect();
-				restore_resources.retain(|id| game.deleted_resources.contains_key(id));
+				restore_resources.retain(|id| game.deleted_resources.contains_key(id) && !mod_resources.contains(id));
 
 				for specified in restore_resources.clone() {
 					let mut stack = vec![specified];
@@ -412,9 +413,7 @@ pub fn migrate(
 
 							for (ref_id, _) in res_info.references() {
 								let ref_id = RuntimeID::try_from(ref_id)?;
-								if game.deleted_resources.contains_key(&ref_id)
-									&& !all_relevant_resources.contains(&ref_id)
-								{
+								if game.deleted_resources.contains_key(&ref_id) && !mod_resources.contains(&ref_id) {
 									stack.push(ref_id);
 								}
 							}
@@ -426,7 +425,7 @@ pub fn migrate(
 			#[try_fn]
 			fn recurse_option(
 				game: &GameContext,
-				all_relevant_resources: &HashSet<RuntimeID>,
+				mod_resources: &HashSet<RuntimeID>,
 				option: &mut ModOptionData
 			) -> Result<()> {
 				match option {
@@ -473,7 +472,7 @@ pub fn migrate(
 							handle_localisation(loc);
 						}
 
-						handle_restore_resources(game, all_relevant_resources, &mut data.restore_resources)?;
+						handle_restore_resources(game, mod_resources, &mut data.restore_resources)?;
 					}
 
 					ModOptionData::Conditional { data, .. } => {
@@ -481,7 +480,7 @@ pub fn migrate(
 							handle_localisation(loc);
 						}
 
-						handle_restore_resources(game, all_relevant_resources, &mut data.restore_resources)?;
+						handle_restore_resources(game, mod_resources, &mut data.restore_resources)?;
 					}
 
 					ModOptionData::Selection {
@@ -507,7 +506,7 @@ pub fn migrate(
 							handle_localisation(loc);
 						}
 
-						handle_restore_resources(game, all_relevant_resources, &mut data.restore_resources)?;
+						handle_restore_resources(game, mod_resources, &mut data.restore_resources)?;
 
 						for option in options.iter_mut() {
 							handle_uitext(&mut option.name);
@@ -525,7 +524,7 @@ pub fn migrate(
 								handle_localisation(loc);
 							}
 
-							handle_restore_resources(game, all_relevant_resources, &mut data.restore_resources)?;
+							handle_restore_resources(game, mod_resources, &mut data.restore_resources)?;
 						}
 					}
 
@@ -546,7 +545,7 @@ pub fn migrate(
 							handle_localisation(loc);
 						}
 
-						handle_restore_resources(game, all_relevant_resources, &mut data.restore_resources)?;
+						handle_restore_resources(game, mod_resources, &mut data.restore_resources)?;
 
 						for preset in presets {
 							handle_uitext(&mut preset.name);
@@ -555,7 +554,7 @@ pub fn migrate(
 
 						options
 							.iter_mut()
-							.try_for_each(|opt| recurse_option(game, all_relevant_resources, &mut opt.data))?;
+							.try_for_each(|opt| recurse_option(game, mod_resources, &mut opt.data))?;
 					}
 				}
 			}
@@ -580,12 +579,12 @@ pub fn migrate(
 				handle_localisation(loc);
 			}
 
-			handle_restore_resources(game, &all_relevant_resources, &mut manifest.data.restore_resources)?;
+			handle_restore_resources(game, &mod_resources, &mut manifest.data.restore_resources)?;
 
 			manifest
 				.options
 				.iter_mut()
-				.try_for_each(|opt| recurse_option(game, &all_relevant_resources, &mut opt.data))?;
+				.try_for_each(|opt| recurse_option(game, &mod_resources, &mut opt.data))?;
 
 			if manifest != *world.get_mod_manifest(mod_id)? {
 				world.emit_diagnostic(Diagnostic {

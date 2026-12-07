@@ -123,51 +123,6 @@ impl<W: World + Progress + Output> State<W> {
 							graph.add_edge(nodes[res], ref_node, reference.flags.to_owned());
 						}
 					}
-
-					if state.metadata.resource_type == "VIDB" {
-						// VIDB resources contain the RTLV IDs inside the content but do not reference them
-						// Technically videodatabase entities are used by IOI for this, but they are not needed
-						// So we simply pretend that VIDB files have weak references to their RTLVs
-						for video in match self.game.version {
-							GlacierGame::H1 => {
-								glacier_bin1::deserialize::<glacier_bin1::game::h1::SVideoDatabaseData>(&state.data)
-									.wrap_err("VIDB file was invalid")?
-									.videos
-									.into_iter()
-									.map(|v| v.runtime_localized_video_rid)
-									.collect_vec()
-							}
-
-							GlacierGame::H2 => {
-								glacier_bin1::deserialize::<glacier_bin1::game::h2::SVideoDatabaseData>(&state.data)
-									.wrap_err("VIDB file was invalid")?
-									.videos
-									.into_iter()
-									.map(|v| v.runtime_localized_video_rid)
-									.collect_vec()
-							}
-
-							GlacierGame::H3 | GlacierGame::FL => {
-								glacier_bin1::deserialize::<glacier_bin1::game::h3::SVideoDatabaseData>(&state.data)
-									.wrap_err("VIDB file was invalid")?
-									.videos
-									.into_iter()
-									.map(|v| v.runtime_localized_video_rid)
-									.collect_vec()
-							}
-						} {
-							if let Some(&ref_node) = nodes.get(&RuntimeID::try_from(video.as_u64())?) {
-								graph.add_edge(
-									nodes[res],
-									ref_node,
-									ReferenceFlags {
-										reference_type: ReferenceType::Weak,
-										..Default::default()
-									}
-								);
-							}
-						}
-					}
 				}
 			}
 		}
@@ -187,7 +142,14 @@ impl<W: World + Progress + Output> State<W> {
 						new_partitions.push((
 							"smfpart_modded".into(),
 							"".into(),
-							new_roots.values().flatten().unique().cloned().sorted().collect_vec()
+							new_roots
+								.values()
+								.flatten()
+								.map(|x| x.to_ascii_lowercase())
+								.unique()
+								.cloned()
+								.sorted()
+								.collect_vec()
 						));
 					}
 
@@ -195,6 +157,7 @@ impl<W: World + Progress + Output> State<W> {
 						let new = new_roots
 							.values()
 							.flatten()
+							.map(|x| x.to_ascii_lowercase())
 							.unique()
 							.cloned()
 							.sorted()

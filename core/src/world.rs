@@ -140,7 +140,7 @@ impl Progress for CliProgress {
 				.with_style(
 					ProgressStyle::default_spinner()
 						.template("{spinner:.green} {prefix:.blue} {msg}")?
-						.tick_chars("⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏")
+						.tick_chars("⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏✓")
 				)
 				.with_prefix(prefix.to_owned())
 				.with_message(if let Some(target) = target {
