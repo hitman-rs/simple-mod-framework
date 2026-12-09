@@ -383,8 +383,7 @@ pub fn load_game_files(
 		CLEAN_PACKAGE_DEFINITION.to_owned()
 	} else {
 		let existing_pdef = fs::read(runtime_folder.join("packagedefinition.txt"))
-			.wrap_err("Couldn't read packagedefinition.txt file")
-			.intentional()?;
+			.wrap_err("Couldn't read packagedefinition.txt file")?;
 
 		let existing_pdef = if xtea.is_encrypted_text_file(&existing_pdef) {
 			xtea.decrypt_text_file(&existing_pdef)
@@ -405,8 +404,7 @@ pub fn load_game_files(
 			}
 
 			fs::read_to_string(runtime_folder.join("packagedefinition.txt.clean"))
-				.wrap_err("Couldn't read packagedefinition.txt.clean file")
-				.intentional()?
+				.wrap_err("Couldn't read packagedefinition.txt.clean file")?
 		} else {
 			if clear_mods {
 				fs::write(runtime_folder.join("packagedefinition.txt.clean"), &existing_pdef)?;
@@ -695,14 +693,16 @@ impl Mods for Filesystem {
 				&fs::read(manifest_path)
 					.wrap_err_with(|| format!("Couldn't read manifest file for {}", id.as_str()))?
 			))
-			.wrap_err_with(|| format!("Couldn't parse manifest file for {}", id.as_str()))?;
+			.wrap_err_with(|| format!("Couldn't parse manifest file for {}", id.as_str()))
+			.intentional()?;
 
 			if manifest.id != *id {
-				bail!(
+				return Err(eyre!(
 					"Mismatched mod ID between folder name ({}) and manifest ({})",
 					id,
 					manifest.id
-				);
+				))
+				.intentional();
 			}
 
 			let manifest = Arc::new(manifest);

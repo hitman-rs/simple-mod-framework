@@ -509,7 +509,11 @@ pub async fn rs_upgrade_mod(
 	})
 	.await
 	.map_err(|x| format!("{:?}", x))?
-	.map_err(|e| lazy_regex::regex_replace_all!(r"^ *Location:\r?\n.*\r?\n\r?\n"m, &format!("{e:?}"), "").into())
+	.map_err(|e| {
+		lazy_regex::regex_replace_all!(r"^ *Location:\r?\n.*(\r?\n\r?\n|$)"m, &format!("{e:?}"), "")
+			.trim()
+			.into()
+	})
 }
 
 #[try_fn]

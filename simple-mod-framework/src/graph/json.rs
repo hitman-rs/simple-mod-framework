@@ -141,7 +141,8 @@ impl GraphOperation for ApplyJSONMergePatch {
 						"ImpactEffect",
 						"DeathImpactEffect",
 						"AmmoImpactEffect",
-						"AmmoInFlightEffect"
+						"AmmoInFlightEffect",
+						"HudIcon"
 					] {
 						if let Some(dep) = entry.get(key) {
 							let dep = dep
@@ -444,7 +445,8 @@ impl GraphOperation for ApplyJSONPatch {
 						"ImpactEffect",
 						"DeathImpactEffect",
 						"AmmoImpactEffect",
-						"AmmoInFlightEffect"
+						"AmmoInFlightEffect",
+						"HudIcon"
 					] {
 						if let Some(dep) = entry.get(key) {
 							let dep = dep

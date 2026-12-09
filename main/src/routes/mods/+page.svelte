@@ -203,7 +203,7 @@
 				description: "An RPKG mod converted to work with the Simple Mod Framework.",
 				url: null,
 				version: "1.0.0",
-				frameworkVersion: "3.0.0",
+				frameworkVersion: await commands.rsGetFrameworkVersion(),
 				conditions: {
 					supportedGames: ["h1", "h2", "h3", "fl"]
 				},
