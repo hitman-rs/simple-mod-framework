@@ -101,19 +101,20 @@ jobs:
 
             - name: Upload observed output
               uses: actions/upload-artifact@v4
-              if: ${{ hashFiles('target/llvm-cov-target/debug/observed_output') != '' }}
+              if: ${{ always() && hashFiles('target/llvm-cov-target/debug/observed_output') != '' }}
               with:
                   name: Observed
                   path: target/llvm-cov-target/debug/observed_output
 
             - name: Upload expected output
               uses: actions/upload-artifact@v4
-              if: ${{ hashFiles('target/llvm-cov-target/debug/expected_output') != '' }}
+              if: ${{ always() && hashFiles('target/llvm-cov-target/debug/expected_output') != '' }}
               with:
                   name: Expected
                   path: target/llvm-cov-target/debug/expected_output
 
             - name: Remove mismatch files
+              if: always()
               run: |
                   Remove-Item target/llvm-cov-target/debug/observed_output -ErrorAction SilentlyContinue
                   Remove-Item target/llvm-cov-target/debug/expected_output -ErrorAction SilentlyContinue
