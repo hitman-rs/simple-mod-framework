@@ -103,7 +103,8 @@ jobs:
                   NODE_OPTIONS: "--max-old-space-size=4096"
                   VCPKG_ROOT: "${{ github.workspace }}/vcpkg"
               run: |
-                  cp src-tauri/qnjs-x86_64-pc-windows-msvc.exe ../target/release/qnjs.exe
+                  mkdir target/release -Force
+                  cp main/src-tauri/qnjs-x86_64-pc-windows-msvc.exe target/release/qnjs.exe
 
                   # Try to acquire a lock on the game files or wait and keep retrying until we can.
                   $lock = $null
@@ -117,7 +118,7 @@ jobs:
                   }
 
                   try {
-                      cargo llvm-cov run --codecov --output-path codecov.json --bin simple-mod-framework-test -- deploy $(Get-ChildItem .github\test-configs\*.json).FullName
+                      cargo llvm-cov run --codecov --output-path codecov.json --dep-coverage simple-mod-framework-core,simple-mod-framework,simple-mod-framework-upgrade,quickentity-rs --bin simple-mod-framework-test -- deploy $(Get-ChildItem .github\test-configs\*.json).FullName
                   }
                   finally {
                       $lock.Dispose()
