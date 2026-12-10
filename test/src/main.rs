@@ -205,7 +205,11 @@ async fn main() -> Result<()> {
 						let expected_data = fs::read(&expected_file)?;
 						let output_data = fs::read(&output_file)?;
 
-						assert_eq!(output_data, expected_data, "File {} does not match", file.display());
+						if output_data != expected_data {
+							fs::write("observed_output", &output_data)?;
+							fs::write("expected_output", &expected_data)?;
+							bail!("File {} does not match", file.display());
+						}
 					}
 				} else {
 					log::info!("Saving new expected output to {}", expected_path.display());

@@ -99,6 +99,25 @@ jobs:
                       $lock.Dispose()
                   }
 
+            - name: Upload observed output
+              uses: actions/upload-artifact@v4
+              if: ${{ hashFiles('target/llvm-cov-target/debug/observed_output') != '' }}
+              with:
+                  name: Observed
+                  path: target/llvm-cov-target/debug/observed_output
+
+            - name: Upload expected output
+              uses: actions/upload-artifact@v4
+              if: ${{ hashFiles('target/llvm-cov-target/debug/expected_output') != '' }}
+              with:
+                  name: Expected
+                  path: target/llvm-cov-target/debug/expected_output
+
+            - name: Remove mismatch files
+              run: |
+                  Remove-Item target/llvm-cov-target/debug/observed_output -ErrorAction SilentlyContinue
+                  Remove-Item target/llvm-cov-target/debug/expected_output -ErrorAction SilentlyContinue
+
             - name: Upload to Codecov
               uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5
               if: github.ref == 'refs/heads/main'
