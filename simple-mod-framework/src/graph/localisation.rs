@@ -3,7 +3,7 @@ use std::{str::FromStr, sync::Arc};
 use color_eyre::eyre::{OptionExt, Result, WrapErr, bail};
 use glacier_commons::{
 	game::GlacierGame,
-	metadata::{ReferenceFlags, ReferenceType, ResourceMetadata, ResourceReference, ResourceType, RuntimeID},
+	metadata::{ResourceMetadata, ResourceReference, ResourceType, RuntimeID},
 	resource_type, rid,
 	rpkg_tool::RpkgResourceMeta
 };
@@ -189,7 +189,11 @@ impl GraphOperation for OverwriteLanguageFile {
 		vec![Mutation::SetResourceValue {
 			resource: self.id,
 			value: ResourceState {
-				metadata: ResourceMetadata::try_from(from_str::<RpkgResourceMeta>(&meta)?)?,
+				metadata: ResourceMetadata::from_rpkg_tool(
+					from_str::<RpkgResourceMeta>(&meta)?,
+					false,
+					&state.game.languages
+				)?,
 				data: file
 			}
 		}]
@@ -334,7 +338,8 @@ impl GraphOperation for AddLocalisation {
 				&res.data,
 				to_string(&RpkgResourceMeta::from_resource_metadata(
 					res.metadata.to_owned().to_extended(&res.data, state.game.version)?,
-					false
+					false,
+					&state.game.languages
 				))?
 			)
 			.wrap_err("Couldn't convert LOCR file")?;
@@ -678,7 +683,11 @@ impl GraphOperation for AddLocalisation {
 				HUD_LOCALISATION_WOA
 			},
 			value: ResourceState {
-				metadata: ResourceMetadata::try_from(from_str::<RpkgResourceMeta>(&meta)?)?,
+				metadata: ResourceMetadata::from_rpkg_tool(
+					from_str::<RpkgResourceMeta>(&meta)?,
+					false,
+					&state.game.languages
+				)?,
 				data: file
 			}
 		}]
@@ -744,7 +753,8 @@ impl GraphOperation for OverrideLocalisation {
 				&res.data,
 				to_string(&RpkgResourceMeta::from_resource_metadata(
 					res.metadata.to_owned().to_extended(&res.data, state.game.version)?,
-					false
+					false,
+					&state.game.languages
 				))?
 			)
 			.wrap_err("Couldn't convert LOCR file")?;
@@ -834,7 +844,11 @@ impl GraphOperation for OverrideLocalisation {
 		vec![Mutation::SetResourceValue {
 			resource: self.id,
 			value: ResourceState {
-				metadata: ResourceMetadata::try_from(from_str::<RpkgResourceMeta>(&meta)?)?,
+				metadata: ResourceMetadata::from_rpkg_tool(
+					from_str::<RpkgResourceMeta>(&meta)?,
+					false,
+					&state.game.languages
+				)?,
 				data: file
 			}
 		}]
@@ -925,11 +939,7 @@ impl GraphOperation for WriteLocalisedLine {
 					scrambled: ResourceMetadata::infer_scrambled(resource_type!("LINE")),
 					references: vec![ResourceReference {
 						resource: HUD_LOCALISATION_WOA,
-						flags: ReferenceFlags {
-							reference_type: ReferenceType::Install,
-							acquired: false,
-							language_code: 0x1F
-						}
+						flags: Default::default()
 					}]
 				},
 				data: vec![..crc32fast::hash(self.loc.to_uppercase().as_bytes()).to_le_bytes(), 0x0] // extra null byte

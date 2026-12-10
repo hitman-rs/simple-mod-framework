@@ -20,12 +20,16 @@ use tryvial::try_fn;
 
 #[try_fn]
 #[wrap_err("Couldn't upgrade meta JSON {}", path.display())]
-pub fn upgrade_meta_json(path: &Path) -> Result<()> {
+pub fn upgrade_meta_json(game: &GameContext, path: &Path) -> Result<()> {
 	if HASH_LIST.version.load(Ordering::SeqCst) == 0 {
 		HASH_LIST.load_cached().wrap_err("Couldn't load hash list")?;
 	}
 
-	let mut meta = ResourceMetadata::try_from(serde_json::from_slice::<RpkgResourceMeta>(&fs::read(path)?)?)?;
+	let mut meta = ResourceMetadata::from_rpkg_tool(
+		serde_json::from_slice::<RpkgResourceMeta>(&fs::read(path)?)?,
+		false,
+		&game.languages
+	)?;
 
 	if !meta.references.is_empty() {
 		meta.id = path
@@ -52,12 +56,13 @@ pub fn upgrade_meta_json(path: &Path) -> Result<()> {
 
 #[try_fn]
 #[wrap_err("Couldn't upgrade binary meta {}", path.display())]
-pub fn upgrade_binary_meta(path: &Path) -> Result<()> {
+pub fn upgrade_binary_meta(game: &GameContext, path: &Path) -> Result<()> {
 	if HASH_LIST.version.load(Ordering::SeqCst) == 0 {
 		HASH_LIST.load_cached().wrap_err("Couldn't load hash list")?;
 	}
 
-	let mut meta = ResourceMetadata::try_from(RpkgResourceMeta::from_binary(&fs::read(path)?)?)?;
+	let mut meta =
+		ResourceMetadata::from_rpkg_tool(RpkgResourceMeta::from_binary(&fs::read(path)?)?, false, &game.languages)?;
 
 	if !meta.references.is_empty() {
 		meta.id = path
@@ -101,11 +106,11 @@ pub fn upgrade_raw_file(game: &GameContext, path: &Path) -> Result<Option<Runtim
 		}
 
 		if path.with_added_extension("meta").exists() {
-			upgrade_binary_meta(&path.with_added_extension("meta"))?;
+			upgrade_binary_meta(game, &path.with_added_extension("meta"))?;
 		}
 
 		if path.with_added_extension("meta.json").exists() {
-			upgrade_meta_json(&path.with_added_extension("meta.json"))?;
+			upgrade_meta_json(game, &path.with_added_extension("meta.json"))?;
 		}
 
 		let id = path
@@ -143,11 +148,13 @@ pub fn upgrade_raw_file(game: &GameContext, path: &Path) -> Result<Option<Runtim
 		} else if let Some((partition, patch_id)) = game.deleted_resources.get(&id)
 			&& let Some(partition) = game.get_partition(partition)
 		{
-			let res_meta: ResourceMetadata = partition.packages[patch_id]
-				.resources()
-				.get(&game.to_rrid(id))
-				.ok_or_eyre("Resource not found in partition")?
-				.try_into()?;
+			let res_meta = ResourceMetadata::from_rpkg_rs(
+				partition.packages[patch_id]
+					.resources()
+					.get(&game.to_rrid(id))
+					.ok_or_eyre("Resource not found in partition")?,
+				&game.languages
+			)?;
 
 			if metadata.resource_type == res_meta.resource_type && metadata.references == res_meta.references {
 				let res_data = partition.packages[patch_id]

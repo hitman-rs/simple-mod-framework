@@ -85,7 +85,7 @@ rune = { git = "https://github.com/rune-rs/rune", rev = "a8c4f97" }
 rune-modules = { git = "https://github.com/rune-rs/rune", rev = "a8c4f97" }
 schemars = "1.2.1"
 semver = "1.0.20"
-serde = "1.0.219"
+serde = "1.0.228"
 serde_bytes = "0.11.15"
 serde_json = "1.0.128"
 serde_json5 = "0.2.1"
@@ -129,7 +129,16 @@ codegen-units = 1
 [profile.dev.package."*"]
 opt-level = 3
 
-[profile.dev.package.glacier-bin1]
+[profile.dev.package.glacier-bin1-h1]
+debug = false
+
+[profile.dev.package.glacier-bin1-h2]
+debug = false
+
+[profile.dev.package.glacier-bin1-h3]
+debug = false
+
+[profile.dev.package.glacier-bin1-fl]
 debug = false
 
 [profile.dev]

@@ -1272,7 +1272,7 @@ pub fn upgrade_v2_content_file(
 
 	match filename {
 		filename if filename.ends_with(".entity.json") && !filename.ends_with(".material.entity.json") => {
-			upgrade_entity(file_path)?;
+			upgrade_entity(game, file_path)?;
 		}
 
 		filename if filename.ends_with(".entity.patch.json") => {
@@ -1291,10 +1291,15 @@ pub fn upgrade_v2_content_file(
 						.parse::<RuntimeID>()?
 				)?;
 
-				data.insert("id".into(), id);
-				data.shift_remove("type");
+				let patch = data.shift_remove("patch").ok_or_eyre("patch key missing")?;
 
-				fs::write(file_path, format_json(&to_string(&data)?)?)?;
+				fs::write(
+					file_path,
+					format_json(&to_string(&json!({
+						"id": id,
+						"patch": patch
+					}))?)?
+				)?;
 			}
 		}
 

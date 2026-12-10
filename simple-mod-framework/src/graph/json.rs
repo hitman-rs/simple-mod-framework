@@ -157,8 +157,7 @@ impl GraphOperation for ApplyJSONMergePatch {
 										.wrap_err_with(|| format!("{key} key was not valid RuntimeID"))?,
 									flags: ReferenceFlags {
 										reference_type: ReferenceType::Weak,
-										acquired: false,
-										language_code: 0x1F
+										..Default::default()
 									}
 								};
 
@@ -187,8 +186,7 @@ impl GraphOperation for ApplyJSONMergePatch {
 								resource,
 								flags: ReferenceFlags {
 									reference_type: ReferenceType::Weak,
-									acquired: false,
-									language_code: 0x1F
+									..Default::default()
 								}
 							};
 
@@ -461,8 +459,7 @@ impl GraphOperation for ApplyJSONPatch {
 										.wrap_err_with(|| format!("{key} key was not valid RuntimeID"))?,
 									flags: ReferenceFlags {
 										reference_type: ReferenceType::Weak,
-										acquired: false,
-										language_code: 0x1F
+										..Default::default()
 									}
 								};
 
@@ -491,8 +488,7 @@ impl GraphOperation for ApplyJSONPatch {
 								resource,
 								flags: ReferenceFlags {
 									reference_type: ReferenceType::Weak,
-									acquired: false,
-									language_code: 0x1F
+									..Default::default()
 								}
 							};
 
@@ -754,8 +750,7 @@ impl GraphOperation for AddContractToORES {
 								resource: hash,
 								flags: ReferenceFlags {
 									reference_type: ReferenceType::Weak,
-									acquired: false,
-									language_code: 0x1F
+									..Default::default()
 								}
 							};
 
@@ -1277,8 +1272,7 @@ impl GraphOperation for AddBlobsToORES {
 							resource: *id,
 							flags: ReferenceFlags {
 								reference_type: ReferenceType::Weak,
-								acquired: false,
-								language_code: 0x1F
+								..Default::default()
 							}
 						})
 				);
@@ -1325,8 +1319,7 @@ impl GraphOperation for AddBlobsToORES {
 							resource: *id,
 							flags: ReferenceFlags {
 								reference_type: ReferenceType::Weak,
-								acquired: false,
-								language_code: 0x1F
+								..Default::default()
 							}
 						})
 				);

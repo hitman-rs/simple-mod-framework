@@ -14,7 +14,7 @@ use fn_wrap_err::wrap_err;
 use glacier_base::encryption::xtea::{Xtea, XteaConfig};
 use glacier_commons::{
 	game::{GamePlatform, GlacierGame},
-	metadata::{ResourceMetadata, RuntimeID},
+	metadata::{LanguageCode, ResourceMetadata, RuntimeID},
 	rid
 };
 use glacier_ini::IniFileSystem;
@@ -76,6 +76,9 @@ pub struct GameContext {
 	/// The `rpkg-rs` partition manager.
 	pub game_files: PartitionManager,
 
+	/// The available locales in the game.
+	pub languages: Vec<LanguageCode>,
+
 	/// Map of resources to the first partition they appear in.
 	pub vanilla_resources: HashMap<RuntimeID, (EcoString, PatchId), BuildIdentityHasher<u64>>,
 
@@ -91,7 +94,8 @@ impl GameContext {
 		game: Game,
 		runtime_path: PathBuf,
 		clean_package_definition: String,
-		game_files: PartitionManager
+		game_files: PartitionManager,
+		languages: Vec<LanguageCode>
 	) -> Result<Self> {
 		if let Some(x) = game_files.partitions.iter().find(|p| p.partition_info().name.is_none()) {
 			intentional_halt!(format!(
@@ -159,6 +163,7 @@ impl GameContext {
 			runtime_path,
 			clean_package_definition,
 			game_files,
+			languages,
 			vanilla_resources,
 			deleted_resources,
 			partition_indices
@@ -166,10 +171,10 @@ impl GameContext {
 	}
 
 	pub fn from_game(game: Game, world: &impl Diagnostics, clear_mods: bool) -> Result<Self> {
-		let (runtime_path, clean_package_definition, game_files) =
+		let (runtime_path, clean_package_definition, game_files, languages) =
 			load_game_files(world, &game.path, game.version, clear_mods)?;
 
-		Self::from_partition_manager(game, runtime_path, clean_package_definition, game_files)
+		Self::from_partition_manager(game, runtime_path, clean_package_definition, game_files, languages)
 	}
 
 	pub fn to_rrid_u64(&self, id: RuntimeID) -> u64 {
@@ -197,7 +202,10 @@ impl GameContext {
 			&& let Some(partition) = self.get_partition(partition)
 		{
 			let res_info = partition.packages[patch_id].resources().get(&self.to_rrid(id))?;
-			(res_info.size(), res_info.try_into().ok()?)
+			(
+				res_info.size(),
+				ResourceMetadata::from_rpkg_rs(res_info, &self.languages).ok()?
+			)
 		} else {
 			return None;
 		}
@@ -226,10 +234,10 @@ impl GameContext {
 			let id = self.to_rrid(id);
 
 			(
-				rpkg.resources()
-					.get(&id)
-					.ok_or_eyre("Resource not found in RPKG")?
-					.try_into()?,
+				ResourceMetadata::from_rpkg_rs(
+					rpkg.resources().get(&id).ok_or_eyre("Resource not found in RPKG")?,
+					&self.languages
+				)?,
 				rpkg.read_resource(&id)
 					.context("Couldn't extract resource using rpkg-rs")?
 			)
@@ -346,7 +354,7 @@ pub fn load_game_files(
 	game_path: impl AsRef<Path>,
 	game_version: GlacierGame,
 	clear_mods: bool
-) -> Result<(PathBuf, String, PartitionManager)> {
+) -> Result<(PathBuf, String, PartitionManager, Vec<LanguageCode>)> {
 	let game_path = game_path.as_ref();
 
 	let xtea_config = if game_version == GlacierGame::FL {
@@ -360,12 +368,18 @@ pub fn load_game_files(
 	let thumbs =
 		IniFileSystem::from_path(game_path.join("thumbs.dat"), xtea_config).wrap_err("Couldn't load thumbs.dat")?;
 
-	let (Ok(proj_path), Ok(relative_runtime_path)) = (
+	let (Ok(proj_path), Ok(relative_runtime_path), Ok(languages)) = (
 		thumbs.option(("application", "PROJECT_PATH")),
-		thumbs.option(("application", "RUNTIME_PATH"))
+		thumbs.option(("application", "RUNTIME_PATH")),
+		thumbs.option(("application", "AvailableTextLocales"))
 	) else {
 		bail!("thumbs.dat was missing required properties");
 	};
+
+	let languages = format!("xx,{languages}")
+		.split(',')
+		.map(|l| l.trim().try_into())
+		.collect::<Result<_, _>>()?;
 
 	// Workaround for the Linux filesystem's case sensitivity. Copied from GlacierKit (credit: Dafitius)
 	let relative_runtime_path_uppercased = relative_runtime_path
@@ -504,7 +518,7 @@ pub fn load_game_files(
 		.mount_partitions_par(|_, _| {})
 		.wrap_err("Couldn't mount partitions")?;
 
-	(runtime_folder, package_definition, partition_manager)
+	(runtime_folder, package_definition, partition_manager, languages)
 }
 
 #[derive(Debug, Clone)]

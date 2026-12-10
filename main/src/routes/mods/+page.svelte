@@ -215,7 +215,14 @@
 
 		await mkdir(await join("Mods", id, "content"))
 
-		await commands.rsExtractRpkg(rpkgPath, await join("Mods", id, "content"))
+		if (!config.gamePath) {
+			addingModDialog.hide()
+			validationMessage = "No game has been selected - select one and try again."
+			validationDialog.show()
+			return
+		}
+
+		await commands.rsExtractRpkg(config.gamePath, rpkgPath, await join("Mods", id, "content"))
 
 		gui(config).knownMods = [...gui(config).knownMods, id]
 

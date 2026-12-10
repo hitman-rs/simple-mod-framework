@@ -100,14 +100,22 @@ impl ResourceState {
 		resource.with_memory_requirements(system_memory_requirement, video_memory_requirement);
 
 		// TODO: Use legacy flags on legacy H1
-		resource.with_references(self.metadata.references.into_iter().map(|reference| {
-			(
-				game.to_rrid(reference.resource),
-				ResourceReferenceFlags::Standard(ResourceReferenceFlagsStandard::from_bits(
-					reference.flags.as_modern()
-				))
-			)
-		}));
+		resource.with_references(
+			self.metadata
+				.references
+				.into_iter()
+				.map(|reference| {
+					Ok((
+						game.to_rrid(reference.resource),
+						ResourceReferenceFlags::Standard(ResourceReferenceFlagsStandard::from_bits(
+							reference.flags.as_modern(&game.languages).ok_or_else(|| {
+								eyre!("Unknown language {} for reference", reference.flags.language.unwrap())
+							})?
+						))
+					))
+				})
+				.collect::<Result<Vec<_>>>()?
+		);
 
 		resource
 	}
@@ -585,11 +593,10 @@ impl<W: World> State<W> {
 				.wrap_err("Couldn't read packagedefinition")?;
 
 				for root in roots {
-					if partitions.iter().any(|p| {
-						p.roots
-							.iter()
-							.any(|x| x.uri().to_ascii_lowercase() == root.to_ascii_lowercase())
-					}) {
+					if partitions
+						.iter()
+						.any(|p| p.roots.iter().any(|x| x.uri().eq_ignore_ascii_case(&root)))
+					{
 						// Already in packagedefinition
 						return Ok(());
 					}

@@ -9,7 +9,12 @@ use std::{
 use color_eyre::eyre::{OptionExt, Result, WrapErr, bail, eyre};
 use fn_wrap_err::wrap_err;
 use glacier_bin1::game::h3::{STemplateEntityBlueprint, STemplateEntityFactory};
-use glacier_commons::{game::GlacierGame, hash_list::HASH_LIST, metadata::RuntimeID, rpkg_tool::RpkgResourceMeta};
+use glacier_commons::{
+	game::GlacierGame,
+	hash_list::HASH_LIST,
+	metadata::{ResourceMetadata, RuntimeID},
+	rpkg_tool::RpkgResourceMeta
+};
 use quickentity_rs::{
 	entity::{CommentEntity, Entity},
 	generate_patch
@@ -69,7 +74,7 @@ fn catch_panics<T>(f: impl FnOnce() -> T + std::panic::UnwindSafe) -> Result<T> 
 
 #[try_fn]
 #[wrap_err("Couldn't upgrade entity")]
-pub fn upgrade_entity(entity_path: &Path) -> Result<()> {
+pub fn upgrade_entity(game: &GameContext, entity_path: &Path) -> Result<()> {
 	if HASH_LIST.version.load(Ordering::SeqCst) == 0 {
 		HASH_LIST.load_cached().wrap_err("Couldn't load hash list")?;
 	}
@@ -123,13 +128,19 @@ pub fn upgrade_entity(entity_path: &Path) -> Result<()> {
 			&Entity::from_game(
 				&serde_json::from_value::<STemplateEntityFactory>(temp)
 					.wrap_err("Couldn't parse generated TEMP JSON")?,
-				&serde_json::from_value::<RpkgResourceMeta>(temp_meta)
-					.wrap_err("Couldn't parse generated TEMP meta JSON")?
-					.try_into()?,
+				&ResourceMetadata::from_rpkg_tool(
+					serde_json::from_value::<RpkgResourceMeta>(temp_meta)
+						.wrap_err("Couldn't parse generated TEMP meta JSON")?,
+					false,
+					&game.languages
+				)?,
 				&serde_json::from_value(tblu).wrap_err("Couldn't parse generated TBLU JSON")?,
-				&serde_json::from_value::<RpkgResourceMeta>(tblu_meta)
-					.wrap_err("Couldn't parse generated TBLU meta JSON")?
-					.try_into()?,
+				&ResourceMetadata::from_rpkg_tool(
+					serde_json::from_value::<RpkgResourceMeta>(tblu_meta)
+						.wrap_err("Couldn't parse generated TBLU meta JSON")?,
+					false,
+					&game.languages
+				)?,
 				false
 			)
 			.map_err(|x| eyre!("QuickEntity error: {x:?}"))
@@ -236,18 +247,21 @@ pub fn upgrade_entity(entity_path: &Path) -> Result<()> {
 					.wrap_err("Couldn't read ResourceTool TEMP JSON")?
 				)
 				.wrap_err("Couldn't parse ResourceTool TEMP JSON")?,
-				&serde_json::from_slice::<RpkgResourceMeta>(
-					&fs::read(working_dir.join(format!(
+				&ResourceMetadata::from_rpkg_tool(
+					serde_json::from_slice::<RpkgResourceMeta>(
+						&fs::read(working_dir.join(format!(
                         "{}.TEMP.meta.JSON",
                         orig_file
                             .get("tempHash")
                             .and_then(|x| x.as_str())
                             .ok_or_eyre("tempHash is not string")?
                     )))
-					.wrap_err("Couldn't read TEMP meta JSON")?
-				)
-				.wrap_err("Couldn't parse TEMP meta JSON")?
-				.try_into()?,
+						.wrap_err("Couldn't read TEMP meta JSON")?
+					)
+					.wrap_err("Couldn't parse TEMP meta JSON")?,
+					false,
+					&game.languages
+				)?,
 				&serde_json::from_slice(
 					&fs::read(working_dir.join(format!(
                         "{}.TBLU.json",
@@ -259,18 +273,21 @@ pub fn upgrade_entity(entity_path: &Path) -> Result<()> {
 					.wrap_err("Couldn't read ResourceTool TBLU JSON")?
 				)
 				.wrap_err("Couldn't parse ResourceTool TBLU JSON")?,
-				&serde_json::from_slice::<RpkgResourceMeta>(
-					&fs::read(working_dir.join(format!(
+				&ResourceMetadata::from_rpkg_tool(
+					serde_json::from_slice::<RpkgResourceMeta>(
+						&fs::read(working_dir.join(format!(
                         "{}.TBLU.meta.JSON",
                         orig_file
                             .get("tbluHash")
                             .and_then(|x| x.as_str())
                             .ok_or_eyre("tbluHash is not string")?
                     )))
-					.wrap_err("Couldn't read TBLU meta JSON")?
-				)
-				.wrap_err("Couldn't parse TBLU meta JSON")?
-				.try_into()?,
+						.wrap_err("Couldn't read TBLU meta JSON")?
+					)
+					.wrap_err("Couldn't parse TBLU meta JSON")?,
+					false,
+					&game.languages
+				)?,
 				false
 			)
 			.map_err(|x| eyre!("QuickEntity error: {x:?}"))
@@ -404,12 +421,14 @@ pub fn upgrade_patch(
 			&serde_json::from_value(serde_json::to_value(&vanilla_fac)?)?,
 			&serde_json::from_value(serde_json::to_value(RpkgResourceMeta::from_resource_metadata(
 				vanilla_fac_meta.to_owned().to_extended(&[0; 12], GlacierGame::H3)?,
-				false
+				false,
+				&game.languages
 			))?)?,
 			&serde_json::from_value(serde_json::to_value(&vanilla_blu)?)?,
 			&serde_json::from_value(serde_json::to_value(RpkgResourceMeta::from_resource_metadata(
 				vanilla_blu_meta.to_owned().to_extended(&[0; 12], GlacierGame::H3)?,
-				false
+				false,
+				&game.languages
 			))?)?,
 			true
 		)
@@ -432,13 +451,19 @@ pub fn upgrade_patch(
 
 		let modern_original = Entity::from_game(
 			&serde_json::from_value::<STemplateEntityFactory>(serde_json::to_value(&orig_temp)?)?,
-			&serde_json::from_value::<RpkgResourceMeta>(serde_json::to_value(&orig_temp_meta)?)
-				.wrap_err("Couldn't parse TEMP meta JSON!")?
-				.try_into()?,
+			&ResourceMetadata::from_rpkg_tool(
+				serde_json::from_value::<RpkgResourceMeta>(serde_json::to_value(&orig_temp_meta)?)
+					.wrap_err("Couldn't parse TEMP meta JSON!")?,
+				false,
+				&game.languages
+			)?,
 			&serde_json::from_value(serde_json::to_value(&orig_tblu)?)?,
-			&serde_json::from_value::<RpkgResourceMeta>(serde_json::to_value(&orig_tblu_meta)?)
-				.wrap_err("Couldn't parse TBLU meta JSON!")?
-				.try_into()?,
+			&ResourceMetadata::from_rpkg_tool(
+				serde_json::from_value::<RpkgResourceMeta>(serde_json::to_value(&orig_tblu_meta)?)
+					.wrap_err("Couldn't parse TBLU meta JSON!")?,
+				false,
+				&game.languages
+			)?,
 			false
 		)
 		.map_err(|x| eyre!("QuickEntity error: {:?}", x))
@@ -449,13 +474,19 @@ pub fn upgrade_patch(
 
 		let mut modern_patched = Entity::from_game(
 			&serde_json::from_value::<STemplateEntityFactory>(serde_json::to_value(&patched_temp)?)?,
-			&serde_json::from_value::<RpkgResourceMeta>(serde_json::to_value(&patched_temp_meta)?)
-				.wrap_err("Couldn't parse TEMP meta JSON!")?
-				.try_into()?,
+			&ResourceMetadata::from_rpkg_tool(
+				serde_json::from_value::<RpkgResourceMeta>(serde_json::to_value(&patched_temp_meta)?)
+					.wrap_err("Couldn't parse TEMP meta JSON!")?,
+				false,
+				&game.languages
+			)?,
 			&serde_json::from_value(serde_json::to_value(&patched_tblu)?)?,
-			&serde_json::from_value::<RpkgResourceMeta>(serde_json::to_value(&patched_tblu_meta)?)
-				.wrap_err("Couldn't parse TBLU meta JSON!")?
-				.try_into()?,
+			&ResourceMetadata::from_rpkg_tool(
+				serde_json::from_value::<RpkgResourceMeta>(serde_json::to_value(&patched_tblu_meta)?)
+					.wrap_err("Couldn't parse TBLU meta JSON!")?,
+				false,
+				&game.languages
+			)?,
 			false
 		)
 		.map_err(|x| eyre!("QuickEntity error: {:?}", x))
@@ -477,12 +508,14 @@ pub fn upgrade_patch(
 				&fac,
 				&serde_json::from_value(serde_json::to_value(RpkgResourceMeta::from_resource_metadata(
 					vanilla_fac_meta.to_owned().to_extended(&[0; 12], GlacierGame::H3)?,
-					false
+					false,
+					&game.languages
 				))?)?,
 				&blu,
 				&serde_json::from_value(serde_json::to_value(RpkgResourceMeta::from_resource_metadata(
 					vanilla_blu_meta.to_owned().to_extended(&[0; 12], GlacierGame::H3)?,
-					false
+					false,
+					&game.languages
 				))?)?,
 				true
 			))
@@ -511,13 +544,19 @@ pub fn upgrade_patch(
 
 		let modern_original = Entity::from_game(
 			&serde_json::from_value::<STemplateEntityFactory>(serde_json::to_value(&orig_temp)?)?,
-			&serde_json::from_value::<RpkgResourceMeta>(serde_json::to_value(&orig_temp_meta)?)
-				.wrap_err("Couldn't parse TEMP meta JSON!")?
-				.try_into()?,
+			&ResourceMetadata::from_rpkg_tool(
+				serde_json::from_value::<RpkgResourceMeta>(serde_json::to_value(&orig_temp_meta)?)
+					.wrap_err("Couldn't parse TEMP meta JSON!")?,
+				false,
+				&game.languages
+			)?,
 			&serde_json::from_value(serde_json::to_value(&orig_tblu)?)?,
-			&serde_json::from_value::<RpkgResourceMeta>(serde_json::to_value(&orig_tblu_meta)?)
-				.wrap_err("Couldn't parse TBLU meta JSON!")?
-				.try_into()?,
+			&ResourceMetadata::from_rpkg_tool(
+				serde_json::from_value::<RpkgResourceMeta>(serde_json::to_value(&orig_tblu_meta)?)
+					.wrap_err("Couldn't parse TBLU meta JSON!")?,
+				false,
+				&game.languages
+			)?,
 			false
 		)
 		.map_err(|x| eyre!("QuickEntity error: {:?}", x))
@@ -531,13 +570,19 @@ pub fn upgrade_patch(
 
 		let mut modern_patched = Entity::from_game(
 			&serde_json::from_value::<STemplateEntityFactory>(serde_json::to_value(&patched_temp)?)?,
-			&serde_json::from_value::<RpkgResourceMeta>(serde_json::to_value(&patched_temp_meta)?)
-				.wrap_err("Couldn't parse TEMP meta JSON!")?
-				.try_into()?,
+			&ResourceMetadata::from_rpkg_tool(
+				serde_json::from_value::<RpkgResourceMeta>(serde_json::to_value(&patched_temp_meta)?)
+					.wrap_err("Couldn't parse TEMP meta JSON!")?,
+				false,
+				&game.languages
+			)?,
 			&serde_json::from_value(serde_json::to_value(&patched_tblu)?)?,
-			&serde_json::from_value::<RpkgResourceMeta>(serde_json::to_value(&patched_tblu_meta)?)
-				.wrap_err("Couldn't parse TBLU meta JSON!")?
-				.try_into()?,
+			&ResourceMetadata::from_rpkg_tool(
+				serde_json::from_value::<RpkgResourceMeta>(serde_json::to_value(&patched_tblu_meta)?)
+					.wrap_err("Couldn't parse TBLU meta JSON!")?,
+				false,
+				&game.languages
+			)?,
 			false
 		)
 		.map_err(|x| eyre!("QuickEntity error: {:?}", x))
@@ -564,7 +609,8 @@ pub fn upgrade_patch(
 			working_dir.join(format!("{}.TEMP.meta.JSON", vanilla_fac_meta.id.to_hash())),
 			serde_json::to_vec(&RpkgResourceMeta::from_resource_metadata(
 				vanilla_fac_meta.to_owned().to_extended(&[0; 12], GlacierGame::H3)?,
-				false
+				false,
+				&game.languages
 			))?
 		)
 		.wrap_err("Couldn't write TEMP.meta JSON")?;
@@ -579,7 +625,8 @@ pub fn upgrade_patch(
 			working_dir.join(format!("{}.TBLU.meta.JSON", vanilla_blu_meta.id.to_hash())),
 			serde_json::to_vec(&RpkgResourceMeta::from_resource_metadata(
 				vanilla_blu_meta.to_owned().to_extended(&[0; 12], GlacierGame::H3)?,
-				false
+				false,
+				&game.languages
 			))?
 		)
 		.wrap_err("Couldn't write TBLU.meta JSON")?;
@@ -684,23 +731,29 @@ pub fn upgrade_patch(
 					.wrap_err("Couldn't read ResourceTool TEMP JSON!")?
 			)
 			.wrap_err("Couldn't parse ResourceTool TEMP JSON!")?,
-			&serde_json::from_slice::<RpkgResourceMeta>(
-				&fs::read(working_dir.join(format!("{}.TEMP.meta.JSON", vanilla_fac_meta.id.to_hash())))
-					.wrap_err("Couldn't read TEMP meta JSON!")?
-			)
-			.wrap_err("Couldn't parse TEMP meta JSON!")?
-			.try_into()?,
+			&ResourceMetadata::from_rpkg_tool(
+				serde_json::from_slice::<RpkgResourceMeta>(
+					&fs::read(working_dir.join(format!("{}.TEMP.meta.JSON", vanilla_fac_meta.id.to_hash())))
+						.wrap_err("Couldn't read TEMP meta JSON!")?
+				)
+				.wrap_err("Couldn't parse TEMP meta JSON!")?,
+				false,
+				&game.languages
+			)?,
 			&serde_json::from_slice(
 				&fs::read(working_dir.join(format!("{}.TBLU.json", vanilla_blu_meta.id.to_hash())))
 					.wrap_err("Couldn't read ResourceTool TBLU JSON!")?
 			)
 			.wrap_err("Couldn't parse ResourceTool TBLU JSON!")?,
-			&serde_json::from_slice::<RpkgResourceMeta>(
-				&fs::read(working_dir.join(format!("{}.TBLU.meta.JSON", vanilla_blu_meta.id.to_hash())))
-					.wrap_err("Couldn't read TBLU meta JSON!")?
-			)
-			.wrap_err("Couldn't parse TBLU meta JSON!")?
-			.try_into()?,
+			&ResourceMetadata::from_rpkg_tool(
+				serde_json::from_slice::<RpkgResourceMeta>(
+					&fs::read(working_dir.join(format!("{}.TBLU.meta.JSON", vanilla_blu_meta.id.to_hash())))
+						.wrap_err("Couldn't read TBLU meta JSON!")?
+				)
+				.wrap_err("Couldn't parse TBLU meta JSON!")?,
+				false,
+				&game.languages
+			)?,
 			false
 		)
 		.map_err(|x| eyre!("QuickEntity error: {:?}", x))
@@ -732,23 +785,29 @@ pub fn upgrade_patch(
 					.wrap_err("Couldn't read ResourceTool TEMP JSON!")?
 			)
 			.wrap_err("Couldn't parse ResourceTool TEMP JSON!")?,
-			&serde_json::from_slice::<RpkgResourceMeta>(
-				&fs::read(working_dir.join(format!("{}.TEMP.meta.JSON", vanilla_fac_meta.id.to_hash())))
-					.wrap_err("Couldn't read TEMP meta JSON!")?
-			)
-			.wrap_err("Couldn't parse TEMP meta JSON!")?
-			.try_into()?,
+			&ResourceMetadata::from_rpkg_tool(
+				serde_json::from_slice::<RpkgResourceMeta>(
+					&fs::read(working_dir.join(format!("{}.TEMP.meta.JSON", vanilla_fac_meta.id.to_hash())))
+						.wrap_err("Couldn't read TEMP meta JSON!")?
+				)
+				.wrap_err("Couldn't parse TEMP meta JSON!")?,
+				false,
+				&game.languages
+			)?,
 			&serde_json::from_slice(
 				&fs::read(working_dir.join(format!("{}.TBLU.json", vanilla_blu_meta.id.to_hash())))
 					.wrap_err("Couldn't read ResourceTool TBLU JSON!")?
 			)
 			.wrap_err("Couldn't parse ResourceTool TBLU JSON!")?,
-			&serde_json::from_slice::<RpkgResourceMeta>(
-				&fs::read(working_dir.join(format!("{}.TBLU.meta.JSON", vanilla_blu_meta.id.to_hash())))
-					.wrap_err("Couldn't read TBLU meta JSON!")?
-			)
-			.wrap_err("Couldn't parse TBLU meta JSON!")?
-			.try_into()?,
+			&ResourceMetadata::from_rpkg_tool(
+				serde_json::from_slice::<RpkgResourceMeta>(
+					&fs::read(working_dir.join(format!("{}.TBLU.meta.JSON", vanilla_blu_meta.id.to_hash())))
+						.wrap_err("Couldn't read TBLU meta JSON!")?
+				)
+				.wrap_err("Couldn't parse TBLU meta JSON!")?,
+				false,
+				&game.languages
+			)?,
 			false
 		)
 		.map_err(|x| eyre!("QuickEntity error: {:?}", x))

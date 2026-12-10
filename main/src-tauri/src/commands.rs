@@ -192,8 +192,27 @@ pub async fn rs_save_debug_profile() -> Result<(), String> {
 
 #[tauri::command]
 #[specta::specta]
-pub fn rs_extract_rpkg(rpkg_path: PathBuf, to_folder: PathBuf) -> Result<(), String> {
+pub fn rs_extract_rpkg(
+	app: AppHandle,
+	game_path: PathBuf,
+	rpkg_path: PathBuf,
+	to_folder: PathBuf
+) -> Result<(), String> {
 	let x: Result<_> = try_block! {
+		let game = if let Some(game) = app.try_state::<GameContext>() {
+			game
+		} else {
+			app.manage(GameContext::from_game(
+				detect_game(game_path)
+					.wrap_err("Couldn't detect game")?
+					.ok_or_eyre("No game detected")?,
+				&NoDiagnostics,
+				false
+			)?);
+
+			app.state::<GameContext>()
+		};
+
 		fs::create_dir_all(&to_folder)?;
 
 		let rpkg = ResourcePackage::from_file(&rpkg_path, GlacierGame::H3.into()).wrap_err("Couldn't load RPKG")?;
@@ -211,7 +230,7 @@ pub fn rs_extract_rpkg(rpkg_path: PathBuf, to_folder: PathBuf) -> Result<(), Str
 
 			fs::write(
 				to_folder.join(format!("{}.{}.metadata.json", id.to_hex_string(), info.data_type())),
-				serde_json::to_vec(&ResourceMetadata::try_from(info)?)?
+				serde_json::to_vec(&ResourceMetadata::from_rpkg_rs(info, &game.languages)?)?
 			)
 			.wrap_err("Couldn't write extracted metadata JSON")?;
 		}

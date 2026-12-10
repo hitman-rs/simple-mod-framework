@@ -10,7 +10,6 @@ glacier-commons = { workspace = true, features = [
     "serde",
     "specta",
     "schemars",
-    "rpkg-rs-2",
     "tonytools",
     "hash-list",
     "rune",

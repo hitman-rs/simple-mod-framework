@@ -2,7 +2,7 @@ use std::{fs, num::NonZeroU8, path::Path};
 
 use color_eyre::{
 	Section, SectionExt,
-	eyre::{Result, WrapErr, bail, eyre}
+	eyre::{OptionExt, Result, WrapErr, bail, eyre}
 };
 use ecow::{EcoString, eco_format};
 use fixedbitset::FixedBitSet;
@@ -89,7 +89,12 @@ impl<W: World + Progress + Output> State<W> {
 					for (ref_id, flags) in res_info.references() {
 						let ref_id = RuntimeID::try_from(ref_id)?;
 						if let Some(&ref_node) = nodes.get(&ref_id) {
-							graph.add_edge(nodes[&res], ref_node, ReferenceFlags::from(flags));
+							graph.add_edge(
+								nodes[&res],
+								ref_node,
+								ReferenceFlags::from_rpkg_rs(*flags, &self.game.languages)
+									.ok_or_eyre("Unknown language for reference")?
+							);
 						}
 					}
 				}
@@ -109,7 +114,12 @@ impl<W: World + Progress + Output> State<W> {
 						for (ref_id, flags) in res.references() {
 							let ref_id = RuntimeID::try_from(ref_id)?;
 							if let Some(&ref_node) = nodes.get(&ref_id) {
-								graph.add_edge(nodes[&this], ref_node, ReferenceFlags::from(flags));
+								graph.add_edge(
+									nodes[&this],
+									ref_node,
+									ReferenceFlags::from_rpkg_rs(*flags, &self.game.languages)
+										.ok_or_eyre("Unknown language for reference")?
+								);
 							}
 						}
 					}
@@ -683,7 +693,7 @@ impl<W: World + Progress + Output> State<W> {
 		self.world.finish_progress(spinner)?;
 		let spinner = self.world.start_spinner("Resolving", None, "weights")?;
 
-		for (_, partition, added, removed) in partitions.iter_mut().filter(|(_, _, added, _)| !added.is_empty()) {
+		for (_, _, added, removed) in partitions.iter_mut().filter(|(_, _, added, _)| !added.is_empty()) {
 			fn weight_val(ty: ReferenceType) -> NonZeroU8 {
 				match ty {
 					ReferenceType::Install => NonZeroU8::new(1).unwrap(),
