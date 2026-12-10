@@ -101,13 +101,20 @@ async fn main() -> Result<()> {
 		for mod_config in &config.mods {
 			log::info!("Acquiring mod from {}", mod_config.url);
 			let mod_archive = reqwest::get(&mod_config.url).await?.error_for_status()?.bytes().await?;
-			if mod_config.needs_upgrade {
-				let mod_folder = mods_folder.join("temp");
 
+			if mod_config.needs_upgrade {
 				log::info!("Extracting mod");
+				let Some(mod_folder) = compress_tools::list_archive_files(Cursor::new(&mod_archive))?
+					.into_iter()
+					.find(|f| !f.trim_end_matches('/').contains('/'))
+					.map(|f| mods_folder.join(f.trim_end_matches('/')))
+				else {
+					bail!("Mod archive does not contain a top-level folder");
+				};
+
 				compress_tools::uncompress_archive(
 					Cursor::new(&mod_archive),
-					&mod_folder,
+					mods_folder,
 					compress_tools::Ownership::Ignore
 				)?;
 

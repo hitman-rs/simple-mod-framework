@@ -31,17 +31,6 @@ jobs:
               with:
                   bun-version: canary
 
-            - name: Set up yarn
-              run: |
-                  cd main
-                  corepack enable
-                  corepack install
-
-            - uses: actions/setup-node@v6
-              with:
-                  cache: yarn
-                  cache-dependency-path: main/yarn.lock
-
             - name: Set up Rust
               uses: actions-rs/toolchain@b2417cde72dcf67f306c0ae8e0828a81bf0b189f
               with:
