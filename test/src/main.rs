@@ -5,8 +5,9 @@ use std::{
 };
 
 use clap::{Parser, ValueEnum};
-use color_eyre::eyre::{OptionExt, Result, WrapErr, bail};
-use glacier_commons::hash_list::HASH_LIST;
+use color_eyre::eyre::{OptionExt, Result, WrapErr, bail, eyre};
+use glacier_commons::{hash_list::HASH_LIST, metadata::ResourceMetadata};
+use rpkg_rs::resource::resource_package::ResourcePackage;
 use serde::{Deserialize, Serialize};
 use simple_mod_framework::{APP_VERSION, world::LogDiagnostics};
 use simple_mod_framework_core::game::{GameContext, detect_game};
@@ -161,6 +162,7 @@ async fn main() -> Result<()> {
 
 		if args.task == Task::Deploy
 			&& let Some(progress) = &progress
+			&& let Some(game) = &game
 		{
 			simple_mod_framework::run::deploy(progress.clone())
 				.await
@@ -202,13 +204,67 @@ async fn main() -> Result<()> {
 						let expected_file = expected_path.join(&file);
 						let output_file = output_path.join(&file);
 
-						let expected_data = fs::read(&expected_file)?;
-						let output_data = fs::read(&output_file)?;
+						if file.extension().and_then(|x| x.to_str()).is_some_and(|x| x == "rpkg") {
+							let expected = ResourcePackage::from_file(&expected_file, game.version.into())?;
+							let output = ResourcePackage::from_file(&output_file, game.version.into())?;
 
-						if output_data != expected_data {
-							fs::write("observed_output", &output_data)?;
-							fs::write("expected_output", &expected_data)?;
-							bail!("File {} does not match", file.display());
+							assert_eq!(
+								expected.unneeded_resource_ids(),
+								output.unneeded_resource_ids(),
+								"File {} contains different unneeded resources",
+								file.display()
+							);
+
+							assert_eq!(
+								expected.resources().keys().collect::<Vec<_>>(),
+								output.resources().keys().collect::<Vec<_>>(),
+								"File {} contains different resources",
+								file.display()
+							);
+
+							for id in expected.resources().keys() {
+								let expected_meta =
+									ResourceMetadata::from_rpkg_rs(&expected.resources()[id], &game.languages)?;
+
+								let output_meta =
+									ResourceMetadata::from_rpkg_rs(&output.resources()[id], &game.languages)?;
+
+								if expected_meta != output_meta {
+									fs::copy(output_file, "observed_output")?;
+									fs::copy(expected_file, "expected_output")?;
+									bail!(
+										"File {} contains different metadata for resource {}",
+										file.display(),
+										id
+									);
+								}
+
+								if let rpkg_diff::ResourceDiff::Different { description } = rpkg_diff::diff(
+									&expected_meta,
+									&expected.read_resource(id)?,
+									&output_meta,
+									&output.read_resource(id)?
+								)
+								.map_err(|e| eyre!(e))?
+								{
+									fs::copy(output_file, "observed_output")?;
+									fs::copy(expected_file, "expected_output")?;
+									bail!(
+										"File {} has difference in resource {}{}",
+										file.display(),
+										id,
+										description.map(|d| format!(": {d}")).unwrap_or_default()
+									);
+								}
+							}
+						} else {
+							let expected_data = fs::read(&expected_file)?;
+							let output_data = fs::read(&output_file)?;
+							if output_data != expected_data {
+								fs::write("observed_output", &output_data)?;
+								fs::write("expected_output", &expected_data)?;
+								bail!("File {} does not match", file.display());
+							}
 						}
 					}
 				} else {

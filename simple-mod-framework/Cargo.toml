@@ -127,8 +127,6 @@ tracing-subscriber = { workspace = true, features = [
 tracing-error = { workspace = true, optional = true }
 mimalloc = { workspace = true, optional = true }
 
-rpkg-diff = { workspace = true, optional = true }
-
 [build-dependencies]
 built = { version = "0.8.1", features = ["gix"] }
 

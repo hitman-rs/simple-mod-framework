@@ -16,6 +16,8 @@ glacier-commons = { workspace = true, features = ["hash-list-download"] }
 log.workspace = true
 mimalloc.workspace = true
 reqwest.workspace = true
+rpkg-diff.workspace = true
+rpkg-rs.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }
