@@ -178,11 +178,7 @@ impl GameContext {
 	}
 
 	pub fn to_rrid_u64(&self, id: RuntimeID) -> u64 {
-		if id.is_agnostic() {
-			id.as_u64() | ((GamePlatform::PC.tag().unwrap() as u64) << 56)
-		} else {
-			id.as_u64()
-		}
+		id.as_u64_for(GamePlatform::PC)
 	}
 
 	pub fn to_rrid(&self, id: RuntimeID) -> RuntimeResourceID {

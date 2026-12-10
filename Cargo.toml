@@ -1,5 +1,12 @@
 [workspace]
-members = ["simple-mod-framework", "main/src-tauri", "types", "upgrade", "core"]
+members = [
+    "simple-mod-framework",
+    "main/src-tauri",
+    "types",
+    "upgrade",
+    "core",
+    "test",
+]
 resolver = "3"
 
 [workspace.dependencies]

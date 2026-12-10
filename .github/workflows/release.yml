@@ -101,7 +101,7 @@ jobs:
               if: matrix.platform == 'ubicloud-standard-8-ubuntu-2404'
               with:
                   profile: minimal
-                  toolchain: nightly-2026-11-14
+                  toolchain: nightly-2026-12-10
                   target: x86_64-unknown-linux-gnu
                   default: true
 
@@ -110,44 +110,26 @@ jobs:
               if: matrix.platform == 'ptlm-runner'
               with:
                   profile: minimal
-                  toolchain: nightly-2026-11-14
+                  toolchain: nightly-2026-12-10
                   target: x86_64-pc-windows-msvc
                   components: llvm-tools
                   default: true
 
-            - name: Rust binary cache
-              uses: Swatinem/rust-cache@c19371144df3bb44fab255c43d04cbc2ab54d1c4
+            - name: Rust cache (Linux)
+              if: matrix.platform != 'ptlm-runner'
+              uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+              with:
+                  cache-on-failure: true
+
+            - name: Rust binary cache (Windows)
+              if: matrix.platform == 'ptlm-runner'
+              uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
               with:
                   cache-targets: false
                   cache-on-failure: true
 
-            - name: Rust target cache (Linux)
-              if: matrix.platform != 'ptlm-runner'
-              uses: actions/cache@v5
-              with:
-                  key: build-target-${{ runner.os }}-${{ runner.arch }}-${{ github.workflow }}
-                  path: |
-                      target/**
-
-            - name: Rust target cache (Windows)
-              if: matrix.platform == 'ptlm-runner'
-              uses: gacts/run-and-post-run@598d7a875d5620e0457490555b5e18e46082aa47
-              with:
-                  shell: pwsh
-                  run: |
-                      New-Item -Path "C:\cache\smf-target-${{ github.workflow }}" -ItemType Directory -Force
-                      robocopy "C:\cache\smf-target-${{ github.workflow }}" target /E /MT:32 /Z /LOG:NUL; if ($lastexitcode -lt 8) { $global:LASTEXITCODE = $null }
-                  post: |
-                      robocopy target "C:\cache\smf-target-${{ github.workflow }}" /MIR /MT:32 /Z /LOG:NUL; if ($lastexitcode -lt 8) { $global:LASTEXITCODE = $null }
-
             - name: Install cargo-pgo
               run: cargo install cargo-pgo
-
-            - name: Install cargo-sift
-              run: cargo install cargo-sift
-
-            - name: Install cargo-prune-superseded
-              run: cargo install cargo-prune-superseded
 
             - name: Install Protoc
               uses: arduino/setup-protoc@c65c819552d16ad3c9b72d9dfd5ba5237b9c906b
@@ -204,10 +186,6 @@ jobs:
                   field: version
                   value: ${{ steps.get-crate-version.outputs.value }}
 
-            - name: Clean up build artifacts
-              run: |
-                cargo clean
-
             - name: Build (Unix)
               if: matrix.platform != 'ptlm-runner'
               env:
@@ -225,6 +203,7 @@ jobs:
                   SMF_RELEASE_BUILD: 1
                   VCPKG_ROOT: "${{ github.workspace }}/vcpkg"
               run: |
+                  cargo build --release --bin simple-mod-framework-test
                   cd main
                   yarn tauri build
                   cp src-tauri/qnjs-x86_64-pc-windows-msvc.exe ../target/release/qnjs.exe
@@ -255,13 +234,6 @@ jobs:
                   SMF_RELEASE_BUILD: 1
                   VCPKG_ROOT: "${{ github.workspace }}/vcpkg"
               run: |
-                  mkdir .\target\x86_64-pc-windows-msvc\release -Force
-                  cd .\target\x86_64-pc-windows-msvc\release
-                  Invoke-WebRequest -Uri "https://github.com/glacier-modding/Hitman-l10n-Hashes/releases/latest/download/hash_list.hmla" -OutFile tonytools_hash_list.hmla
-                  copy ../../../.github/workload-config.json config.json
-                  mkdir Mods -Force
-                  npx -y degit https://github.com/glacier-modding/H3-Unofficial-Community-Patch Mods\GlacierOrganisation.CommunityPatches
-
                   # Try to acquire a lock on the game files or wait and keep retrying until we can.
                   $lock = $null
                   while ($null -eq $lock) {
@@ -274,13 +246,11 @@ jobs:
                   }
 
                   try {
-                      cd ../../release
-                      copy ..\x86_64-pc-windows-msvc\release\tonytools_hash_list.hmla tonytools_hash_list.hmla
-                      & ".\Simple Mod Framework.exe" upgrade-mod "C:\hitman\HITMAN3\Retail" "..\x86_64-pc-windows-msvc\release\Mods\GlacierOrganisation.CommunityPatches"
-                      rm tonytools_hash_list.hmla
-                      rm config.json
-                      rm -r Mods
-                      cd ../../
+                      & .\target\release\simple-mod-framework-test.exe prepare .\github\pgo-config.json
+                      mkdir .\target\x86_64-pc-windows-msvc\release -Force
+                      copy .\target\release\tonytools_hash_list.hmla .\target\x86_64-pc-windows-msvc\release\tonytools_hash_list.hmla
+                      copy .\target\release\config.json .\target\x86_64-pc-windows-msvc\release\config.json
+                      robocopy .\target\release\Mods .\target\x86_64-pc-windows-msvc\release\Mods /MIR /MT:32 /LOG:NUL; if ($lastexitcode -lt 8) { $global:LASTEXITCODE = $null }
                       cargo pgo build -- --bin simple-mod-framework-main -F custom-protocol
                       & .\target\x86_64-pc-windows-msvc\release\simple-mod-framework-main.exe deploy
                   }
@@ -288,18 +258,9 @@ jobs:
                       $lock.Dispose()
                   }
 
-                  rm .\target\x86_64-pc-windows-msvc\release\tonytools_hash_list.hmla
-                  rm .\target\x86_64-pc-windows-msvc\release\config.json
-                  rm -r .\target\x86_64-pc-windows-msvc\release\Mods
-                  rm -r .\target\x86_64-pc-windows-msvc\release\cache
                   cargo pgo optimize build -- --bin simple-mod-framework-main -F custom-protocol
                   rm ".\target\release\Simple Mod Framework.exe"
                   move .\target\x86_64-pc-windows-msvc\release\simple-mod-framework-main.exe ".\target\release\Simple Mod Framework.exe"
-
-            - name: Clean up build artifacts
-              run: |
-                cargo sift
-                cargo prune-superseded --keep-within 24h
 
             - name: Create ZIP (Unix)
               if: matrix.platform != 'ptlm-runner'

@@ -668,7 +668,7 @@ pub async fn deploy(progress: Arc<dyn Progress + Send + Sync>) -> Result<()> {
 }
 
 #[try_fn]
-pub async fn main() -> Result<ExitCode, color_eyre::Report> {
+pub fn init_globals() -> Result<(Option<MultiProgress>, Arc<dyn Progress + Send + Sync>)> {
 	tracing::dispatcher::set_global_default(if Arguments::from_env().contains("--profile") {
 		tracing_subscriber::registry()
 			.with(ErrorLayer::default())
@@ -768,11 +768,18 @@ pub async fn main() -> Result<ExitCode, color_eyre::Report> {
 		let (level, logger) = logger.into_log();
 		LogWrapper::new(indicatif.clone(), logger).try_init()?;
 		log::set_max_level(level);
-		Arc::new(CliProgress::new(indicatif.clone())) as _
+		Arc::new(CliProgress::new(indicatif.clone())) as Arc<dyn Progress + Send + Sync>
 	} else {
 		logger.apply()?;
-		Arc::new(LogProgress) as _
+		Arc::new(LogProgress) as Arc<dyn Progress + Send + Sync>
 	};
+
+	(indicatif, progress)
+}
+
+#[try_fn]
+pub async fn main() -> Result<ExitCode, color_eyre::Report> {
+	let (indicatif, progress) = init_globals()?;
 
 	match deploy(progress).await {
 		Ok(_) => ExitCode::SUCCESS,

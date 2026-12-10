@@ -68,7 +68,7 @@ jobs:
               if: matrix.platform == 'ubuntu-latest'
               with:
                   profile: minimal
-                  toolchain: nightly-2026-11-14
+                  toolchain: nightly-2026-12-10
                   target: x86_64-unknown-linux-gnu
                   default: true
 
@@ -77,23 +77,15 @@ jobs:
               if: matrix.platform == 'windows-latest'
               with:
                   profile: minimal
-                  toolchain: nightly-2026-11-14
+                  toolchain: nightly-2026-12-10
                   target: x86_64-pc-windows-msvc
                   components: llvm-tools
                   default: true
 
-            - name: Rust binary cache
-              uses: Swatinem/rust-cache@c19371144df3bb44fab255c43d04cbc2ab54d1c4
+            - name: Rust cache
+              uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
               with:
-                  cache-targets: false
                   cache-on-failure: true
-
-            - name: Rust target cache
-              uses: actions/cache@v5
-              with:
-                  key: build-target-${{ runner.os }}-${{ runner.arch }}-${{ github.workflow }}
-                  path: |
-                      target/**
 
             - name: Install cargo-sift
               run: cargo install cargo-sift

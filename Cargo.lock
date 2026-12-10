@@ -10033,7 +10033,7 @@ dependencies = [
 
 [[package]]
 name = "simple-mod-framework"
-version = "3.0.0-rc.26"
+version = "3.0.0-rc.27"
 dependencies = [
  "aho-corasick",
  "anyhow",
@@ -10214,6 +10214,29 @@ dependencies = [
  "tryvial",
  "windows-sys 0.61.2",
  "zip_archive",
+]
+
+[[package]]
+name = "simple-mod-framework-test"
+version = "0.0.0"
+dependencies = [
+ "clap",
+ "color-eyre",
+ "compress-tools",
+ "glacier-commons",
+ "log",
+ "mimalloc",
+ "reqwest 0.13.5",
+ "serde",
+ "serde_json",
+ "simple-mod-framework",
+ "simple-mod-framework-core",
+ "simple-mod-framework-types",
+ "simple-mod-framework-upgrade",
+ "tokio",
+ "tonytools",
+ "tryvial",
+ "walkdir",
 ]
 
 [[package]]

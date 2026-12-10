@@ -1,0 +1,128 @@
+name: Test
+
+on:
+    push:
+    workflow_dispatch:
+
+jobs:
+    test:
+        runs-on: ptlm-runner
+
+        steps:
+            - uses: actions/checkout@v6
+              with:
+                  fetch-depth: 0
+
+            - name: Install Git for Windows and Zstd
+              run: |
+                  Invoke-WebRequest -Uri "https://github.com/git-for-windows/git/releases/download/v2.51.0.windows.2/Git-2.51.0.2-64-bit.exe" -OutFile "$env:TEMP\Git.exe"
+                  Start-Process -FilePath "$env:TEMP\Git.exe" -ArgumentList "/VERYSILENT", "/NOCANCEL", "/NORESTART", "/SP-", "/SUPPRESSMSGBOXES", "/CLOSEAPPLICATIONS", "/FORCECLOSEAPPLICATIONS", "/NOICONS", "/COMPONENTS=assoc_sh" -Wait
+                  echo "C:\Program Files\Git\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+                  Invoke-WebRequest -Uri "https://github.com/facebook/zstd/releases/download/v1.5.7/zstd-v1.5.7-win64.zip" -OutFile "$env:TEMP\zstd.zip"
+                  Expand-Archive -Path "$env:TEMP\zstd.zip" -DestinationPath "$env:TEMP\zstd"
+                  echo "$env:TEMP\zstd" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+            - name: Add FXC to PATH
+              run: echo "C:\Program Files (x86)\Windows Kits\10\bin\10.0.26100.0\x64" >> $env:GITHUB_PATH
+              shell: pwsh
+
+            - name: Set up Bun
+              uses: oven-sh/setup-bun@v2
+              with:
+                  bun-version: canary
+
+            - name: Set up yarn
+              run: |
+                  cd main
+                  corepack enable
+                  corepack install
+
+            - uses: actions/setup-node@v6
+              with:
+                  cache: yarn
+                  cache-dependency-path: main/yarn.lock
+
+            - name: Set up Rust
+              uses: actions-rs/toolchain@b2417cde72dcf67f306c0ae8e0828a81bf0b189f
+              with:
+                  profile: minimal
+                  toolchain: nightly-2026-12-10
+                  target: x86_64-pc-windows-msvc
+                  components: llvm-tools
+                  default: true
+
+            - name: Rust binary cache
+              uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+              with:
+                  cache-targets: false
+                  cache-on-failure: true
+
+            - name: Install cargo-crush
+              run: cargo install cargo-crush
+
+            - name: Install cargo-llvm-cov
+              run: cargo install cargo-llvm-cov
+
+            - name: Rust target cache
+              uses: gacts/run-and-post-run@598d7a875d5620e0457490555b5e18e46082aa47
+              if: github.ref == 'refs/heads/main'
+              with:
+                  shell: pwsh
+                  run: |
+                      New-Item -Path "C:\cache\smf-target-${{ github.workflow }}" -ItemType Directory -Force
+                      robocopy "C:\cache\smf-target-${{ github.workflow }}" target /E /MT:32 /Z /LOG:NUL; if ($lastexitcode -lt 8) { $global:LASTEXITCODE = $null }
+                  post: |
+                      cargo crush gc
+                      robocopy target "C:\cache\smf-target-${{ github.workflow }}" /MIR /MT:32 /Z /LOG:NUL; if ($lastexitcode -lt 8) { $global:LASTEXITCODE = $null }
+
+            - name: Install Protoc
+              uses: arduino/setup-protoc@c65c819552d16ad3c9b72d9dfd5ba5237b9c906b
+              with:
+                  repo-token: ${{ secrets.GITHUB_TOKEN }}
+
+            - name: Install vcpkg dependencies
+              uses: johnwason/vcpkg-action@04c68c847bf5196ecaa72331ecf51208583916ef
+              with:
+                  pkgs: libarchive
+                  triplet: x64-windows-static-md
+                  revision: 120deac3062162151622ca4860575a33844ba10b
+                  token: ${{ github.token }}
+
+            - name: Compile qnjs
+              run: |
+                  cd qn-js
+                  bun install
+                  bun compile --trim --disallow-code-generation-from-strings --no-compile-function-source --outfile ../main/src-tauri/qnjs-x86_64-pc-windows-msvc.exe
+
+            - name: Run tests
+              env:
+                  NODE_OPTIONS: "--max-old-space-size=4096"
+                  VCPKG_ROOT: "${{ github.workspace }}/vcpkg"
+              run: |
+                  cp src-tauri/qnjs-x86_64-pc-windows-msvc.exe ../target/release/qnjs.exe
+
+                  # Try to acquire a lock on the game files or wait and keep retrying until we can.
+                  $lock = $null
+                  while ($null -eq $lock) {
+                      try {
+                          $lock = [System.IO.File]::Open("C:\hitman\in-use", "Open", "Read", "Read")
+                      }
+                      catch {
+                          Start-Sleep -Seconds 5
+                      }
+                  }
+
+                  try {
+                      cargo llvm-cov run --codecov --output-path codecov.json --bin simple-mod-framework-test -- deploy $(Get-ChildItem .github\test-configs\*.json).FullName
+                  }
+                  finally {
+                      $lock.Dispose()
+                  }
+
+            - name: Upload to Codecov
+              uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5
+              if: github.ref == 'refs/heads/main'
+              with:
+                  token: ${{ secrets.CODECOV_TOKEN }}
+                  files: codecov.json
+                  fail_ci_if_error: true

@@ -1,0 +1,24 @@
+[package]
+name = "simple-mod-framework-test"
+version = "0.0.0"
+edition = "2024"
+
+[dependencies]
+simple-mod-framework-types.workspace = true
+simple-mod-framework-core.workspace = true
+simple-mod-framework = { workspace = true, features = ["run"] }
+simple-mod-framework-upgrade.workspace = true
+
+clap.workspace = true
+color-eyre.workspace = true
+compress-tools.workspace = true
+glacier-commons = { workspace = true, features = ["hash-list-download"] }
+log.workspace = true
+mimalloc.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }
+tonytools.workspace = true
+tryvial.workspace = true
+walkdir.workspace = true
