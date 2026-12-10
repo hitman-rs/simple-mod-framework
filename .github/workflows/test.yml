@@ -40,14 +40,8 @@ jobs:
                   components: llvm-tools
                   default: true
 
-            - name: Rust binary cache
-              uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
-              with:
-                  cache-targets: false
-                  cache-on-failure: true
-
             - name: Install cargo-llvm-cov
-              run: cargo install cargo-llvm-cov
+              uses: taiki-e/install-action@cargo-llvm-cov
 
             - name: Rust target cache
               uses: gacts/run-and-post-run@598d7a875d5620e0457490555b5e18e46082aa47
@@ -58,14 +52,6 @@ jobs:
                       New-Item -Path "C:\cache\smf-target-${{ github.workflow }}" -ItemType Directory -Force
                       robocopy "C:\cache\smf-target-${{ github.workflow }}" target /E /MT:32 /Z /LOG:NUL; if ($lastexitcode -lt 8) { $global:LASTEXITCODE = $null }
                   post: |
-                      if (Test-Path target) {
-                          $FolderSize = (Get-ChildItem -Path target -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object -Property Length -Sum).Sum
-
-                          if ($FolderSize -gt 15GB) {
-                              Remove-Item -Path target -Recurse -Force
-                              mkdir target
-                          }
-                      }
                       robocopy target "C:\cache\smf-target-${{ github.workflow }}" /MIR /MT:32 /Z /LOG:NUL; if ($lastexitcode -lt 8) { $global:LASTEXITCODE = $null }
 
             - name: Install Protoc
@@ -107,7 +93,7 @@ jobs:
                   }
 
                   try {
-                      cargo llvm-cov run --codecov --output-path codecov.json --dep-coverage simple-mod-framework-core,simple-mod-framework,simple-mod-framework-upgrade,quickentity-rs --bin simple-mod-framework-test -- deploy $(Get-ChildItem .github\test-configs\*.json).FullName
+                      cargo llvm-cov run --codecov --output-path codecov.json --bin simple-mod-framework-test -- deploy $(Get-ChildItem .github\test-configs\*.json).FullName
                   }
                   finally {
                       $lock.Dispose()

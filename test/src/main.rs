@@ -210,6 +210,7 @@ async fn main() -> Result<()> {
 				} else {
 					log::info!("Saving new expected output to {}", expected_path.display());
 
+					let _ = fs::remove_dir_all(expected_path);
 					fs::create_dir_all(expected_path.join("output"))?;
 					fs::write(expected_path.join("config.json"), serde_json::to_vec(&config)?)?;
 
