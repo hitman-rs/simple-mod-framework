@@ -1,0 +1,137 @@
+{
+	"compareToExpected": "C:\\cache\\smf-tests\\adidas-tracksuit",
+	"mods": [
+		{
+			"url": "https://github.com/JojjeE/h3-adidas-tracksuit/archive/58c87657f425915af1f00010c4e137534f1b0491.zip"
+		}
+	],
+	"config": {
+		"gamePath": "C:\\hitman\\HITMAN3\\Retail",
+		"developerMode": true,
+		"deployOrder": ["Jojje.AdidasTracksuit"],
+		"modOptions": {
+			"Jojje.AdidasTracksuit": {
+				"install-babyblue": {
+					"type": "selection",
+					"value": "install-babyblue-peacock"
+				},
+				"install-black": {
+					"type": "selection",
+					"value": "install-black-ruderuby"
+				},
+				"install-emeraldgreen": {
+					"type": "selection",
+					"value": "install-emeraldgreen-bangkok"
+				},
+				"install-heathergrey": {
+					"type": "selection",
+					"value": "install-heathergrey-miami"
+				},
+				"install-navyblue": {
+					"type": "selection",
+					"value": "install-navyblue-sanfortuna"
+				},
+				"install-red": {
+					"type": "selection",
+					"value": "install-red-sapienza"
+				},
+				"install-custom": {
+					"type": "selection",
+					"value": "install-custom-peacock"
+				},
+				"babyblue-variant-hat": {
+					"type": "selection",
+					"value": "babyblue-variant-hat-blackcap"
+				},
+				"babyblue-variant-gloves": {
+					"type": "selection",
+					"value": "babyblue-variant-gloves-none"
+				},
+				"black-variant-hat": {
+					"type": "selection",
+					"value": "black-variant-hat-none"
+				},
+				"black-variant-gloves": {
+					"type": "selection",
+					"value": "black-variant-gloves-leather"
+				},
+				"emeraldgreen-variant-hat": {
+					"type": "selection",
+					"value": "emeraldgreen-variant-hat-greycap"
+				},
+				"emeraldgreen-variant-gloves": {
+					"type": "selection",
+					"value": "emeraldgreen-variant-gloves-driving"
+				},
+				"heathergrey-variant-hat": {
+					"type": "selection",
+					"value": "heathergrey-variant-hat-none"
+				},
+				"heathergrey-variant-gloves": {
+					"type": "selection",
+					"value": "heathergrey-variant-gloves-none"
+				},
+				"navyblue-variant-hat": {
+					"type": "selection",
+					"value": "navyblue-variant-hat-none"
+				},
+				"navyblue-variant-gloves": {
+					"type": "selection",
+					"value": "navyblue-variant-gloves-none"
+				},
+				"rasta-variant-hat": {
+					"type": "selection",
+					"value": "rasta-variant-hat-none"
+				},
+				"rasta-variant-gloves": {
+					"type": "selection",
+					"value": "rasta-variant-gloves-none"
+				},
+				"custom-color-top": {
+					"type": "color",
+					"value": "#ff4b4b"
+				},
+				"custom-color-pants": {
+					"type": "color",
+					"value": "#e1ff00"
+				},
+				"custom-color-logo-top": {
+					"type": "color",
+					"value": "#8b7eff"
+				},
+				"custom-color-logo-mid": {
+					"type": "color",
+					"value": "#5c9b8a"
+				},
+				"custom-color-logo-bottom": {
+					"type": "color",
+					"value": "#d1a449"
+				},
+				"custom-color-stripe-front": {
+					"type": "color",
+					"value": "#b33799"
+				},
+				"custom-color-stripe-mid": {
+					"type": "color",
+					"value": "#ffffff"
+				},
+				"custom-variant-hat": {
+					"type": "selection",
+					"value": "custom-variant-hat-blackcap"
+				},
+				"custom-variant-gloves": {
+					"type": "selection",
+					"value": "custom-variant-gloves-leather"
+				}
+			}
+		},
+		"profiles": {},
+		"onlineServices": false,
+		"skipIntro": true,
+		"useAlternativeOutputDirectory": "Output",
+		"autoDisableDynres": true,
+		"uiLocale": "en",
+		"bootScene": null,
+		"gui": {}
+	}
+}

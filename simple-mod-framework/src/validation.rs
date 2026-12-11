@@ -451,7 +451,7 @@ pub fn validate_mod_folder(mod_root: impl AsRef<Path>, lenient: bool) -> Result<
 		mod_root.join("manifest.json")
 	)?)) {
 		Ok(manifest) => {
-			if !lenient && (manifest.version.major < 1 || manifest.url.is_none()) {
+			if !lenient && (*manifest.version < "1.0.0".parse()? || manifest.url.is_none()) {
 				return fail!("Mod is not ready for release (version or URL)");
 			}
 

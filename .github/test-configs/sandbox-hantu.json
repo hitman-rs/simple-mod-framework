@@ -1,0 +1,22 @@
+{
+	"compareToExpected": "C:\\cache\\smf-tests\\sandbox-hantu",
+	"mods": [
+		{
+			"url": "https://github.com/Kevin-Rudd/Sandbox-Hantu-Port/releases/download/1.1.0/SMF3KevinRudd.SandboxHantu.zip"
+		}
+	],
+	"config": {
+		"gamePath": "C:\\hitman\\HITMAN3\\Retail",
+		"developerMode": true,
+		"deployOrder": ["KevinRudd.SandboxHantu"],
+		"modOptions": {},
+		"profiles": {},
+		"onlineServices": false,
+		"skipIntro": true,
+		"useAlternativeOutputDirectory": "Output",
+		"autoDisableDynres": true,
+		"uiLocale": "en",
+		"bootScene": null,
+		"gui": {}
+	}
+}

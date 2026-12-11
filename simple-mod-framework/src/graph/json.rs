@@ -63,7 +63,7 @@ impl GraphOperation for ApplyJSONMergePatch {
 					..Default::default()
 				}
 			)
-			.expect("Couldn't serialise ApplyQuickEntityPatch")
+			.expect("Couldn't serialise operation")
 		)
 	}
 

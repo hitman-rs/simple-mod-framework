@@ -144,17 +144,47 @@ async fn main() -> Result<()> {
 					)
 				)?;
 			} else {
-				log::info!("Extracting manifest");
-				let mut manifest = vec![];
-				compress_tools::uncompress_archive_file(Cursor::new(&mod_archive), &mut manifest, "manifest.json")?;
-				let manifest = serde_json::from_slice::<Manifest>(&manifest)?;
+				let archive_contents = compress_tools::list_archive_files(Cursor::new(&mod_archive))?;
 
-				log::info!("Extracting mod");
-				compress_tools::uncompress_archive(
-					Cursor::new(&mod_archive),
-					&mods_folder.join(manifest.id.as_str()),
-					compress_tools::Ownership::Ignore
-				)?;
+				if archive_contents.iter().any(|f| f == "manifest.json") {
+					// Regular v3 mod
+					log::info!("Extracting manifest");
+					let mut manifest = vec![];
+					compress_tools::uncompress_archive_file(Cursor::new(&mod_archive), &mut manifest, "manifest.json")?;
+					let manifest = serde_json::from_slice::<Manifest>(&manifest)?;
+
+					log::info!("Extracting mod");
+					compress_tools::uncompress_archive(
+						Cursor::new(&mod_archive),
+						&mods_folder.join(manifest.id.as_str()),
+						compress_tools::Ownership::Ignore
+					)?;
+				} else {
+					// Assume we need to extract a subfolder (e.g. GitHub ZIP download)
+					log::info!("Extracting mod");
+					let Some(mod_folder) = archive_contents
+						.into_iter()
+						.find(|f| !f.trim_end_matches('/').contains('/'))
+						.map(|f| mods_folder.join(f.trim_end_matches('/')))
+					else {
+						bail!("Mod archive does not contain a top-level folder");
+					};
+
+					compress_tools::uncompress_archive(
+						Cursor::new(&mod_archive),
+						mods_folder,
+						compress_tools::Ownership::Ignore
+					)?;
+
+					fs::rename(
+						&mod_folder,
+						mods_folder.join(
+							serde_json::from_slice::<Manifest>(&fs::read(mod_folder.join("manifest.json"))?)?
+								.id
+								.as_str()
+						)
+					)?;
+				}
 			}
 		}
 
