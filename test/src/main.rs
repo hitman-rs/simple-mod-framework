@@ -208,19 +208,19 @@ async fn main() -> Result<()> {
 							let expected = ResourcePackage::from_file(&expected_file, game.version.into())?;
 							let output = ResourcePackage::from_file(&output_file, game.version.into())?;
 
-							assert_eq!(
-								expected.unneeded_resource_ids(),
-								output.unneeded_resource_ids(),
-								"File {} contains different unneeded resources",
-								file.display()
-							);
+							if expected.unneeded_resource_ids() != output.unneeded_resource_ids() {
+								fs::copy(output_file, "observed_output")?;
+								fs::copy(expected_file, "expected_output")?;
+								bail!("File {} contains different unneeded resources", file.display());
+							}
 
-							assert_eq!(
-								expected.resources().keys().collect::<Vec<_>>(),
-								output.resources().keys().collect::<Vec<_>>(),
-								"File {} contains different resources",
-								file.display()
-							);
+							if expected.resources().keys().collect::<Vec<_>>()
+								!= output.resources().keys().collect::<Vec<_>>()
+							{
+								fs::copy(output_file, "observed_output")?;
+								fs::copy(expected_file, "expected_output")?;
+								bail!("File {} contains different resources", file.display());
+							}
 
 							for id in expected.resources().keys() {
 								let expected_meta =

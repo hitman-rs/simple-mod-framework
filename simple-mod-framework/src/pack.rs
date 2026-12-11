@@ -21,6 +21,7 @@ use petgraph::{
 };
 use pico_args::Arguments;
 use rayon::iter::{IntoParallelIterator, ParallelIterator};
+use regex::Regex;
 use rpkg_rs::{
 	misc::resource_id::ResourceID,
 	resource::{
@@ -142,34 +143,76 @@ impl<W: World + Progress + Output> State<W> {
 
 		let pdef = {
 			let mut package_definition = self.deployment.package_definition.lock();
-			let new_roots = self.deployment.new_roots.lock();
+
+			let mut new_roots = self
+				.deployment
+				.new_roots
+				.lock()
+				.values()
+				.flatten()
+				.map(|x| x.to_ascii_lowercase())
+				.unique()
+				.sorted()
+				.collect_vec();
+
+			for root in new_roots.clone() {
+				let root_id = RuntimeID::try_from(root.parse::<ResourceID>()?.into_rrid_with_platform(
+					if self.game.version == GlacierGame::FL { "" } else { "pc" },
+					if self.game.version == GlacierGame::FL {
+						PlatformTag::Pc
+					} else {
+						PlatformTag::None
+					}
+				))?;
+
+				if let Some((partition, _)) = self.game.vanilla_resources.get(&root_id) {
+					*package_definition = match self.game.version {
+						GlacierGame::H1 => Regex::new(&format!(
+							r"## --- (Chunk |DLC)(\d+) +{}\r?\n#(chunk|dlc) patchlevel=(\d+)\r?\n",
+							regex::escape(partition.as_str())
+						))?
+						.replace(
+							&package_definition,
+							format!("## --- $1$2 {}\r\n#$3 patchlevel=$4\r\n{}\r\n", partition, root)
+						),
+
+						GlacierGame::H2 => Regex::new(&format!(
+							r"// --- (Chunk|DLC) (\d+) +{}\r?\n@(chunk|dlc) patchlevel=(\d+)\r?\n",
+							regex::escape(partition.as_str())
+						))?
+						.replace(
+							&package_definition,
+							format!("// --- $1 $2 {}\r\n@$3 patchlevel=$4\r\n{}\r\n", partition, root)
+						),
+
+						GlacierGame::H3 | GlacierGame::FL => Regex::new(&format!(
+							r"@partition name={} parent=(.*?) type=(.*?) patchlevel=(\d+)\r?\n",
+							regex::escape(partition.as_str())
+						))?
+						.replace(
+							&package_definition,
+							format!(
+								"@partition name={} parent=$1 type=$2 patchlevel=$3\r\n{}\r\n",
+								partition, root
+							)
+						)
+					}
+					.into();
+
+					new_roots.retain(|x| x != &root);
+				}
+			}
 
 			if !new_roots.is_empty() {
 				let mut new_partitions: Vec<(EcoString, EcoString, Vec<String>)> = vec![];
 
 				match self.game.version {
 					GlacierGame::H1 | GlacierGame::H2 => {
-						new_partitions.push((
-							"smfpart_modded".into(),
-							"".into(),
-							new_roots
-								.values()
-								.flatten()
-								.map(|x| x.to_ascii_lowercase())
-								.unique()
-								.sorted()
-								.collect_vec()
-						));
+						new_partitions.push(("smfpart_modded".into(), "".into(), new_roots));
 					}
 
 					GlacierGame::H3 | GlacierGame::FL => {
 						let new = new_roots
-							.values()
-							.flatten()
-							.map(|x| x.to_ascii_lowercase())
-							.unique()
-							.sorted()
-							.collect_vec()
 							.into_par_iter()
 							.map(|root| {
 								// Choose the best parent based on the max reachable required resources (to minimise porting)

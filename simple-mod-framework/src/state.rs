@@ -18,17 +18,13 @@ use lazy_regex::regex_replace_all;
 use parking_lot::Mutex;
 use rayon::iter::{IntoParallelIterator, IntoParallelRefIterator, ParallelIterator};
 use regex::Regex;
-use rpkg_rs::{
-	misc::resource_id::ResourceID,
-	resource::{
-		package_builder::PackageResourceBuilder,
-		pdefs::{
-			PackageDefinitionParser, bond_parser::BondParser, h2016_parser::H2016Parser, hm2_parser::HM2Parser,
-			hm3_parser::HM3Parser
-		},
-		resource_package::{ResourceReferenceFlags, ResourceReferenceFlagsStandard},
-		runtime_resource_id::PlatformTag
-	}
+use rpkg_rs::resource::{
+	package_builder::PackageResourceBuilder,
+	pdefs::{
+		PackageDefinitionParser, bond_parser::BondParser, h2016_parser::H2016Parser, hm2_parser::HM2Parser,
+		hm3_parser::HM3Parser
+	},
+	resource_package::{ResourceReferenceFlags, ResourceReferenceFlagsStandard}
 };
 use serde::{Deserialize, Serialize};
 use simple_mod_framework_core::{
@@ -582,7 +578,7 @@ impl<W: World> State<W> {
 			}
 
 			Mutation::AddPackageDefinitionRoots { roots } => {
-				let mut package_definition = self.deployment.package_definition.lock();
+				let package_definition = self.deployment.package_definition.lock();
 
 				let partitions = match self.game.version {
 					GlacierGame::H1 => H2016Parser::parse(package_definition.as_bytes()),
@@ -601,61 +597,12 @@ impl<W: World> State<W> {
 						return Ok(());
 					}
 
-					let root_id = RuntimeID::try_from(
-						root.parse::<ResourceID>()
-							.wrap_err("Invalid resource ID")?
-							.into_rrid_with_platform(
-								if self.game.version == GlacierGame::FL { "" } else { "pc" },
-								if self.game.version == GlacierGame::FL {
-									PlatformTag::Pc
-								} else {
-									PlatformTag::None
-								}
-							)
-					)?;
-
-					if let Some((partition, _)) = self.game.vanilla_resources.get(&root_id) {
-						let new = match self.game.version {
-							GlacierGame::H1 => Regex::new(&format!(
-								r"## --- (Chunk |DLC)(\d+) +{}\r?\n#(chunk|dlc) patchlevel=(\d+)\r?\n",
-								regex::escape(partition.as_str())
-							))?
-							.replace(
-								&package_definition,
-								format!("## --- $1$2 {}\r\n#$3 patchlevel=$4\r\n{}\r\n", partition, root)
-							),
-
-							GlacierGame::H2 => Regex::new(&format!(
-								r"// --- (Chunk|DLC) (\d+) +{}\r?\n@(chunk|dlc) patchlevel=(\d+)\r?\n",
-								regex::escape(partition.as_str())
-							))?
-							.replace(
-								&package_definition,
-								format!("// --- $1 $2 {}\r\n@$3 patchlevel=$4\r\n{}\r\n", partition, root)
-							),
-
-							GlacierGame::H3 | GlacierGame::FL => Regex::new(&format!(
-								r"@partition name={} parent=(.*?) type=(.*?) patchlevel=(\d+)\r?\n",
-								regex::escape(partition.as_str())
-							))?
-							.replace(
-								&package_definition,
-								format!(
-									"@partition name={} parent=$1 type=$2 patchlevel=$3\r\n{}\r\n",
-									partition, root
-								)
-							)
-						};
-
-						*package_definition = new.into_owned();
-					} else {
-						self.deployment
-							.new_roots
-							.lock()
-							.entry(attribution.mod_id.to_owned())
-							.or_default()
-							.push(root);
-					}
+					self.deployment
+						.new_roots
+						.lock()
+						.entry(attribution.mod_id.to_owned())
+						.or_default()
+						.push(root);
 				}
 			}
 
