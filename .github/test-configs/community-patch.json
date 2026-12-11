@@ -8,7 +8,7 @@
 	],
 	"config": {
 		"gamePath": "C:\\hitman\\HITMAN3\\Retail",
-		"developerMode": false,
+		"developerMode": true,
 		"deployOrder": ["GlacierOrganisation.CommunityPatches"],
 		"modOptions": {
 			"GlacierOrganisation.CommunityPatches": {

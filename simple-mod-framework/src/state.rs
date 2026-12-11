@@ -17,7 +17,6 @@ use itertools::Itertools;
 use lazy_regex::regex_replace_all;
 use parking_lot::Mutex;
 use rayon::iter::{IntoParallelIterator, IntoParallelRefIterator, ParallelIterator};
-use regex::Regex;
 use rpkg_rs::resource::{
 	package_builder::PackageResourceBuilder,
 	pdefs::{
