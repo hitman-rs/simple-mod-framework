@@ -82,7 +82,7 @@
 
 		if (conditions.incompatibleConditions?.length) {
 			for (const cond of conditions.incompatibleConditions) {
-				if (!(await evaluateCondition(manifest.id, cond.condition, enabledMods, install, config))) {
+				if (await evaluateCondition(manifest.id, cond.condition, enabledMods, install, config)) {
 					return loc(cond.explanation)
 				}
 			}
