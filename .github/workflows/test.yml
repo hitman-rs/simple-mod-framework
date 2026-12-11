@@ -93,7 +93,7 @@ jobs:
                   }
 
                   try {
-                      cargo llvm-cov run --codecov --output-path codecov.json --bin simple-mod-framework-test -- deploy $(Get-ChildItem .github\test-configs\*.json).FullName
+                      cargo llvm-cov run --lcov --output-path lcov.info --bin simple-mod-framework-test -- deploy $(Get-ChildItem .github\test-configs\*.json).FullName
                   }
                   finally {
                       $lock.Dispose()
@@ -124,5 +124,5 @@ jobs:
               if: github.ref == 'refs/heads/main'
               with:
                   token: ${{ secrets.CODECOV_TOKEN }}
-                  files: codecov.json
+                  files: lcov.info
                   fail_ci_if_error: true
