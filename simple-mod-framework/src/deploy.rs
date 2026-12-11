@@ -626,13 +626,13 @@ pub fn migrate(
 							let file_path = &node.attribution.source;
 							let metadata_path = file_path.with_extension("TEMP.metadata.json");
 
-							let tblu_hash = data
+							let tblu_id = data
 								.metadata
 								.references
 								.get(usize::try_from(factory.blueprint_index_in_resource_header)?)
 								.ok_or_eyre("Blueprint index invalid")
 								.intentional()?
-								.resource;
+								.id;
 
 							if let Some(tblu_node) = deploy_graph
 								.nodes()
@@ -646,7 +646,7 @@ pub fn migrate(
 												if matches!(
 													&**op,
 													Operation::OverwriteRawResource(graph::OverwriteRawResource { id, .. })
-														if *id == tblu_hash
+														if *id == tblu_id
 												)
 										)
 								}) {

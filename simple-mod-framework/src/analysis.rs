@@ -48,7 +48,6 @@ use crate::{
 	world::{Diagnostics, Mods}
 };
 
-#[try_fn]
 #[wrap_err("Couldn't analyse mods")]
 #[instrument(skip_all)]
 pub fn analyse(
@@ -888,7 +887,7 @@ pub fn analyse(
 		x.wrap_err(format!("Couldn't analyse mod {mod_id}"))?
 	}
 
-	(
+	Ok((
 		graph,
 		enums
 			.into_iter()
@@ -904,11 +903,10 @@ pub fn analyse(
 		peacock_plugins,
 		sdk_mods,
 		restore_resources
-	)
+	))
 }
 
 /// Evaluate whether the conditions for a mod or option are met.
-#[try_fn]
 #[wrap_err("Couldn't evaluate conditions")]
 #[instrument(skip_all)]
 pub fn evaluate_manifest_conditions(
@@ -1013,7 +1011,7 @@ pub fn evaluate_manifest_conditions(
 		}
 	}
 
-	ValidationResult::Pass
+	Ok(ValidationResult::Pass)
 }
 
 /// Add the effective values of an option and all its sub-options to the map, taking into account defaults and any conditions on the options.
@@ -1406,7 +1404,6 @@ pub struct Analyser {
 #[linkme::distributed_slice]
 pub static ANALYSERS: [Analyser];
 
-#[try_fn]
 #[wrap_err("Couldn't analyse content file {}", file.as_str())]
 #[instrument(skip_all)]
 fn get_operations_from_file(
@@ -1493,7 +1490,7 @@ fn get_operations_from_file(
 			);
 		}
 
-		vec![
+		Ok(vec![
 			graph::OverwriteRawResource {
 				id,
 				data: ResourceState {
@@ -1508,8 +1505,8 @@ fn get_operations_from_file(
 				}
 			}
 			.into(),
-		]
+		])
 	} else {
-		vec![]
+		Ok(vec![])
 	}
 }

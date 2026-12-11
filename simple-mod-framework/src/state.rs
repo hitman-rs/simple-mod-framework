@@ -101,7 +101,7 @@ impl ResourceState {
 				.into_iter()
 				.map(|reference| {
 					Ok((
-						game.to_rrid(reference.resource),
+						game.to_rrid(reference.id),
 						ResourceReferenceFlags::Standard(ResourceReferenceFlagsStandard::from_bits(
 							reference.flags.as_modern(&game.languages).ok_or_else(|| {
 								eyre!("Unknown language {} for reference", reference.flags.language.unwrap())
@@ -237,7 +237,6 @@ pub struct State<W: World + ?Sized> {
 }
 
 impl<W: World + Mods + Output + Progress> State<W> {
-	#[try_fn]
 	#[instrument(skip_all)]
 	#[wrap_err("Couldn't prepare state")]
 	pub async fn prepare(
@@ -370,12 +369,13 @@ impl<W: World + Mods + Output + Progress> State<W> {
 				}
 			}
 		}
+
+		Ok(())
 	}
 }
 
 impl<W: World> State<W> {
 	/// Stage a resource. This will remove all older copies of the resource from the global state. Only to be used at an end node in the graph.
-	#[try_fn]
 	#[wrap_err("Couldn't stage resource {id}")]
 	#[instrument(skip(self))]
 	pub async fn stage(&self, id: RuntimeID) -> Result<()> {
@@ -390,10 +390,10 @@ impl<W: World> State<W> {
 		let mut res = states.pop_back().unwrap();
 		res.1.metadata.id = id;
 		*states = [res].into_iter().collect();
+		Ok(())
 	}
 
 	/// Ready a resource for use by extracting it and inserting it into resource_states.
-	#[try_fn]
 	#[wrap_err("Couldn't preload resource {id}")]
 	#[instrument(skip(self))]
 	pub fn preload(&self, attribution: &str, id: RuntimeID) -> Result<()> {
@@ -418,14 +418,14 @@ impl<W: World> State<W> {
 		let data = self.game.get_data(id)?;
 
 		states.push_back((None, ResourceState { metadata, data }));
+		Ok(())
 	}
 
-	#[try_fn]
 	pub async fn get_resource(&self, required: RuntimeID) -> Result<tokio::sync::MappedMutexGuard<'_, ResourceState>> {
-		tokio::sync::MutexGuard::map(
+		Ok(tokio::sync::MutexGuard::map(
 			self.get_resource_states(required).await?,
 			|states: &mut ResourceStates| &mut states.back_mut().unwrap().1
-		)
+		))
 	}
 
 	pub async fn get_resource_states(
@@ -443,7 +443,6 @@ impl<W: World> State<W> {
 	}
 
 	/// Apply a mutation to the state.
-	#[try_fn]
 	#[wrap_err("Couldn't apply mutation to state")]
 	#[instrument(skip(self))]
 	pub async fn apply(&self, attribution: &Attribution, mutation: Mutation, warn_on_identical: bool) -> Result<()> {
@@ -475,7 +474,7 @@ impl<W: World> State<W> {
 						.metadata
 						.references
 						.iter()
-						.map(|reference| reference.resource)
+						.map(|reference| reference.id)
 						.collect()
 				} else if let Some((size, metadata)) = self.game.get_metadata(resource) {
 					if warn_on_identical
@@ -502,7 +501,7 @@ impl<W: World> State<W> {
 						return Ok(());
 					}
 
-					metadata.references.iter().map(|reference| reference.resource).collect()
+					metadata.references.iter().map(|reference| reference.id).collect()
 				} else {
 					HashSet::new()
 				};
@@ -511,9 +510,9 @@ impl<W: World> State<W> {
 					.metadata
 					.references
 					.par_iter()
-					.filter(|reference| !prev_refs.contains(&reference.resource))
+					.filter(|reference| !prev_refs.contains(&reference.id))
 					.try_for_each::<_, Result<_>>(|reference| {
-						let id = reference.resource;
+						let id = reference.id;
 
 						if self.game.vanilla_resources.contains_key(&id)
 							|| self.deployment.resource_states.contains_key(&id)
@@ -527,7 +526,7 @@ impl<W: World> State<W> {
 							if !self.deployment.restore_resources.contains_key(&id) {
 								self.world.emit_diagnostic(Diagnostic {
 									kind: DiagnosticKind::ReferencedResourceDeleted {
-										resource: reference.resource,
+										resource: reference.id,
 										reference_type: reference.flags.reference_type
 									},
 									target: attribution.to_diagnostic_target()
@@ -537,7 +536,7 @@ impl<W: World> State<W> {
 							// If it doesn't exist, we can't port it
 							self.world.emit_diagnostic(Diagnostic {
 								kind: DiagnosticKind::ReferencedResourceNonexistent {
-									resource: reference.resource,
+									resource: reference.id,
 									reference_type: reference.flags.reference_type
 								},
 								target: attribution.to_diagnostic_target()
@@ -609,10 +608,11 @@ impl<W: World> State<W> {
 				self.deployment.world_map_metadata.lock().insert(id);
 			}
 		};
+
+		Ok(())
 	}
 
 	/// Patch thumbs/packagedefinition as necessary. Only to be used at the end of deployment, after the graph has been evaluated.
-	#[try_fn]
 	pub fn patch_configs(&mut self, patched_partitions: &[&str]) -> Result<()> {
 		log::info!("Patching game");
 
@@ -678,11 +678,12 @@ impl<W: World> State<W> {
 				.to_string()
 			};
 		}
+
+		Ok(())
 	}
 
 	/// Update the server side data and assets with the latest version of the repository, unlockables, story config and world map metadata files.
 	/// Will not remove any existing assets, so shouldn't be called multiple times.
-	#[try_fn]
 	pub async fn update_server_side_data(&self) -> Result<()> {
 		// Finalise unlockables
 		if let Some(res) = self
@@ -760,12 +761,13 @@ impl<W: World> State<W> {
 				.insert(asset_id, res.data.to_owned());
 			self.deployment.server_side_data.lock().story_config = Some(asset_id);
 		}
+
+		Ok(())
 	}
 }
 
 impl<W: World + Progress + Output> State<W> {
 	/// Check for resource leaks, finalise server-side data, resolve partitions, patch configs and emit output files.
-	#[try_fn]
 	#[instrument(skip_all)]
 	pub async fn finish(
 		mut self
@@ -816,14 +818,14 @@ impl<W: World + Progress + Output> State<W> {
 		self.world
 			.emit_package_definition(self.deployment.package_definition.into_inner())?;
 
-		(
+		Ok((
 			self.config,
 			self.game,
 			self.world,
 			self.deployment.enums,
 			self.deployment.server_side_data.into_inner(),
 			self.deployment.server_side_assets.into_inner()
-		)
+		))
 	}
 }
 

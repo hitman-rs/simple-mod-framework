@@ -27,7 +27,7 @@ fjall.workspace = true
 fn-wrap-err.workspace = true
 futures = { workspace = true, features = ["std", "executor"] }
 glacier-texture.workspace = true
-hitman-behavior.workspace = true
+hitman-behavior = { workspace = true, features = ["all-games"] }
 glacier-base.workspace = true
 glacier-bin1 = { workspace = true, features = [
     "all-games",

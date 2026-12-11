@@ -65,7 +65,6 @@ impl GraphOperation for OverwriteMaterial {
 		)
 	}
 
-	#[try_fn]
 	async fn evaluate(self, _: Attribution, _: Arc<State<impl World>>) -> Result<Vec<Mutation>> {
 		let id = self.data.id;
 
@@ -75,10 +74,10 @@ impl GraphOperation for OverwriteMaterial {
 			.wrap_err("Couldn't generate material data")
 			.intentional()?;
 
-		vec![Mutation::SetResourceValue {
+		Ok(vec![Mutation::SetResourceValue {
 			resource: id,
 			value: ResourceState { metadata, data }
-		}]
+		}])
 	}
 }
 
@@ -126,7 +125,6 @@ impl GraphOperation for OverwriteMaterialEntity {
 		)
 	}
 
-	#[try_fn]
 	async fn evaluate(self, _: Attribution, _: Arc<State<impl World>>) -> Result<Vec<Mutation>> {
 		let (factory, blueprint) = (self.data.factory, self.data.blueprint);
 		let ((fac_data, fac_meta), (blu_data, blu_meta)) = self
@@ -135,7 +133,7 @@ impl GraphOperation for OverwriteMaterialEntity {
 			.wrap_err("Couldn't generate material entity data")
 			.intentional()?;
 
-		vec![
+		Ok(vec![
 			Mutation::SetResourceValue {
 				resource: factory,
 				value: ResourceState {
@@ -150,7 +148,7 @@ impl GraphOperation for OverwriteMaterialEntity {
 					data: blu_data
 				}
 			},
-		]
+		])
 	}
 }
 
@@ -204,7 +202,6 @@ impl GraphOperation for OverwriteTexture {
 		hasher.digest()
 	}
 
-	#[try_fn]
 	async fn evaluate(self, _: Attribution, state: Arc<State<impl World>>) -> Result<Vec<Mutation>> {
 		let texture_map = match self.data_extension.as_ref() {
 			"dds" => TextureMapBuilder::from_dds(Cursor::new(&self.data)),
@@ -252,7 +249,7 @@ impl GraphOperation for OverwriteTexture {
 					scrambled: ResourceMetadata::infer_scrambled(resource_type!("TEXT")),
 					references: if let Some(texd) = self.texd {
 						vec![ResourceReference {
-							resource: texd,
+							id: texd,
 							flags: ReferenceFlags {
 								reference_type: ReferenceType::Weak,
 								..Default::default()
@@ -269,7 +266,7 @@ impl GraphOperation for OverwriteTexture {
 		if let Some(texd) = self.texd
 			&& let Some(texd_data) = texd_data
 		{
-			vec![
+			Ok(vec![
 				text_mutation,
 				Mutation::SetResourceValue {
 					resource: texd,
@@ -284,9 +281,9 @@ impl GraphOperation for OverwriteTexture {
 						data: texd_data
 					}
 				},
-			]
+			])
 		} else {
-			vec![text_mutation]
+			Ok(vec![text_mutation])
 		}
 	}
 }
@@ -356,7 +353,6 @@ impl GraphOperation for OverwriteSFX {
 		)
 	}
 
-	#[try_fn]
 	async fn evaluate(self, attribution: Attribution, state: Arc<State<impl World>>) -> Result<Vec<Mutation>> {
 		let sfx = state.get_resource(self.id).await?;
 
@@ -376,10 +372,10 @@ impl GraphOperation for OverwriteSFX {
 
 		let (data, metadata) = evt.generate(state.game.version);
 
-		vec![Mutation::SetResourceValue {
+		Ok(vec![Mutation::SetResourceValue {
 			resource: self.id,
 			value: ResourceState { metadata, data }
-		}]
+		}])
 	}
 }
 
@@ -451,15 +447,14 @@ impl GraphOperation for OverwriteSoundDefinitions {
 		)
 	}
 
-	#[try_fn]
 	async fn evaluate(self, _: Attribution, state: Arc<State<impl World>>) -> Result<Vec<Mutation>> {
 		let id = self.data.id;
 		let (data, metadata) = self.data.generate(state.game.version)?;
 
-		vec![Mutation::SetResourceValue {
+		Ok(vec![Mutation::SetResourceValue {
 			resource: id,
 			value: ResourceState { metadata, data }
-		}]
+		}])
 	}
 }
 
@@ -507,7 +502,6 @@ impl GraphOperation for PatchSoundDefinitions {
 		)
 	}
 
-	#[try_fn]
 	async fn evaluate(self, attribution: Attribution, state: Arc<State<impl World>>) -> Result<Vec<Mutation>> {
 		let sdef = state.get_resource(self.data.id).await?;
 
@@ -526,10 +520,10 @@ impl GraphOperation for PatchSoundDefinitions {
 
 		let (data, metadata) = sdef.generate(state.game.version)?;
 
-		vec![Mutation::SetResourceValue {
+		Ok(vec![Mutation::SetResourceValue {
 			resource: self.data.id,
 			value: ResourceState { metadata, data }
-		}]
+		}])
 	}
 }
 
@@ -599,9 +593,8 @@ impl GraphOperation for OverwriteBehaviorTree {
 		)
 	}
 
-	#[try_fn]
 	async fn evaluate(self, _: Attribution, state: Arc<State<impl World>>) -> Result<Vec<Mutation>> {
-		vec![Mutation::SetResourceValue {
+		Ok(vec![Mutation::SetResourceValue {
 			resource: self.id,
 			value: ResourceState {
 				metadata: ResourceMetadata {
@@ -639,7 +632,7 @@ impl GraphOperation for OverwriteBehaviorTree {
 					_ => bail!("Behavior trees are not supported in this game version")
 				}
 			}
-		}]
+		}])
 	}
 }
 
@@ -728,9 +721,8 @@ impl GraphOperation for OverwriteAspectEntity {
 		false
 	}
 
-	#[try_fn]
 	async fn evaluate(self, _: Attribution, _: Arc<State<impl World>>) -> Result<Vec<Mutation>> {
-		vec![
+		Ok(vec![
 			Mutation::SetResourceValue {
 				value: ResourceState {
 					metadata: ResourceMetadata {
@@ -742,11 +734,11 @@ impl GraphOperation for OverwriteAspectEntity {
 							.resources
 							.iter()
 							.map(|(x, _)| ResourceReference {
-								resource: *x,
+								id: *x,
 								flags: Default::default()
 							})
 							.chain(std::iter::once(ResourceReference {
-								resource: self.blueprint,
+								id: self.blueprint,
 								flags: Default::default()
 							}))
 							.collect()
@@ -768,7 +760,7 @@ impl GraphOperation for OverwriteAspectEntity {
 							.resources
 							.iter()
 							.map(|(_, y)| ResourceReference {
-								resource: *y,
+								id: *y,
 								flags: Default::default()
 							})
 							.collect()
@@ -779,7 +771,7 @@ impl GraphOperation for OverwriteAspectEntity {
 				},
 				resource: self.blueprint
 			},
-		]
+		])
 	}
 }
 

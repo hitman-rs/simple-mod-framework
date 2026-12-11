@@ -323,7 +323,6 @@ impl<W: Progress> Progress for IPCWrapper<W> {
 	}
 }
 
-#[try_fn]
 #[wrap_err("Couldn't deploy mods")]
 #[instrument(skip_all)]
 async fn initialise(
@@ -469,7 +468,7 @@ async fn initialise(
 		)
 		.await?;
 
-	(cache, state, deploy_graph)
+	Ok((cache, state, deploy_graph))
 }
 
 #[derive(Serialize)]
@@ -516,7 +515,6 @@ fn get_v2_server_side_states(
 	})
 }
 
-#[try_fn]
 #[instrument(skip_all)]
 pub async fn deploy(progress: Arc<dyn Progress + Send + Sync>) -> Result<()> {
 	let start_time = Instant::now();
@@ -665,6 +663,7 @@ pub async fn deploy(progress: Arc<dyn Progress + Send + Sync>) -> Result<()> {
 	}
 
 	log::info!("Done in {}", hrtime::from_sec_padded(start_time.elapsed().as_secs()));
+	Ok(())
 }
 
 #[try_fn]

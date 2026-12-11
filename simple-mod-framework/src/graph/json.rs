@@ -18,7 +18,6 @@ use simple_mod_framework_core::{
 	utils::ResultExt
 };
 use simple_mod_framework_types::{HashSet, VersionPlatform};
-use tryvial::try_fn;
 use xxhash_rust::xxh3::xxh3_64;
 
 use crate::{
@@ -67,7 +66,6 @@ impl GraphOperation for ApplyJSONMergePatch {
 		)
 	}
 
-	#[try_fn]
 	async fn evaluate(self, attribution: Attribution, state: Arc<State<impl World>>) -> Result<Vec<Mutation>> {
 		if self.id == REPO_ID {
 			let repo = state.get_resource(self.id).await?;
@@ -130,7 +128,7 @@ impl GraphOperation for ApplyJSONMergePatch {
 
 			let mut metadata = repo.metadata.to_owned();
 
-			let existing_references = metadata.references.iter().map(|x| x.resource).collect::<HashSet<_>>();
+			let existing_references = metadata.references.iter().map(|x| x.id).collect::<HashSet<_>>();
 
 			for entry in new_repository.as_array().unwrap() {
 				let entry = entry.as_object().unwrap();
@@ -153,7 +151,7 @@ impl GraphOperation for ApplyJSONMergePatch {
 
 							if dep != u64::MAX {
 								let depend = ResourceReference {
-									resource: RuntimeID::try_from(dep)
+									id: RuntimeID::try_from(dep)
 										.wrap_err_with(|| format!("{key} key was not valid RuntimeID"))?,
 									flags: ReferenceFlags {
 										reference_type: ReferenceType::Weak,
@@ -161,7 +159,7 @@ impl GraphOperation for ApplyJSONMergePatch {
 									}
 								};
 
-								if !existing_references.contains(&depend.resource) {
+								if !existing_references.contains(&depend.id) {
 									metadata.references.push(depend);
 								}
 							}
@@ -183,14 +181,14 @@ impl GraphOperation for ApplyJSONMergePatch {
 							|| state.deployment.resource_states.contains_key(&resource)
 						{
 							let depend = ResourceReference {
-								resource,
+								id: resource,
 								flags: ReferenceFlags {
 									reference_type: ReferenceType::Weak,
 									..Default::default()
 								}
 							};
 
-							if !existing_references.contains(&depend.resource) {
+							if !existing_references.contains(&depend.id) {
 								metadata.references.push(depend);
 							}
 						}
@@ -200,13 +198,13 @@ impl GraphOperation for ApplyJSONMergePatch {
 
 			log::trace!(target: attribution.source.as_str(), "Finalising");
 
-			vec![Mutation::SetResourceValue {
+			Ok(vec![Mutation::SetResourceValue {
 				resource: self.id.to_owned(),
 				value: ResourceState {
 					metadata,
 					data: serde_json::to_vec(&new_repository)?
 				}
-			}]
+			}])
 		} else if self.id == UNLOCKABLES_ID_WOA || self.id == UNLOCKABLES_ID_FL {
 			let ores = state.get_resource(self.id).await?;
 
@@ -260,13 +258,13 @@ impl GraphOperation for ApplyJSONMergePatch {
 
 			log::trace!(target: attribution.source.as_str(), "Finalising");
 
-			vec![Mutation::SetResourceValue {
+			Ok(vec![Mutation::SetResourceValue {
 				resource: self.id.to_owned(),
 				value: ResourceState {
 					metadata: ores.metadata.to_owned(),
 					data: glacier_bin1::serialize(&EcoString::from(to_string(&new_unlockables)?))?
 				}
-			}]
+			}])
 		} else {
 			bail!("Merge patch constructed with unsupported resource ID")
 		}
@@ -356,7 +354,6 @@ impl GraphOperation for ApplyJSONPatch {
 		)
 	}
 
-	#[try_fn]
 	async fn evaluate(self, attribution: Attribution, state: Arc<State<impl World>>) -> Result<Vec<Mutation>> {
 		let ResourceState {
 			metadata: mut res_meta,
@@ -426,7 +423,7 @@ impl GraphOperation for ApplyJSONPatch {
 					.collect::<Result<_>>()?
 			);
 
-			let existing_references = res_meta.references.iter().map(|x| x.resource).collect::<HashSet<_>>();
+			let existing_references = res_meta.references.iter().map(|x| x.id).collect::<HashSet<_>>();
 
 			for entry in new_repository.as_array().unwrap() {
 				if current_data
@@ -455,7 +452,7 @@ impl GraphOperation for ApplyJSONPatch {
 
 							if dep != u64::MAX {
 								let depend = ResourceReference {
-									resource: RuntimeID::try_from(dep)
+									id: RuntimeID::try_from(dep)
 										.wrap_err_with(|| format!("{key} key was not valid RuntimeID"))?,
 									flags: ReferenceFlags {
 										reference_type: ReferenceType::Weak,
@@ -463,7 +460,7 @@ impl GraphOperation for ApplyJSONPatch {
 									}
 								};
 
-								if !existing_references.contains(&depend.resource) {
+								if !existing_references.contains(&depend.id) {
 									res_meta.references.push(depend);
 								}
 							}
@@ -485,14 +482,14 @@ impl GraphOperation for ApplyJSONPatch {
 							|| state.deployment.resource_states.contains_key(&resource)
 						{
 							let depend = ResourceReference {
-								resource,
+								id: resource,
 								flags: ReferenceFlags {
 									reference_type: ReferenceType::Weak,
 									..Default::default()
 								}
 							};
 
-							if !existing_references.contains(&depend.resource) {
+							if !existing_references.contains(&depend.id) {
 								res_meta.references.push(depend);
 							}
 						}
@@ -502,13 +499,13 @@ impl GraphOperation for ApplyJSONPatch {
 
 			log::trace!(target: attribution.source.as_str(), "Finalising");
 
-			vec![Mutation::SetResourceValue {
+			Ok(vec![Mutation::SetResourceValue {
 				resource: self.id.to_owned(),
 				value: ResourceState {
 					metadata: res_meta,
 					data: serde_json::to_vec(&new_repository)?
 				}
-			}]
+			}])
 		} else if res_meta.resource_type == "ORES" {
 			log::trace!(target: attribution.source.as_str(), "Acquiring resources");
 
@@ -573,13 +570,13 @@ impl GraphOperation for ApplyJSONPatch {
 
 			log::trace!(target: attribution.source.as_str(), "Finalising");
 
-			vec![Mutation::SetResourceValue {
+			Ok(vec![Mutation::SetResourceValue {
 				resource: self.id.to_owned(),
 				value: ResourceState {
 					metadata: res_meta,
 					data: glacier_bin1::serialize(&EcoString::from(to_string(&new_unlockables)?))?
 				}
-			}]
+			}])
 		} else {
 			// Some vanilla JSON files contain comments and other unusual features
 			// To allow patching these we treat the input as JSON5
@@ -602,13 +599,13 @@ impl GraphOperation for ApplyJSONPatch {
 
 			log::trace!(target: attribution.source.as_str(), "Finalising");
 
-			vec![Mutation::SetResourceValue {
+			Ok(vec![Mutation::SetResourceValue {
 				resource: self.id.to_owned(),
 				value: ResourceState {
 					metadata: res_meta,
 					data: serde_json::to_vec(&to_patch)?
 				}
-			}]
+			}])
 		}
 	}
 }
@@ -705,7 +702,6 @@ impl GraphOperation for AddContractToORES {
 		false
 	}
 
-	#[try_fn]
 	async fn evaluate(self, attribution: Attribution, state: Arc<State<impl World>>) -> Result<Vec<Mutation>> {
 		log::trace!(target: attribution.source.as_str(), "Acquiring resources");
 
@@ -736,7 +732,7 @@ impl GraphOperation for AddContractToORES {
 
 				log::trace!(target: attribution.source.as_str(), "Finalising");
 
-				vec![Mutation::SetResourceValue {
+				Ok(vec![Mutation::SetResourceValue {
 					resource: if state.game.version == GlacierGame::FL {
 						CONTRACTS_ORES_FL
 					} else {
@@ -747,7 +743,7 @@ impl GraphOperation for AddContractToORES {
 							let mut current = ores.metadata.to_owned();
 
 							let x = ResourceReference {
-								resource: hash,
+								id: hash,
 								flags: ReferenceFlags {
 									reference_type: ReferenceType::Weak,
 									..Default::default()
@@ -762,7 +758,7 @@ impl GraphOperation for AddContractToORES {
 						},
 						data: glacier_bin1::serialize(&ores_data)?
 					}
-				}]
+				}])
 			}}
 		}
 
@@ -814,7 +810,6 @@ impl GraphOperation for WriteContractJSON {
 		)
 	}
 
-	#[try_fn]
 	async fn evaluate(self, _: Attribution, _: Arc<State<impl World>>) -> Result<Vec<Mutation>> {
 		let mut roots = vec![
 			self.contract
@@ -868,7 +863,7 @@ impl GraphOperation for WriteContractJSON {
 			}
 		}
 
-		vec![
+		Ok(vec![
 			Mutation::SetResourceValue {
 				resource: self.id,
 				value: ResourceState {
@@ -898,7 +893,7 @@ impl GraphOperation for WriteContractJSON {
 					})
 					.collect()
 			},
-		]
+		])
 	}
 }
 
@@ -946,7 +941,6 @@ impl GraphOperation for AddContractToDestinations {
 		)
 	}
 
-	#[try_fn]
 	async fn evaluate(self, attribution: Attribution, state: Arc<State<impl World>>) -> Result<Vec<Mutation>> {
 		let missionconfig = state.get_resource(MISSION_CONFIG).await?;
 
@@ -1053,13 +1047,13 @@ impl GraphOperation for AddContractToDestinations {
 			}));
 		}
 
-		vec![Mutation::SetResourceValue {
+		Ok(vec![Mutation::SetResourceValue {
 			resource: MISSION_CONFIG,
 			value: ResourceState {
 				metadata: missionconfig.metadata.to_owned(),
 				data: serde_json::to_vec(&destinations)?
 			}
-		}]
+		}])
 	}
 }
 
@@ -1242,7 +1236,6 @@ impl GraphOperation for AddBlobsToORES {
 		false
 	}
 
-	#[try_fn]
 	async fn evaluate(self, attribution: Attribution, state: Arc<State<impl World>>) -> Result<Vec<Mutation>> {
 		log::trace!(target: attribution.source.as_str(), "Acquiring resources");
 
@@ -1262,14 +1255,14 @@ impl GraphOperation for AddBlobsToORES {
 
 				let mut metadata = ores.metadata.to_owned();
 
-				let existing_references = metadata.references.iter().map(|x| x.resource).collect::<HashSet<_>>();
+				let existing_references = metadata.references.iter().map(|x| x.id).collect::<HashSet<_>>();
 
 				metadata.references.extend(
 					self.blobs
 						.iter()
 						.filter(|(id, _)| !existing_references.contains(id))
 						.map(|(id, _)| ResourceReference {
-							resource: *id,
+							id: *id,
 							flags: ReferenceFlags {
 								reference_type: ReferenceType::Weak,
 								..Default::default()
@@ -1292,14 +1285,14 @@ impl GraphOperation for AddBlobsToORES {
 
 				let data = glacier_bin1::serialize(&ores_data)?;
 
-				vec![Mutation::SetResourceValue {
+				Ok(vec![Mutation::SetResourceValue {
 					resource: if state.game.version == GlacierGame::FL {
 						BLOBS_ORES_FL
 					} else {
 						BLOBS_ORES_WOA
 					},
 					value: ResourceState { metadata, data }
-				}]
+				}])
 			}};
 
 			($game:ident) => {{
@@ -1309,14 +1302,14 @@ impl GraphOperation for AddBlobsToORES {
 
 				let mut metadata = ores.metadata.to_owned();
 
-				let existing_references = metadata.references.iter().map(|x| x.resource).collect::<HashSet<_>>();
+				let existing_references = metadata.references.iter().map(|x| x.id).collect::<HashSet<_>>();
 
 				metadata.references.extend(
 					self.blobs
 						.iter()
 						.filter(|(id, _)| !existing_references.contains(id))
 						.map(|(id, _)| ResourceReference {
-							resource: *id,
+							id: *id,
 							flags: ReferenceFlags {
 								reference_type: ReferenceType::Weak,
 								..Default::default()
@@ -1337,14 +1330,14 @@ impl GraphOperation for AddBlobsToORES {
 
 				let data = glacier_bin1::serialize(&ores_data)?;
 
-				vec![Mutation::SetResourceValue {
+				Ok(vec![Mutation::SetResourceValue {
 					resource: if state.game.version == GlacierGame::FL {
 						BLOBS_ORES_FL
 					} else {
 						BLOBS_ORES_WOA
 					},
 					value: ResourceState { metadata, data }
-				}]
+				}])
 			}}
 		}
 

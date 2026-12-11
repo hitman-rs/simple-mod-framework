@@ -14,7 +14,6 @@ use serde_json::{Value, from_str, to_string};
 use simple_mod_framework_core::{game::GameContext, utils::ResultExt};
 use simple_mod_framework_types::{Localisation, ModID, NonEmptyString, VersionPlatform};
 use tonytools::{clng::CLNG, ditl::DITL, dlge::DLGE, locr::LOCR, rtlv::RTLV};
-use tryvial::try_fn;
 use velcro::vec;
 use xxhash_rust::xxh3::xxh3_64;
 
@@ -124,7 +123,6 @@ impl GraphOperation for OverwriteLanguageFile {
 		)
 	}
 
-	#[try_fn]
 	async fn evaluate(self, attribution: Attribution, state: Arc<State<impl World>>) -> Result<Vec<Mutation>> {
 		log::trace!(target: attribution.source.as_str(), "Converting file");
 
@@ -186,7 +184,7 @@ impl GraphOperation for OverwriteLanguageFile {
 			_ => bail!("Unsupported language file type")
 		};
 
-		vec![Mutation::SetResourceValue {
+		Ok(vec![Mutation::SetResourceValue {
 			resource: self.id,
 			value: ResourceState {
 				metadata: ResourceMetadata::from_rpkg_tool(
@@ -196,11 +194,10 @@ impl GraphOperation for OverwriteLanguageFile {
 				)?,
 				data: file
 			}
-		}]
+		}])
 	}
 }
 
-#[try_fn]
 fn analyse_overwrite_language(
 	_: &dyn Mods,
 	_: &GameContext,
@@ -213,7 +210,7 @@ fn analyse_overwrite_language(
 		.wrap_err("HMLanguages JSON was not valid JSON")
 		.intentional()?;
 
-	vec![
+	Ok(vec![
 		OverwriteLanguageFile {
 			id: RuntimeID::from_str(
 				data.get("hash")
@@ -234,7 +231,7 @@ fn analyse_overwrite_language(
 			data: data.into()
 		}
 		.into(),
-	]
+	])
 }
 
 #[linkme::distributed_slice(ANALYSERS)]
@@ -313,7 +310,6 @@ impl GraphOperation for AddLocalisation {
 		)
 	}
 
-	#[try_fn]
 	async fn evaluate(self, attribution: Attribution, state: Arc<State<impl World>>) -> Result<Vec<Mutation>> {
 		log::trace!(target: attribution.source.as_str(), "Acquiring resources");
 
@@ -676,7 +672,7 @@ impl GraphOperation for AddLocalisation {
 			.rebuild(to_string(&locr_data)?)
 			.wrap_err("Couldn't rebuild LOCR data")?;
 
-		vec![Mutation::SetResourceValue {
+		Ok(vec![Mutation::SetResourceValue {
 			resource: if state.game.version == GlacierGame::FL {
 				HUD_LOCALISATION_FL
 			} else {
@@ -690,7 +686,7 @@ impl GraphOperation for AddLocalisation {
 				)?,
 				data: file
 			}
-		}]
+		}])
 	}
 }
 
@@ -729,7 +725,6 @@ impl GraphOperation for OverrideLocalisation {
 		)
 	}
 
-	#[try_fn]
 	async fn evaluate(self, attribution: Attribution, state: Arc<State<impl World>>) -> Result<Vec<Mutation>> {
 		log::trace!(target: attribution.source.as_str(), "Acquiring resources");
 
@@ -841,7 +836,7 @@ impl GraphOperation for OverrideLocalisation {
 			.rebuild(to_string(&locr_data)?)
 			.wrap_err("Couldn't rebuild LOCR data")?;
 
-		vec![Mutation::SetResourceValue {
+		Ok(vec![Mutation::SetResourceValue {
 			resource: self.id,
 			value: ResourceState {
 				metadata: ResourceMetadata::from_rpkg_tool(
@@ -851,7 +846,7 @@ impl GraphOperation for OverrideLocalisation {
 				)?,
 				data: file
 			}
-		}]
+		}])
 	}
 }
 
@@ -927,9 +922,8 @@ impl GraphOperation for WriteLocalisedLine {
 		)
 	}
 
-	#[try_fn]
 	async fn evaluate(self, _: Attribution, _: Arc<State<impl World>>) -> Result<Vec<Mutation>> {
-		vec![Mutation::SetResourceValue {
+		Ok(vec![Mutation::SetResourceValue {
 			resource: self.line.to_owned(),
 			value: ResourceState {
 				metadata: ResourceMetadata {
@@ -938,12 +932,12 @@ impl GraphOperation for WriteLocalisedLine {
 					compressed: ResourceMetadata::infer_compressed(resource_type!("LINE")),
 					scrambled: ResourceMetadata::infer_scrambled(resource_type!("LINE")),
 					references: vec![ResourceReference {
-						resource: HUD_LOCALISATION_WOA,
+						id: HUD_LOCALISATION_WOA,
 						flags: Default::default()
 					}]
 				},
 				data: vec![..crc32fast::hash(self.loc.to_uppercase().as_bytes()).to_le_bytes(), 0x0] // extra null byte
 			}
-		}]
+		}])
 	}
 }

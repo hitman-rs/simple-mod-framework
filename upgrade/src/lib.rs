@@ -1240,7 +1240,7 @@ pub fn upgrade_v2_content_folder(
 }
 
 #[derive(Clone)]
-struct ContentFileResult {
+pub struct ContentFileResult {
 	dependencies: Vec<RuntimeID>
 }
 

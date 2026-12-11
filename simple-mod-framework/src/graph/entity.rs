@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use color_eyre::eyre::{Result, WrapErr, eyre};
-use glacier_bin1::{deserialize, ser::Bin1Serializer, serialize};
+use glacier_bin1::{deserialize, serialize};
 use glacier_commons::{game::GlacierGame, metadata::RuntimeID, rid};
 use lazy_regex::regex_replace;
 use quickentity_rs::{
@@ -13,7 +13,6 @@ use quickentity_rs::{
 use serde::{Deserialize, Serialize};
 use simple_mod_framework_core::{intentional_halt, utils::ResultExt};
 use simple_mod_framework_types::VersionPlatform;
-use tryvial::try_fn;
 use xxhash_rust::xxh3::xxh3_64;
 
 use crate::{
@@ -68,7 +67,6 @@ impl GraphOperation for ApplyQuickEntityPatch {
 		)
 	}
 
-	#[try_fn]
 	async fn evaluate(self, attribution: Attribution, state: Arc<State<impl World>>) -> Result<Vec<Mutation>> {
 		log::trace!(target: attribution.source.as_str(), "Acquiring resources");
 
@@ -339,12 +337,12 @@ impl GraphOperation for ApplyQuickEntityPatch {
 				}
 
 				for sub_entity in entity.sub_entities.values() {
-					if sub_entity.factory.resource
+					if sub_entity.factory.id
 						== rid!("[assembly:/templates/ui/mapexportentities.template?/menumap.entitytemplate].pc_entitytype")
 						&& let Some(res) = sub_entity.properties.get("m_pMetaDataResource")
 						&& let Variant::Resource(_, Some(res)) = &res.value
 					{
-						mutations.push(Mutation::RegisterWorldMapMetadata { id: res.resource });
+						mutations.push(Mutation::RegisterWorldMapMetadata { id: res.id });
 					}
 				}
 
@@ -380,13 +378,9 @@ impl GraphOperation for ApplyQuickEntityPatch {
 								.collect()
 						};
 
-						if state.game.version == GlacierGame::FL {
-							Bin1Serializer::new().with_inline_arrays(false).serialize(&fac)
-						} else {
-							serialize(&fac)
-						}
-						.intentional()
-						.with_artifacts(after_patch_artifacts)
+						serialize(&fac)
+							.intentional()
+							.with_artifacts(after_patch_artifacts)
 					},
 					|| {
 						let after_patch_artifacts = || {
@@ -400,13 +394,9 @@ impl GraphOperation for ApplyQuickEntityPatch {
 								.collect()
 						};
 
-						if state.game.version == GlacierGame::FL {
-							Bin1Serializer::new().with_inline_arrays(false).serialize(&blu)
-						} else {
-							serialize(&blu)
-						}
-						.intentional()
-						.with_artifacts(after_patch_artifacts)
+						serialize(&blu)
+							.intentional()
+							.with_artifacts(after_patch_artifacts)
 					}
 				);
 
@@ -445,7 +435,7 @@ impl GraphOperation for ApplyQuickEntityPatch {
 			GlacierGame::FL => impl_game!(fl, STemplateEntityFactory)
 		}
 
-		mutations
+		Ok(mutations)
 	}
 }
 
@@ -497,7 +487,6 @@ impl GraphOperation for OverwriteEntity {
 		)
 	}
 
-	#[try_fn]
 	async fn evaluate(self, attribution: Attribution, state: Arc<State<impl World>>) -> Result<Vec<Mutation>> {
 		if SHARED_BLUEPRINT_ENTITIES.contains(&self.data.blueprint) && self.data.sub_entities.len() != 1 {
 			intentional_halt!(
@@ -533,12 +522,12 @@ impl GraphOperation for OverwriteEntity {
 				}
 
 				for sub_entity in self.data.sub_entities.values() {
-					if sub_entity.factory.resource
+					if sub_entity.factory.id
 						== rid!("[assembly:/templates/ui/mapexportentities.template?/menumap.entitytemplate].pc_entitytype")
 						&& let Some(res) = sub_entity.properties.get("m_pMetaDataResource")
 						&& let Variant::Resource(_, Some(res)) = &res.value
 					{
-						mutations.push(Mutation::RegisterWorldMapMetadata { id: res.resource });
+						mutations.push(Mutation::RegisterWorldMapMetadata { id: res.id });
 					}
 				}
 
@@ -551,26 +540,18 @@ impl GraphOperation for OverwriteEntity {
 					|| {
 						let artifacts = || vec![("Converted factory".into(), serde_json::to_vec(&fac).unwrap())];
 
-						if state.game.version == GlacierGame::FL {
-							Bin1Serializer::new().with_inline_arrays(false).serialize(&fac)
-						} else {
-							serialize(&fac)
-						}
-						.wrap_err("Couldn't serialise factory")
-						.intentional()
-						.with_artifacts(artifacts)
+						serialize(&fac)
+							.wrap_err("Couldn't serialise factory")
+							.intentional()
+							.with_artifacts(artifacts)
 					},
 					|| {
 						let artifacts = || vec![("Converted blueprint".into(), serde_json::to_vec(&blu).unwrap())];
 
-						if state.game.version == GlacierGame::FL {
-							Bin1Serializer::new().with_inline_arrays(false).serialize(&blu)
-						} else {
-							serialize(&blu)
-						}
-						.wrap_err("Couldn't serialise blueprint")
-						.intentional()
-						.with_artifacts(artifacts)
+						serialize(&blu)
+							.wrap_err("Couldn't serialise blueprint")
+							.intentional()
+							.with_artifacts(artifacts)
 					}
 				);
 
@@ -602,7 +583,7 @@ impl GraphOperation for OverwriteEntity {
 			GlacierGame::FL => impl_game!(fl, STemplateEntityFactory)
 		}
 
-		mutations
+		Ok(mutations)
 	}
 }
 

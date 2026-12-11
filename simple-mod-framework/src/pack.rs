@@ -42,14 +42,12 @@ use simple_mod_framework_core::{
 };
 use simple_mod_framework_types::{HashMap, HashSet};
 use tracing::instrument;
-use tryvial::try_fn;
 
 use crate::state::{ResourceState, State};
 
 impl<W: World + Progress + Output> State<W> {
 	/// Resolve the partitions that need to be altered based on the current deployment state and the packagedefinition.
 	/// Also, patch the packagedefinition to add new partitions where necessary.
-	#[try_fn]
 	#[wrap_err("Couldn't resolve partitions")]
 	#[instrument(skip_all)]
 	pub async fn resolve_partitions(&self) -> Result<Vec<(usize, EcoString, Vec<RuntimeID>, Vec<RuntimeID>)>> {
@@ -130,7 +128,7 @@ impl<W: World + Progress + Output> State<W> {
 			for (res, states) in &self.deployment.resource_states {
 				if let Some((_, state)) = states.lock().await.back() {
 					for reference in &state.metadata.references {
-						if let Some(&ref_node) = nodes.get(&reference.resource) {
+						if let Some(&ref_node) = nodes.get(&reference.id) {
 							graph.add_edge(nodes[res], ref_node, reference.flags.to_owned());
 						}
 					}
@@ -810,12 +808,11 @@ impl<W: World + Progress + Output> State<W> {
 			}
 		}
 
-		partitions
+		Ok(partitions)
 	}
 
 	/// Generate and emit RPKGs for all staged resources and ported resources.
 	/// Will emit AT the patch level of each partition specified by `partitions`; ensure this is computed from a patched packagedefinition.
-	#[try_fn]
 	#[wrap_err("Couldn't generate RPKGs")]
 	#[instrument(skip_all)]
 	pub fn emit_rpkgs(&self, partitions: Vec<(usize, EcoString, Vec<RuntimeID>, Vec<RuntimeID>)>) -> Result<()> {
@@ -979,5 +976,6 @@ impl<W: World + Progress + Output> State<W> {
 			})?;
 
 		self.world.finish_progress(progress)?;
+		Ok(())
 	}
 }

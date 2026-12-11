@@ -72,7 +72,6 @@ fn catch_panics<T>(f: impl FnOnce() -> T + std::panic::UnwindSafe) -> Result<T> 
 	})
 }
 
-#[try_fn]
 #[wrap_err("Couldn't upgrade entity")]
 pub fn upgrade_entity(game: &GameContext, entity_path: &Path) -> Result<()> {
 	if HASH_LIST.version.load(Ordering::SeqCst) == 0 {
@@ -298,9 +297,10 @@ pub fn upgrade_entity(game: &GameContext, entity_path: &Path) -> Result<()> {
 
 		fs::write(entity_path, to_vec_float_format(&entity)?).wrap_err("Couldn't write output")?;
 	}
+
+	Ok(())
 }
 
-#[try_fn]
 #[wrap_err("Couldn't upgrade patch")]
 pub fn upgrade_patch(
 	game: &GameContext,
@@ -821,6 +821,8 @@ pub fn upgrade_patch(
 
 		fs::write(patch_path, to_vec_float_format(&patch)?).wrap_err("Couldn't write output")?;
 	}
+
+	Ok(())
 }
 
 // Below is from QuickEntity source code

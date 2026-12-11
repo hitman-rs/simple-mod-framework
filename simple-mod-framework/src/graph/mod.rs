@@ -584,7 +584,6 @@ impl DeployGraph {
 	}
 
 	/// Evaluate the graph to completion in parallel, applying operations to the given State.
-	#[try_fn]
 	#[instrument(skip_all)]
 	pub async fn evaluate(
 		mut self,
@@ -641,6 +640,7 @@ impl DeployGraph {
 		}
 
 		state.world.finish_progress(progress)?;
+		Ok(())
 	}
 }
 
