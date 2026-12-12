@@ -212,6 +212,8 @@ async fn main() -> Result<()> {
 					.collect::<Vec<_>>();
 
 				if expected_path.exists()
+					&& let Ok(expected_hash) = fs::read_to_string(expected_path.join("hash.txt"))
+					&& expected_hash == game.hash
 					&& let Ok(expected_config) = fs::read(expected_path.join("config.json"))
 					&& let Ok(expected_config) = serde_json::from_slice::<TestConfig>(&expected_config)
 					&& expected_config == config
@@ -303,6 +305,8 @@ async fn main() -> Result<()> {
 					let _ = fs::remove_dir_all(expected_path);
 					fs::create_dir_all(expected_path.join("output"))?;
 					fs::write(expected_path.join("config.json"), serde_json::to_vec(&config)?)?;
+
+					fs::write(expected_path.join("hash.txt"), &game.hash)?;
 
 					for file in output_files {
 						let output_file = output_path.join(&file);

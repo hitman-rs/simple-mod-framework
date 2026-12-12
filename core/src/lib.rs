@@ -12,21 +12,21 @@ pub mod rkyv_helpers;
 pub mod utils;
 pub mod world;
 
-pub const H3_VERSION: &str = "3.300.0";
+pub const H3_VERSION: &str = "3.300.1";
 
-pub const FL_VERSION: &str = "1.3.2";
+pub const FL_VERSION: &str = "1.4.0";
 
 pub static GAME_HASHES: LazyLock<HashMap<&'static str, VersionPlatform>> = LazyLock::new(|| {
 	velcro::map_iter! {
-		"031999023e2d4d350316f083bc166dfa": VersionPlatform { version: GlacierGame::H3, platform: Platform::Epic }, // base game
-		"9f824d724165b2541b866c4abe6791b1": VersionPlatform { version: GlacierGame::H3, platform: Platform::Epic }, // ansel unlock
-		"93f969b75ed8406fc219a294ea21d0ac": VersionPlatform { version: GlacierGame::H3, platform: Platform::Steam }, // base game
-		"e703184c1d35c23cdde965c34fe42752": VersionPlatform { version: GlacierGame::H3, platform: Platform::Steam }, // ansel unlock
+		"023b684ad9e0270bed4a0a82d685a4bc": VersionPlatform { version: GlacierGame::H3, platform: Platform::Epic }, // base game
+		"feab6885268f174e57688f86f6fb9ac6": VersionPlatform { version: GlacierGame::H3, platform: Platform::Epic }, // ansel unlock
+		"440c835b019ab026dbb0aee48aa9552a": VersionPlatform { version: GlacierGame::H3, platform: Platform::Steam }, // base game
+		"fe1867aa38e373ef0592611416129c67": VersionPlatform { version: GlacierGame::H3, platform: Platform::Steam }, // ansel unlock
 
 		// Gamepass/store protects the EXE from reading so we can't hash it, instead we hash the game config
-		"f746ca34f200d67711aac6530c43b4ff": VersionPlatform { version: GlacierGame::H3, platform: Platform::Microsoft },
+		"52bce2e92012649190be408d51380492": VersionPlatform { version: GlacierGame::H3, platform: Platform::Microsoft },
 
-		"f15c4c8df8d45798bb5afe866043cac8": VersionPlatform { version: GlacierGame::FL, platform: Platform::Steam },
+		"73bbe1c0e60c4d03c9f5067ffd04059c": VersionPlatform { version: GlacierGame::FL, platform: Platform::Steam },
 	}
 	.collect()
 });
