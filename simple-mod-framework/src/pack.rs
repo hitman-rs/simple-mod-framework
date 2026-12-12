@@ -696,13 +696,15 @@ impl<W: World + Progress + Output> State<W> {
 
 				if !resources.is_empty() {
 					if let Some(partition) = self.game.game_files.find_partition(p.id.to_owned()) {
-						let removed = partition
+						let mut removed = partition
 							.latest_resources()
 							.into_iter()
 							.map(|(res, _)| RuntimeID::try_from(res.rrid()).unwrap())
 							.filter(|r| !resources.contains(r))
 							.filter(|r| reachable.contains(nodes[r].index()))
 							.collect::<Vec<_>>();
+
+						removed.sort_unstable();
 
 						let added = resources
 							.into_iter()
@@ -787,7 +789,6 @@ impl<W: World + Progress + Output> State<W> {
 			}
 
 			added.sort_by_key(|x| graph.node_weight(nodes[x]).unwrap().1.unwrap());
-			removed.sort_unstable();
 		}
 
 		self.world.finish_progress(spinner)?;

@@ -246,7 +246,7 @@ jobs:
                   }
 
                   try {
-                      & .\target\release\simple-mod-framework-test.exe prepare .\github\pgo-config.json
+                      & .\target\release\simple-mod-framework-test.exe prepare .\.github\pgo-config.json
                       mkdir .\target\x86_64-pc-windows-msvc\release -Force
                       copy .\target\release\tonytools_hash_list.hmla .\target\x86_64-pc-windows-msvc\release\tonytools_hash_list.hmla
                       copy .\target\release\config.json .\target\x86_64-pc-windows-msvc\release\config.json
