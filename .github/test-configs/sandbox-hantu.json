@@ -12,7 +12,7 @@
 		"modOptions": {},
 		"profiles": {},
 		"onlineServices": false,
-		"skipIntro": true,
+		"skipIntro": false,
 		"useAlternativeOutputDirectory": "Output",
 		"autoDisableDynres": true,
 		"uiLocale": "en",
