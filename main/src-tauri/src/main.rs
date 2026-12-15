@@ -17,7 +17,8 @@ use commands::{
 	rs_get_latest_sdk_release, rs_get_latest_smf_version, rs_get_manifest_schema, rs_get_modworkshop_download_url,
 	rs_get_modworkshop_version, rs_get_nexus_version, rs_get_proxied_mod_version, rs_get_smf_changelog,
 	rs_get_tonytools_hash_list_version, rs_parse_profile, rs_resolve_mod_relative_path, rs_save_debug_profile,
-	rs_update_framework, rs_upgrade_mod, rs_validate_mod_folder, rs_validate_number_option, rs_validate_string_option
+	rs_send_deploy_message, rs_update_framework, rs_upgrade_mod, rs_validate_mod_folder, rs_validate_number_option,
+	rs_validate_string_option
 };
 use glacier_commons::hash_list::HASH_LIST;
 use serde::{Deserialize, Serialize};
@@ -228,7 +229,8 @@ fn main() -> ExitCode {
 					rs_validate_string_option,
 					rs_canonicalize_path,
 					rs_get_latest_sdk_artifact,
-					rs_parse_profile
+					rs_parse_profile,
+					rs_send_deploy_message
 				])
 				.events(tauri_specta::collect_events![
 					DeployIPCMessages,

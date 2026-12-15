@@ -60,7 +60,8 @@ export const commands = {
 	rsValidateStringOption: (option: StringOptionValidation_Deserialize, value: string) => __TAURI_INVOKE<ValidationResult>("rs_validate_string_option", { option, value }),
 	rsCanonicalizePath: (path: string) => __TAURI_INVOKE<string>("rs_canonicalize_path", { path }),
 	rsGetLatestSdkArtifact: (version: GlacierGame) => __TAURI_INVOKE<string>("rs_get_latest_sdk_artifact", { version }),
-	rsParseProfile: (profile: string) => __TAURI_INVOKE<ModProfile>("rs_parse_profile", { profile })
+	rsParseProfile: (profile: string) => __TAURI_INVOKE<ModProfile>("rs_parse_profile", { profile }),
+	rsSendDeployMessage: (message: DeployIncomingMessage) => __TAURI_INVOKE<null>("rs_send_deploy_message", { message })
 }
 
 /** Events */
@@ -86,6 +87,8 @@ export type Config = {
 	profiles: { [key in string]: ModProfile }
 	uiLocale: string
 	bootScene: string | null
+	knownPeacockPlugins?: { [key in string]: boolean }
+	knownSdkMods?: { [key in string]: boolean }
 	// GUI state irrelevant to the deploy process.
 	gui: {
 		[key in string]:
@@ -109,7 +112,15 @@ export type DeployExitCode = number
 
 export type DeployIPCMessages = DeployMessage[]
 
+export type DeployIncomingMessage = { type: "hello" } | { type: "approved" } | { type: "notApproved" }
+
 export type DeployMessage =
+	| {
+			type: "reverseIpc"
+			data: {
+				name: string
+			}
+	  }
 	| {
 			type: "diagnostic"
 			data: {
@@ -149,7 +160,18 @@ export type DeployMessage =
 				id: number
 			}
 	  }
-	| { type: "unrecognisedGameVersion" }
+	| {
+			type: "askSDKModApproval"
+			data: {
+				path: string
+			}
+	  }
+	| {
+			type: "askPeacockPluginApproval"
+			data: {
+				path: string
+			}
+	  }
 
 export type DeployOutput = string
 

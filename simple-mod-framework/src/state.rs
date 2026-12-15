@@ -170,6 +170,8 @@ impl DeployContext {
 					String::from_utf8(data)?
 				};
 
+				// TODO: dx12Retail for H1/H2
+
 				if let Some(boot_scene) = &config.boot_scene {
 					regex_replace_all!("SCENE_FILE=.*?\r?\n", &data, &format!("SCENE_FILE={boot_scene}\n"))
 						.into_owned()

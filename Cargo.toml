@@ -26,6 +26,7 @@ biome_json_parser = "=0.5.7"
 biome_parser = "=0.5.7"
 biome_rowan = "=0.5.7"
 biome_unicode_table = "=0.5.7"
+blake3 = "1.8.9"
 clap = "4.6.0"
 color-eyre = "0.6.2"
 compress-tools = "0.16.1"
@@ -57,7 +58,7 @@ image = { version = "0.25.6", default-features = false }
 indexmap = "2.14.0"
 indicatif = "0.18.0"
 indicatif-log-bridge = "0.2.3"
-ipc-channel = "0.22.0"
+ipc-channel = "0.23.2"
 itertools = "0.15.0"
 json-patch = "4.2.0"
 jsonschema = "0.46.2"
@@ -123,8 +124,6 @@ windows-sys = "0.61.2"
 xot = "0.31.2"
 xxhash-rust = "0.8.15"
 zip_archive = "1.2.2"
-
-smallvec = "=2.0.0-beta.3" # To avoid a rustc bug around trait impl coherence
 
 [patch.crates-io]
 glacier-texture = { git = "https://github.com/dafitius/GlacierFormats-rs" }

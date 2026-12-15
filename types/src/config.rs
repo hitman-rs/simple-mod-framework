@@ -9,7 +9,7 @@ use uuid::Uuid;
 
 use crate::{
 	HashMap,
-	common::{Game, ScriptError},
+	common::Game,
 	manifest::{ModID, ModOptionID, SemVer}
 };
 
@@ -17,12 +17,11 @@ use crate::{
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Type, better_rune_derive::Any)]
 #[serde(rename_all = "camelCase")]
 #[rune(item = ::simple_mod_framework)]
-#[rune_functions(Self::r_new)]
 #[rune(install_with = Self::rune_install)]
 pub struct Config {
 	pub game_path: Option<PathBuf>,
 
-	#[rune(get, set)]
+	#[rune(get)]
 	pub skip_intro: bool,
 
 	pub use_alternative_output_directory: Option<PathBuf>,
@@ -32,7 +31,7 @@ pub struct Config {
 	#[specta(type = std::collections::HashMap<ModID, std::collections::HashMap<ModOptionID, ModOptionValue>>)]
 	pub mod_options: HashMap<ModID, HashMap<ModOptionID, ModOptionValue>>,
 
-	#[rune(get, set)]
+	#[rune(get)]
 	pub developer_mode: bool,
 
 	pub online_services: bool,
@@ -42,11 +41,19 @@ pub struct Config {
 	#[specta(type = std::collections::HashMap<Uuid, ModProfile>)]
 	pub profiles: HashMap<Uuid, ModProfile>,
 
-	#[rune(get, set)]
+	#[rune(get)]
 	pub ui_locale: String,
 
-	#[rune(get, set)]
+	#[rune(get)]
 	pub boot_scene: Option<String>,
+
+	#[serde(default)]
+	#[specta(type = std::collections::HashMap<String, bool>)]
+	pub known_peacock_plugins: HashMap<String, bool>,
+
+	#[serde(default)]
+	#[specta(type = std::collections::HashMap<String, bool>)]
+	pub known_sdk_mods: HashMap<String, bool>,
 
 	/// GUI state irrelevant to the deploy process.
 	#[specta(type = std::collections::HashMap<String, Value>)]
@@ -54,31 +61,11 @@ pub struct Config {
 }
 
 impl Config {
-	#[rune::function(path = Self::new)]
-	fn r_new() -> Self {
-		Self::default()
-	}
-
 	fn rune_install(module: &mut rune::Module) -> Result<(), rune::ContextError> {
 		module.field_function(
 			&rune::runtime::Protocol::GET,
 			"deploy_order",
 			|s: &Self| -> Vec<String> { s.deploy_order.iter().map(|x| x.to_string()).collect() }
-		)?;
-
-		module.field_function(
-			&rune::runtime::Protocol::SET,
-			"deploy_order",
-			|s: &mut Self, value: Vec<String>| {
-				s.deploy_order = value
-					.into_iter()
-					.map(EcoString::from)
-					.map(ModID::try_from)
-					.collect::<Result<_, _>>()
-					.map_err(ScriptError::msg)
-					.inspect_err(|e| log::error!("Failed to set deploy_order: {}", e))
-					.unwrap_or_default();
-			}
 		)?;
 
 		module.field_function(
@@ -90,33 +77,6 @@ impl Config {
 					.into_iter()
 					.map(|(x, y)| (x.to_string(), y.into_iter().map(|(x, y)| (x.to_string(), y)).collect()))
 					.collect()
-			}
-		)?;
-
-		module.field_function(
-			&rune::runtime::Protocol::SET,
-			"mod_options",
-			|s: &mut Self,
-			 value: std::collections::HashMap<String, std::collections::HashMap<String, ModOptionValue>>| {
-				s.mod_options = value
-					.into_iter()
-					.map(|(x, y)| {
-						Ok::<_, ScriptError>((
-							ModID::try_from(EcoString::from(x)).map_err(ScriptError::msg)?,
-							y.into_iter()
-								.map(|(x, y)| {
-									Ok::<_, ScriptError>((
-										ModOptionID::try_from(EcoString::from(x)).map_err(ScriptError::msg)?,
-										y
-									))
-								})
-								.collect::<Result<_, _>>()
-								.map_err(ScriptError::msg)?
-						))
-					})
-					.collect::<Result<_, _>>()
-					.inspect_err(|e| log::error!("Failed to set mod_options: {}", e))
-					.unwrap_or_default();
 			}
 		)?;
 
@@ -138,6 +98,8 @@ impl Default for Config {
 			profiles: Default::default(),
 			ui_locale: "en".to_string(),
 			boot_scene: None,
+			known_peacock_plugins: Default::default(),
+			known_sdk_mods: Default::default(),
 			gui: Default::default()
 		}
 	}

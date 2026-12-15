@@ -736,7 +736,7 @@ impl<W: World + Progress + Output> State<W> {
 		self.world.finish_progress(spinner)?;
 		let spinner = self.world.start_spinner("Resolving", None, "weights")?;
 
-		for (_, _, added, removed) in partitions.iter_mut().filter(|(_, _, added, _)| !added.is_empty()) {
+		for (_, _, added, _) in partitions.iter_mut().filter(|(_, _, added, _)| !added.is_empty()) {
 			fn weight_val(ty: ReferenceType) -> NonZeroU8 {
 				match ty {
 					ReferenceType::Install => NonZeroU8::new(1).unwrap(),

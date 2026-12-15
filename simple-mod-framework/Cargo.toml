@@ -115,8 +115,6 @@ walkdir.workspace = true
 xot.workspace = true
 xxhash-rust = { workspace = true, features = ["xxh3"] }
 
-smallvec.workspace = true
-
 fern = { workspace = true, features = ["colored"], optional = true }
 tracing-subscriber = { workspace = true, features = [
     "smallvec",
@@ -126,12 +124,13 @@ tracing-subscriber = { workspace = true, features = [
 ], optional = true }
 tracing-error = { workspace = true, optional = true }
 mimalloc = { workspace = true, optional = true }
+blake3 = { workspace = true, optional = true }
 
 [build-dependencies]
 built = { version = "0.8.1", features = ["gix"] }
 
 [features]
-run = ["fern", "tracing-subscriber", "tracing-error", "mimalloc"]
+run = ["fern", "tracing-subscriber", "tracing-error", "mimalloc", "blake3"]
 rune-cli = ["rune/cli"]
 
 [[bin]]

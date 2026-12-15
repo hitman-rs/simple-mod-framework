@@ -94,19 +94,7 @@
 					const validation = await commands.rsValidateModFolder("extraction-2", true)
 
 					if (validation.result === "pass") {
-						const manifest = JSON.parse(await readTextFile(await join("extraction-2", "manifest.json")))
-
-						if (JSON.stringify(manifest).includes("peacockPlugins")) {
-							addingModDialog.hide()
-							finalisingMod = "extraction-2"
-							peacockPluginWarningDialog.show()
-							peacockPluginContinueDisabled = true
-							setTimeout(() => {
-								peacockPluginContinueDisabled = false
-							}, 10000)
-						} else {
-							await checkSDKMods("extraction-2")
-						}
+						await finaliseModInstall("extraction-2")
 					} else {
 						addingModDialog.hide()
 						await remove("extraction-2", { recursive: true })
@@ -121,19 +109,7 @@
 					const validation = await commands.rsValidateModFolder("extraction", false)
 
 					if (validation.result === "pass") {
-						const manifest = JSON.parse(await readTextFile(await join("extraction", "manifest.json")))
-
-						if (JSON.stringify(manifest).includes("peacockPlugins")) {
-							addingModDialog.hide()
-							finalisingMod = "extraction"
-							peacockPluginWarningDialog.show()
-							peacockPluginContinueDisabled = true
-							setTimeout(() => {
-								peacockPluginContinueDisabled = false
-							}, 10000)
-						} else {
-							await checkSDKMods("extraction")
-						}
+						await finaliseModInstall("extraction")
 					} else {
 						addingModDialog.hide()
 						await remove("extraction", { recursive: true })
@@ -145,30 +121,12 @@
 		}
 	}
 
-	async function checkSDKMods(modFolder: string) {
-		const manifest = JSON.parse(await readTextFile(await join(modFolder, "manifest.json")))
-
-		if (JSON.stringify(manifest).includes("sdkMods")) {
-			addingModDialog.hide()
-			finalisingMod = modFolder
-			sdkModWarningDialog.show()
-			sdkModContinueDisabled = true
-			setTimeout(() => {
-				sdkModContinueDisabled = false
-			}, 10000)
-		} else {
-			addingModDialog.show()
-			await finaliseModInstall(modFolder)
-		}
-	}
-
 	async function finaliseModInstall(modFolder: string) {
 		addingModProgressText = "Copying mod files"
 		const manifest = JSON.parse(await readTextFile(await join(modFolder, "manifest.json")))
 
 		if (await exists(await join("Mods", manifest.id))) {
 			await remove(await join("Mods", manifest.id), { recursive: true })
-			await updateModList()
 		}
 
 		await commands.rsCopyFolder(modFolder, await join("Mods", manifest.id))
@@ -176,6 +134,7 @@
 
 		await remove(modFolder, { recursive: true })
 
+		await updateModList()
 		addingModDialog.hide()
 
 		void checkModUpdate(manifest.id)
@@ -310,12 +269,6 @@
 
 	let showDropHint = $state(false)
 
-	let finalisingMod = $state("")
-	let peacockPluginWarningDialog: any = $state()
-	let peacockPluginContinueDisabled = $state(false)
-	let sdkModWarningDialog: any = $state()
-	let sdkModContinueDisabled = $state(false)
-
 	async function needRedeploy(config: Config) {
 		if (config.gamePath) {
 			const summaryPath = await join(await localDataDir(), "Simple Mod Framework", "deployments", md5(await commands.rsCanonicalizePath(config.gamePath)), "summary.json")
@@ -341,49 +294,6 @@
 		() => void needRedeploy(config).then((res) => (needToRedeploy = res))
 	)
 </script>
-
-<sl-dialog label={m.PeacockPluginWarning()} bind:this={peacockPluginWarningDialog}>
-	<p>{m.PeacockPluginWarningDesc()}</p>
-	<div slot="footer">
-		<sl-button
-			variant="danger"
-			disabled={peacockPluginContinueDisabled}
-			onclick={async () => {
-				peacockPluginWarningDialog.hide()
-				await checkSDKMods(finalisingMod)
-			}}>{peacockPluginContinueDisabled ? m.ButtonTemporarilyDisabled() : m.ContinueButton()}</sl-button
-		>
-		<sl-button
-			variant="default"
-			onclick={async () => {
-				peacockPluginWarningDialog.hide()
-				await remove(finalisingMod, { recursive: true })
-			}}>{m.CancelButton()}</sl-button
-		>
-	</div>
-</sl-dialog>
-
-<sl-dialog label={m.SDKModWarning()} bind:this={sdkModWarningDialog}>
-	<p>{m.SDKModWarningDesc()}</p>
-	<div slot="footer">
-		<sl-button
-			variant="danger"
-			disabled={sdkModContinueDisabled}
-			onclick={async () => {
-				sdkModWarningDialog.hide()
-				addingModDialog.show()
-				await finaliseModInstall(finalisingMod)
-			}}>{sdkModContinueDisabled ? m.ButtonTemporarilyDisabled() : m.ContinueButton()}</sl-button
-		>
-		<sl-button
-			variant="default"
-			onclick={async () => {
-				sdkModWarningDialog.hide()
-				await remove(finalisingMod, { recursive: true })
-			}}>{m.CancelButton()}</sl-button
-		>
-	</div>
-</sl-dialog>
 
 <sl-dialog label={m.ModName()} bind:this={rpkgModNameDialog}>
 	<sl-input label={m.EnterModName()} value={rpkgModName} oninput={(evt) => (rpkgModName = evt.target.value)}></sl-input>
@@ -459,7 +369,10 @@
 			</sl-input>
 		</div>
 		<div class="mt-4 pr-4">
-			{#await config.gamePath ? commands.rsDetectGame(config.gamePath).then((a) => (a ? [a.version, a.platform] : null)) : null then selectedGame}
+			{#await config.gamePath ? commands
+						.rsDetectGame(config.gamePath)
+						.then((a) => (a ? [a.version, a.platform] : null))
+						.catch(() => null) : null then selectedGame}
 				{#await Promise.all(allMods.map((a) => getModManifest(a))) then manifests}
 					<Masonry
 						style="justify-content: start"

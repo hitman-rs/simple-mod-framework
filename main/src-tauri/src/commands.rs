@@ -2,7 +2,8 @@ use std::{
 	fs::{self, File},
 	io::{BufRead, BufReader},
 	path::{Path, PathBuf},
-	process::Command
+	process::Command,
+	sync::Mutex
 };
 
 use base64::Engine;
@@ -13,14 +14,17 @@ use glacier_commons::{
 	game_detection::{GameInstall, detect_installs},
 	metadata::ResourceMetadata
 };
-use ipc_channel::{IpcError, TryRecvError, ipc::IpcOneShotServer};
+use ipc_channel::{
+	IpcError, TryRecvError,
+	ipc::{IpcOneShotServer, IpcSender}
+};
 use rpkg_rs::resource::resource_package::ResourcePackage;
 use schemars::schema_for;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, to_value};
 use simple_mod_framework::{
 	APP_VERSION, EXPERIMENT,
-	run::DeployMessage,
+	run::{DeployIncomingMessage, DeployMessage},
 	scripts::{ConditionContext, eval_condition},
 	update_checking::{
 		get_github_changelog, get_github_download_url, get_github_version, get_latest_smf_version,
@@ -67,10 +71,16 @@ fn no_window(command: &mut Command) -> &mut Command {
 	}
 }
 
+struct DeployIPCSender {
+	tx: Mutex<Option<ipc_channel::ipc::IpcSender<Vec<u8>>>>
+}
+
 #[try_fn]
 #[tauri::command]
 #[specta::specta]
 pub fn rs_deploy(app: AppHandle) -> Result<(), String> {
+	app.manage(DeployIPCSender { tx: None.into() });
+
 	let (ipc, ipc_name) = IpcOneShotServer::<Vec<u8>>::new().map_err(|x| format!("{x:?}"))?;
 
 	let reader = duct::cmd!(
@@ -95,14 +105,27 @@ pub fn rs_deploy(app: AppHandle) -> Result<(), String> {
 			let x: Result<_> = try_block! {
 				let (rx, msg) = ipc.accept()?;
 
-				DeployIPCMessages(vec![serde_brief::from_slice(&msg)?]).emit(&app)?;
+				let msg = serde_brief::from_slice(&msg)?;
+				if let DeployMessage::ReverseIpc { name } = &msg {
+					let sender = IpcSender::connect(name.to_owned())?;
+					sender.send(serde_brief::to_vec(&DeployIncomingMessage::Hello)?)?;
+					app.state::<DeployIPCSender>().tx.lock().unwrap().replace(sender);
+				}
+				DeployIPCMessages(vec![msg]).emit(&app)?;
 
 				let mut received: Vec<DeployMessage> = vec![];
 				let mut last_emit = std::time::Instant::now();
 				loop {
 					match rx.try_recv_timeout(std::time::Duration::from_millis(10)) {
 						Ok(msg) => {
-							received.push(serde_brief::from_slice(&msg)?);
+							let msg = serde_brief::from_slice(&msg)?;
+							if let DeployMessage::ReverseIpc { name } = &msg {
+								let sender = IpcSender::connect(name.to_owned())?;
+								sender.send(serde_brief::to_vec(&DeployIncomingMessage::Hello)?)?;
+								app.state::<DeployIPCSender>().tx.lock().unwrap().replace(sender);
+							}
+							received.push(msg);
+
 							if last_emit.elapsed() > std::time::Duration::from_millis(20) {
 								DeployIPCMessages(std::mem::take(&mut received)).emit(&app)?;
 								last_emit = std::time::Instant::now();
@@ -116,11 +139,17 @@ pub fn rs_deploy(app: AppHandle) -> Result<(), String> {
 							}
 						}
 
-						Err(TryRecvError::IpcError(IpcError::Disconnected)) => break,
+						Err(TryRecvError::IpcError(IpcError::Disconnected)) => {
+							DeployIPCMessages(std::mem::take(&mut received)).emit(&app)?;
+							break
+						},
+
 						Err(TryRecvError::IpcError(e)) => Err(eyre!("IPC error: {e:?}"))?
 					}
 				}
 			};
+
+			app.state::<DeployIPCSender>().tx.lock().unwrap().take();
 
 			if let Err(e) = x
 				&& e.downcast_ref::<IpcError>()
@@ -148,10 +177,27 @@ pub fn rs_deploy(app: AppHandle) -> Result<(), String> {
 			.emit(&app)?;
 		};
 
+		app.state::<DeployIPCSender>().tx.lock().unwrap().take();
+
 		if let Err(e) = x {
 			DeployError(format!("{e:?}")).emit(&app).unwrap();
 		}
 	});
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn rs_send_deploy_message(app: AppHandle, message: DeployIncomingMessage) -> Result<(), String> {
+	app.state::<DeployIPCSender>()
+		.tx
+		.lock()
+		.unwrap()
+		.as_ref()
+		.ok_or_else(|| "No IPC sender available".into())
+		.and_then(|tx| {
+			tx.send(serde_brief::to_vec(&message).map_err(|x| format!("{x:?}"))?)
+				.map_err(|x| format!("{x:?}"))
+		})
 }
 
 #[tauri::command]
@@ -192,26 +238,15 @@ pub async fn rs_save_debug_profile() -> Result<(), String> {
 
 #[tauri::command]
 #[specta::specta]
-pub fn rs_extract_rpkg(
-	app: AppHandle,
-	game_path: PathBuf,
-	rpkg_path: PathBuf,
-	to_folder: PathBuf
-) -> Result<(), String> {
+pub fn rs_extract_rpkg(game_path: PathBuf, rpkg_path: PathBuf, to_folder: PathBuf) -> Result<(), String> {
 	let x: Result<_> = try_block! {
-		let game = if let Some(game) = app.try_state::<GameContext>() {
-			game
-		} else {
-			app.manage(GameContext::from_game(
-				detect_game(game_path)
-					.wrap_err("Couldn't detect game")?
-					.ok_or_eyre("No game detected")?,
-				&NoDiagnostics,
-				false
-			)?);
-
-			app.state::<GameContext>()
-		};
+		let game = GameContext::from_game(
+			detect_game(game_path)
+				.wrap_err("Couldn't detect game")?
+				.ok_or_eyre("No game detected")?,
+			&NoDiagnostics,
+			false
+		)?;
 
 		fs::create_dir_all(&to_folder)?;
 
@@ -467,13 +502,21 @@ pub fn rs_validate_string_option(option: StringOptionValidation, value: String) 
 #[tauri::command]
 #[specta::specta]
 pub async fn rs_detect_game(path: PathBuf) -> Result<Option<Game>, String> {
-	detect_game(path).map_err(|x| format!("{:?}", x))
+	detect_game(path).map_err(|e| {
+		lazy_regex::regex_replace_all!(r"^ *Location:\r?\n.*(\r?\n\r?\n|$)"m, &format!("{e:?}"), "")
+			.trim()
+			.into()
+	})
 }
 
 #[tauri::command]
 #[specta::specta]
 pub async fn rs_detect_game_installs() -> Result<Vec<GameInstall>, String> {
-	detect_installs().map_err(|x| format!("{:?}", x))
+	detect_installs().map_err(|e| {
+		lazy_regex::regex_replace_all!(r"^ *Location:\r?\n.*(\r?\n\r?\n|$)"m, &format!("{e:?}"), "")
+			.trim()
+			.into()
+	})
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, Type, Event)]
@@ -488,19 +531,13 @@ pub async fn rs_upgrade_mod(
 	mod_folder: PathBuf
 ) -> Result<(), String> {
 	async_runtime::spawn_blocking(move || {
-		let game = if let Some(game) = app.try_state::<GameContext>() {
-			game
-		} else {
-			app.manage(GameContext::from_game(
-				detect_game(game_path)
-					.wrap_err("Couldn't detect game")?
-					.ok_or_eyre("No game detected")?,
-				&NoDiagnostics,
-				false
-			)?);
-
-			app.state::<GameContext>()
-		};
+		let game = GameContext::from_game(
+			detect_game(game_path)
+				.wrap_err("Couldn't detect game")?
+				.ok_or_eyre("No game detected")?,
+			&NoDiagnostics,
+			false
+		)?;
 
 		let tthl = if let Some(tthl) = app.try_state::<tonytools::hashlist::HashList>() {
 			tthl

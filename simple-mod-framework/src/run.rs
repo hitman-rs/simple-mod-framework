@@ -6,7 +6,7 @@ use std::{
 	ops::Deref,
 	path::{Path, PathBuf},
 	process::ExitCode,
-	sync::Arc,
+	sync::{Arc, Mutex},
 	time::{Instant, SystemTime, UNIX_EPOCH}
 };
 
@@ -22,7 +22,7 @@ use fn_wrap_err::wrap_err;
 use glacier_commons::hash_list::HASH_LIST;
 use indicatif::MultiProgress;
 use indicatif_log_bridge::LogWrapper;
-use ipc_channel::ipc::IpcSender;
+use ipc_channel::ipc::{IpcOneShotServer, IpcReceiver, IpcSender};
 use lazy_regex::regex_replace_all;
 use pico_args::Arguments;
 use relative_path::{RelativePath, RelativePathBuf};
@@ -180,6 +180,10 @@ impl PanicMessage for PanicReporter {
 #[derive(Serialize, Deserialize, Type, Debug, Clone)]
 #[serde(tag = "type", content = "data", rename_all = "camelCase")]
 pub enum DeployMessage {
+	ReverseIpc {
+		name: String
+	},
+
 	Diagnostic {
 		data: DiagnosticKind,
 		target: DiagnosticTarget,
@@ -209,12 +213,28 @@ pub enum DeployMessage {
 		id: u64
 	},
 
-	UnrecognisedGameVersion
+	AskSDKModApproval {
+		path: PathBuf
+	},
+
+	AskPeacockPluginApproval {
+		path: PathBuf
+	}
+}
+
+#[derive(Serialize, Deserialize, Type, Debug, Clone)]
+#[serde(tag = "type", content = "data", rename_all = "camelCase")]
+pub enum DeployIncomingMessage {
+	Hello,
+	Approved,
+	NotApproved
 }
 
 pub struct IPCWrapper<W> {
+	pub known_sdk_mods: Mutex<HashMap<String, bool>>,
 	pub world: W,
-	pub ipc: Option<IpcSender<Vec<u8>>>
+	pub ipc: Option<IpcSender<Vec<u8>>>,
+	pub ipc_receiver: Option<Mutex<IpcReceiver<Vec<u8>>>>
 }
 
 impl<W: Mods> Mods for IPCWrapper<W> {
@@ -251,10 +271,48 @@ impl<W: ModsWritable> ModsWritable for IPCWrapper<W> {
 impl<W: Output> Output for IPCWrapper<W> {
 	delegate! {
 		to self.world {
-			fn emit_sdk_mod(&self, name: String, path: PathBuf) -> Result<()>;
 			fn emit_package_definition(&self, package_definition: String) -> Result<()>;
 			fn emit_thumbs(&self, thumbs: String) -> Result<()>;
 			fn emit_rpkg(&self, package: (PartitionId, PatchId), contents: &[u8]) -> Result<()>;
+		}
+	}
+
+	fn emit_sdk_mod(&self, name: String, path: PathBuf) -> Result<()> {
+		let hash = blake3::hash(&fs::read(&path)?).to_string();
+
+		let mut known_sdk_mods = self.known_sdk_mods.lock().unwrap();
+		if !known_sdk_mods.contains_key(&hash)
+			&& let Some(ipc) = &self.ipc
+			&& let Some(ipc_receiver) = &self.ipc_receiver
+		{
+			let approved = {
+				let ipc_receiver = ipc_receiver.lock().unwrap();
+				ipc.send(serde_brief::to_vec(&DeployMessage::AskSDKModApproval {
+					path: path.to_owned()
+				})?)?;
+				let response: DeployIncomingMessage = serde_brief::from_slice(&ipc_receiver.recv()?)?;
+				matches!(response, DeployIncomingMessage::Approved)
+			};
+
+			known_sdk_mods.insert(hash.to_owned(), approved);
+
+			let mut config: Config = from_slice(&fs::read("config.json").wrap_err("Couldn't read config.json")?)
+				.wrap_err("Couldn't parse config.json")?;
+
+			config.known_sdk_mods.insert(hash.to_owned(), approved);
+
+			fs::write("config.json", format_json(&serde_json::to_string(&config)?)?)
+				.wrap_err("Couldn't write new config")?;
+		}
+
+		if known_sdk_mods.get(&hash).copied().unwrap_or(false) {
+			self.world.emit_sdk_mod(name, path)
+		} else {
+			log::info!(
+				"The SDK mod {name} at {} was not approved and will not be deployed.",
+				path.display()
+			);
+			Ok(())
 		}
 	}
 }
@@ -362,21 +420,19 @@ async fn initialise(
 		|| {
 			let ipc = ipc_name.map(IpcSender::connect).transpose()?;
 
+			let ipc_receiver = if let Some(ipc) = &ipc {
+				let (server, name) = IpcOneShotServer::<Vec<u8>>::new()?;
+				ipc.send(serde_brief::to_vec(&DeployMessage::ReverseIpc { name })?)?;
+				let (ipc_receiver, _) = server.accept()?;
+				Some(ipc_receiver.into())
+			} else {
+				None
+			};
+
 			let mods = Filesystem::new("Mods")?;
 			let diagnostics = LogDiagnostics;
 
-			let Some(game) = (match detect_game(game_path) {
-				Ok(x) => x,
-				Err(e) => {
-					if e.downcast_ref::<IntentionalHalt>().is_some()
-						&& let Some(ipc) = &ipc
-					{
-						ipc.send(serde_brief::to_vec(&DeployMessage::UnrecognisedGameVersion)?)?;
-					}
-
-					return Err(e);
-				}
-			}) else {
+			let Some(game) = detect_game(game_path)? else {
 				intentional_halt!(
 					"Couldn't find any game executable in the game path! The framework may be misconfigured, or in \
 					 the wrong folder."
@@ -403,7 +459,9 @@ async fn initialise(
 					diagnostics,
 					progress
 				},
-				ipc
+				known_sdk_mods: Mutex::new(config.known_sdk_mods.to_owned()),
+				ipc,
+				ipc_receiver
 			});
 
 			let game = Arc::new(game);
@@ -415,7 +473,7 @@ async fn initialise(
 	hash_list_result?;
 	let (game, world) = world_result?;
 
-	let config = Arc::new(config);
+	let mut config = Arc::new(config);
 
 	log::info!("Loading cache");
 
@@ -436,6 +494,44 @@ async fn initialise(
 	)?;
 
 	cache.gc(&deploy_graph);
+
+	for path in peacock_plugins.clone() {
+		let hash = blake3::hash(&fs::read(&path)?).to_string();
+
+		if !config.known_peacock_plugins.contains_key(&hash)
+			&& let Some(ipc) = &world.ipc
+			&& let Some(ipc_receiver) = &world.ipc_receiver
+		{
+			let approved = {
+				let ipc_receiver = ipc_receiver.lock().unwrap();
+				ipc.send(serde_brief::to_vec(&DeployMessage::AskPeacockPluginApproval {
+					path: path.to_owned()
+				})?)?;
+				let response: DeployIncomingMessage = serde_brief::from_slice(&ipc_receiver.recv()?)?;
+				matches!(response, DeployIncomingMessage::Approved)
+			};
+
+			Arc::make_mut(&mut config)
+				.known_peacock_plugins
+				.insert(hash.to_owned(), approved);
+
+			let mut config: Config = from_slice(&fs::read("config.json").wrap_err("Couldn't read config.json")?)
+				.wrap_err("Couldn't parse config.json")?;
+
+			config.known_peacock_plugins.insert(hash.to_owned(), approved);
+
+			fs::write("config.json", format_json(&serde_json::to_string(&config)?)?)
+				.wrap_err("Couldn't write new config")?;
+		}
+
+		if !config.known_peacock_plugins.get(&hash).copied().unwrap_or(false) {
+			log::info!(
+				"The Peacock plugin at {} was not approved and will not be deployed.",
+				path.display()
+			);
+			peacock_plugins.retain(|x| *x != path);
+		}
+	}
 
 	let mut state = {
 		let _span = tracing::info_span!("Initialising state").entered();
@@ -671,7 +767,7 @@ pub fn init_globals() -> Result<(Option<MultiProgress>, Arc<dyn Progress + Send 
 	tracing::dispatcher::set_global_default(if Arguments::from_env().contains("--profile") {
 		tracing_subscriber::registry()
 			.with(ErrorLayer::default())
-			.with(PerfettoLayer::new(std::sync::Mutex::new(File::create(
+			.with(PerfettoLayer::new(Mutex::new(File::create(
 				dirs::data_local_dir()
 					.ok_or_eyre("No app data directory found")?
 					.join("Simple Mod Framework")

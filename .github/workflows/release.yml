@@ -234,6 +234,8 @@ jobs:
                   SMF_RELEASE_BUILD: 1
                   VCPKG_ROOT: "${{ github.workspace }}/vcpkg"
               run: |
+                  cargo pgo build -- --bin simple-mod-framework-main -F custom-protocol
+
                   # Try to acquire a lock on the game files or wait and keep retrying until we can.
                   $lock = $null
                   while ($null -eq $lock) {
@@ -246,12 +248,9 @@ jobs:
                   }
 
                   try {
-                      & .\target\release\simple-mod-framework-test.exe prepare .\.github\pgo-config.json
-                      mkdir .\target\x86_64-pc-windows-msvc\release -Force
-                      copy .\target\release\tonytools_hash_list.hmla .\target\x86_64-pc-windows-msvc\release\tonytools_hash_list.hmla
-                      copy .\target\release\config.json .\target\x86_64-pc-windows-msvc\release\config.json
-                      robocopy .\target\release\Mods .\target\x86_64-pc-windows-msvc\release\Mods /MIR /MT:32 /LOG:NUL; if ($lastexitcode -lt 8) { $global:LASTEXITCODE = $null }
-                      cargo pgo build -- --bin simple-mod-framework-main -F custom-protocol
+                      copy .\target\release\qnjs.exe .\target\x86_64-pc-windows-msvc\release\qnjs.exe
+                      copy .\target\release\simple-mod-framework-test.exe .\target\x86_64-pc-windows-msvc\release\simple-mod-framework-test.exe
+                      & .\target\x86_64-pc-windows-msvc\release\simple-mod-framework-test.exe prepare .\.github\pgo-config.json
                       & .\target\x86_64-pc-windows-msvc\release\simple-mod-framework-main.exe deploy
                   }
                   finally {

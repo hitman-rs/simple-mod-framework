@@ -623,6 +623,95 @@
         }
       }
     },
+    "ApproveButton" : {
+      "comment" : "Button label",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Approve"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approve"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Approve"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Approve"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Approve"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Approve"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Approve"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Approve"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Approve"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Approve"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Approve"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Approve"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Approve"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Approve"
+          }
+        }
+      }
+    },
     "AvailableMods" : {
       "comment" : "Heading",
       "localizations" : {
@@ -11252,182 +11341,6 @@
         }
       }
     },
-    "PeacockPluginUpdateWarning" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Peacock-Plugins der Mod haben sich geändert"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mod's Peacock plugins have changed"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Mod's Peacock plugins have changed"
-          }
-        },
-        "es-MX" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Mod's Peacock plugins have changed"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les plugins Peacock du mod ont changé"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Mod's Peacock plugins have changed"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Mod's Peacock plugins have changed"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Mod's Peacock plugins have changed"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Mod's Peacock plugins have changed"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Mod's Peacock plugins have changed"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Плагины Peacock используемые модификацией были изменены"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Mod's Peacock plugins have changed"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "模组的 Peacock 插件已更改"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "模組的 Peacock 外掛程式已變更"
-          }
-        }
-      }
-    },
-    "PeacockPluginUpdateWarningDesc" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die in dieser Mod enthaltenen Peacock-Plugins haben sich geändert, oder es wurden neue Plugins hinzugefügt. Wenn Sie den Peacock-Server-Emulator nach dem Anwenden dieser Mod verwenden, können diese Plugins eigenen Code ausführen. Dadurch erhält der Autor der Mod die vollständige Kontrolle über Ihren PC. Stellen Sie sicher, dass Sie den Entwicklern dieser Mod sowie der Quelle, von der Sie sie ursprünglich heruntergeladen haben, vertrauen. Sind Sie sicher, dass Sie diese Mod aktualisieren möchten?"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The Peacock plugins included with this mod have changed, or new plugins have been introduced. If you use the Peacock server emulator after applying this mod, its plugins will be able to run their own code, giving the mod's author complete control over your PC. Make sure you trust whoever developed this mod, and wherever you originally downloaded it from. Are you sure you want to update this mod?"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "The Peacock plugins included with this mod have changed, or new plugins have been introduced. If you use the Peacock server emulator after applying this mod, its plugins will be able to run their own code, giving the mod's author complete control over your PC. Make sure you trust whoever developed this mod, and wherever you originally downloaded it from. Are you sure you want to update this mod?"
-          }
-        },
-        "es-MX" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "The Peacock plugins included with this mod have changed, or new plugins have been introduced. If you use the Peacock server emulator after applying this mod, its plugins will be able to run their own code, giving the mod's author complete control over your PC. Make sure you trust whoever developed this mod, and wherever you originally downloaded it from. Are you sure you want to update this mod?"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les plugins Peacock inclus avec ce mod ont changé, ou de nouveaux plugins ont été introduits. Si vous utilisez l'émulateur de serveur Peacock après avoir appliqué ce mod, ses plugins seront en mesure d'exécuter leur propre code, en donnant à l'auteur du mod le contrôle complet sur votre PC. Assurez-vous de faire confiance à ceux qui ont développé ce mod et d'où vous l'avez téléchargé initialement. Êtes-vous sûr de vouloir mettre à jour ce mod ?"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "The Peacock plugins included with this mod have changed, or new plugins have been introduced. If you use the Peacock server emulator after applying this mod, its plugins will be able to run their own code, giving the mod's author complete control over your PC. Make sure you trust whoever developed this mod, and wherever you originally downloaded it from. Are you sure you want to update this mod?"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "The Peacock plugins included with this mod have changed, or new plugins have been introduced. If you use the Peacock server emulator after applying this mod, its plugins will be able to run their own code, giving the mod's author complete control over your PC. Make sure you trust whoever developed this mod, and wherever you originally downloaded it from. Are you sure you want to update this mod?"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "The Peacock plugins included with this mod have changed, or new plugins have been introduced. If you use the Peacock server emulator after applying this mod, its plugins will be able to run their own code, giving the mod's author complete control over your PC. Make sure you trust whoever developed this mod, and wherever you originally downloaded it from. Are you sure you want to update this mod?"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "The Peacock plugins included with this mod have changed, or new plugins have been introduced. If you use the Peacock server emulator after applying this mod, its plugins will be able to run their own code, giving the mod's author complete control over your PC. Make sure you trust whoever developed this mod, and wherever you originally downloaded it from. Are you sure you want to update this mod?"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "The Peacock plugins included with this mod have changed, or new plugins have been introduced. If you use the Peacock server emulator after applying this mod, its plugins will be able to run their own code, giving the mod's author complete control over your PC. Make sure you trust whoever developed this mod, and wherever you originally downloaded it from. Are you sure you want to update this mod?"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Плагины Peacock, включенные в этот мод, были изменены или были добавлены новые. Если вы используете эмулятор сервера Peacock после применения этого мода, его плагины смогут запустить свой собственный код, давая автору полный контроль над вашим ПК. Убедитесь, что вы доверяете тому, кто разработал этот мод, месту откуда вы его скачали. Вы уверены, что хотите обновить этот мод?"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "The Peacock plugins included with this mod have changed, or new plugins have been introduced. If you use the Peacock server emulator after applying this mod, its plugins will be able to run their own code, giving the mod's author complete control over your PC. Make sure you trust whoever developed this mod, and wherever you originally downloaded it from. Are you sure you want to update this mod?"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此模组包含的 Peacock 插件已更改，或新插件已启用。如果您在应用此模组后使用了 Peacock 模拟服务器， 它的插件将能够运行自己的代码，让模组作者完全控制您的 PC。请确保您信任此模组的开发者以及下载来源。您确定要更新这个模组吗？"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此模組隨附的 Peacock 外掛程式已發生變更，或引入了新外掛程式。如果您在安裝此模組後使用 Peacock 伺服器模擬器，其外掛程式將能夠運行自身程式碼，從而使模組作者能夠完全控制您的電腦。請務必確保您信任該模組的開發者及其原始下載來源。您確定要更新此模組嗎？"
-          }
-        }
-      }
-    },
     "PeacockPluginWarning" : {
       "localizations" : {
         "de" : {
@@ -11439,19 +11352,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mod contains Peacock plugins"
+            "value" : "Mod requests to install a Peacock plugin"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Mod contains Peacock plugins"
+            "value" : "Mod requests to install a Peacock plugin"
           }
         },
         "es-MX" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Mod contains Peacock plugins"
+            "value" : "Mod requests to install a Peacock plugin"
           }
         },
         "fr" : {
@@ -11463,31 +11376,31 @@
         "it" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Mod contains Peacock plugins"
+            "value" : "Mod requests to install a Peacock plugin"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Mod contains Peacock plugins"
+            "value" : "Mod requests to install a Peacock plugin"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Mod contains Peacock plugins"
+            "value" : "Mod requests to install a Peacock plugin"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Mod contains Peacock plugins"
+            "value" : "Mod requests to install a Peacock plugin"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Mod contains Peacock plugins"
+            "value" : "Mod requests to install a Peacock plugin"
           }
         },
         "ru" : {
@@ -11499,7 +11412,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Mod contains Peacock plugins"
+            "value" : "Mod requests to install a Peacock plugin"
           }
         },
         "zh-Hans" : {
@@ -11527,19 +11440,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This mod contains Peacock plugins; if you use the Peacock server emulator after applying this mod, its plugins will be able to run their own code, giving the mod's author complete control over your PC. Make sure you trust whoever developed this mod, and wherever you downloaded it from. Are you sure you want to add this mod?"
+            "value" : "A mod is requesting to install a Peacock plugin. If you approve this, and use the Peacock server emulator afterwards, the mod's plugins will be able to run their own code, giving the mod's author complete control over your PC. Make sure you trust whoever developed this mod, and wherever you downloaded it from. The plugin is located at:"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "This mod contains Peacock plugins; if you use the Peacock server emulator after applying this mod, its plugins will be able to run their own code, giving the mod's author complete control over your PC. Make sure you trust whoever developed this mod, and wherever you downloaded it from. Are you sure you want to add this mod?"
+            "value" : "A mod is requesting to install a Peacock plugin. If you approve this, and use the Peacock server emulator afterwards, the mod's plugins will be able to run their own code, giving the mod's author complete control over your PC. Make sure you trust whoever developed this mod, and wherever you downloaded it from. The plugin is located at:"
           }
         },
         "es-MX" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "This mod contains Peacock plugins; if you use the Peacock server emulator after applying this mod, its plugins will be able to run their own code, giving the mod's author complete control over your PC. Make sure you trust whoever developed this mod, and wherever you downloaded it from. Are you sure you want to add this mod?"
+            "value" : "A mod is requesting to install a Peacock plugin. If you approve this, and use the Peacock server emulator afterwards, the mod's plugins will be able to run their own code, giving the mod's author complete control over your PC. Make sure you trust whoever developed this mod, and wherever you downloaded it from. The plugin is located at:"
           }
         },
         "fr" : {
@@ -11551,31 +11464,31 @@
         "it" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "This mod contains Peacock plugins; if you use the Peacock server emulator after applying this mod, its plugins will be able to run their own code, giving the mod's author complete control over your PC. Make sure you trust whoever developed this mod, and wherever you downloaded it from. Are you sure you want to add this mod?"
+            "value" : "A mod is requesting to install a Peacock plugin. If you approve this, and use the Peacock server emulator afterwards, the mod's plugins will be able to run their own code, giving the mod's author complete control over your PC. Make sure you trust whoever developed this mod, and wherever you downloaded it from. The plugin is located at:"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "This mod contains Peacock plugins; if you use the Peacock server emulator after applying this mod, its plugins will be able to run their own code, giving the mod's author complete control over your PC. Make sure you trust whoever developed this mod, and wherever you downloaded it from. Are you sure you want to add this mod?"
+            "value" : "A mod is requesting to install a Peacock plugin. If you approve this, and use the Peacock server emulator afterwards, the mod's plugins will be able to run their own code, giving the mod's author complete control over your PC. Make sure you trust whoever developed this mod, and wherever you downloaded it from. The plugin is located at:"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "This mod contains Peacock plugins; if you use the Peacock server emulator after applying this mod, its plugins will be able to run their own code, giving the mod's author complete control over your PC. Make sure you trust whoever developed this mod, and wherever you downloaded it from. Are you sure you want to add this mod?"
+            "value" : "A mod is requesting to install a Peacock plugin. If you approve this, and use the Peacock server emulator afterwards, the mod's plugins will be able to run their own code, giving the mod's author complete control over your PC. Make sure you trust whoever developed this mod, and wherever you downloaded it from. The plugin is located at:"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "This mod contains Peacock plugins; if you use the Peacock server emulator after applying this mod, its plugins will be able to run their own code, giving the mod's author complete control over your PC. Make sure you trust whoever developed this mod, and wherever you downloaded it from. Are you sure you want to add this mod?"
+            "value" : "A mod is requesting to install a Peacock plugin. If you approve this, and use the Peacock server emulator afterwards, the mod's plugins will be able to run their own code, giving the mod's author complete control over your PC. Make sure you trust whoever developed this mod, and wherever you downloaded it from. The plugin is located at:"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "This mod contains Peacock plugins; if you use the Peacock server emulator after applying this mod, its plugins will be able to run their own code, giving the mod's author complete control over your PC. Make sure you trust whoever developed this mod, and wherever you downloaded it from. Are you sure you want to add this mod?"
+            "value" : "A mod is requesting to install a Peacock plugin. If you approve this, and use the Peacock server emulator afterwards, the mod's plugins will be able to run their own code, giving the mod's author complete control over your PC. Make sure you trust whoever developed this mod, and wherever you downloaded it from. The plugin is located at:"
           }
         },
         "ru" : {
@@ -11587,7 +11500,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "This mod contains Peacock plugins; if you use the Peacock server emulator after applying this mod, its plugins will be able to run their own code, giving the mod's author complete control over your PC. Make sure you trust whoever developed this mod, and wherever you downloaded it from. Are you sure you want to add this mod?"
+            "value" : "A mod is requesting to install a Peacock plugin. If you approve this, and use the Peacock server emulator afterwards, the mod's plugins will be able to run their own code, giving the mod's author complete control over your PC. Make sure you trust whoever developed this mod, and wherever you downloaded it from. The plugin is located at:"
           }
         },
         "zh-Hans" : {
@@ -12044,6 +11957,95 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你可以透過從 Nexus 重新下載來更新此模組。"
+          }
+        }
+      }
+    },
+    "RejectButton" : {
+      "comment" : "Button label",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Reject"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reject"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Reject"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Reject"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Reject"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Reject"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Reject"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Reject"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Reject"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Reject"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Reject"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Reject"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Reject"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Reject"
           }
         }
       }
@@ -13034,19 +13036,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mod contains SDK mods"
+            "value" : "Mod requests to install an SDK mod"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Mod contains SDK mods"
+            "value" : "Mod requests to install an SDK mod"
           }
         },
         "es-MX" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Mod contains SDK mods"
+            "value" : "Mod requests to install an SDK mod"
           }
         },
         "fr" : {
@@ -13058,31 +13060,31 @@
         "it" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Mod contains SDK mods"
+            "value" : "Mod requests to install an SDK mod"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Mod contains SDK mods"
+            "value" : "Mod requests to install an SDK mod"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Mod contains SDK mods"
+            "value" : "Mod requests to install an SDK mod"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Mod contains SDK mods"
+            "value" : "Mod requests to install an SDK mod"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Mod contains SDK mods"
+            "value" : "Mod requests to install an SDK mod"
           }
         },
         "ru" : {
@@ -13094,7 +13096,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Mod contains SDK mods"
+            "value" : "Mod requests to install an SDK mod"
           }
         },
         "zh-Hans" : {
@@ -13122,19 +13124,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This mod contains ZHMModSDK mods. When you run the game, its DLLs will be able to run their own code, giving the mod's author complete control over your PC. Make sure you trust whoever developed this mod, and wherever you downloaded it from. Are you sure you want to add this mod?"
+            "value" : "A mod is requesting to install a ZHMModSDK mod. If you approve this, when you run the game, the mod's DLLs will be able to run their own code, giving the mod's author complete control over your PC. You should only approve this if the SDK mod's source code is public and you trust the author. The SDK mod is located at:"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "This mod contains ZHMModSDK mods. When you run the game, its DLLs will be able to run their own code, giving the mod's author complete control over your PC. Make sure you trust whoever developed this mod, and wherever you downloaded it from. Are you sure you want to add this mod?"
+            "value" : "A mod is requesting to install a ZHMModSDK mod. If you approve this, when you run the game, the mod's DLLs will be able to run their own code, giving the mod's author complete control over your PC. You should only approve this if the SDK mod's source code is public and you trust the author. The SDK mod is located at:"
           }
         },
         "es-MX" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "This mod contains ZHMModSDK mods. When you run the game, its DLLs will be able to run their own code, giving the mod's author complete control over your PC. Make sure you trust whoever developed this mod, and wherever you downloaded it from. Are you sure you want to add this mod?"
+            "value" : "A mod is requesting to install a ZHMModSDK mod. If you approve this, when you run the game, the mod's DLLs will be able to run their own code, giving the mod's author complete control over your PC. You should only approve this if the SDK mod's source code is public and you trust the author. The SDK mod is located at:"
           }
         },
         "fr" : {
@@ -13146,31 +13148,31 @@
         "it" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "This mod contains ZHMModSDK mods. When you run the game, its DLLs will be able to run their own code, giving the mod's author complete control over your PC. Make sure you trust whoever developed this mod, and wherever you downloaded it from. Are you sure you want to add this mod?"
+            "value" : "A mod is requesting to install a ZHMModSDK mod. If you approve this, when you run the game, the mod's DLLs will be able to run their own code, giving the mod's author complete control over your PC. You should only approve this if the SDK mod's source code is public and you trust the author. The SDK mod is located at:"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "This mod contains ZHMModSDK mods. When you run the game, its DLLs will be able to run their own code, giving the mod's author complete control over your PC. Make sure you trust whoever developed this mod, and wherever you downloaded it from. Are you sure you want to add this mod?"
+            "value" : "A mod is requesting to install a ZHMModSDK mod. If you approve this, when you run the game, the mod's DLLs will be able to run their own code, giving the mod's author complete control over your PC. You should only approve this if the SDK mod's source code is public and you trust the author. The SDK mod is located at:"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "This mod contains ZHMModSDK mods. When you run the game, its DLLs will be able to run their own code, giving the mod's author complete control over your PC. Make sure you trust whoever developed this mod, and wherever you downloaded it from. Are you sure you want to add this mod?"
+            "value" : "A mod is requesting to install a ZHMModSDK mod. If you approve this, when you run the game, the mod's DLLs will be able to run their own code, giving the mod's author complete control over your PC. You should only approve this if the SDK mod's source code is public and you trust the author. The SDK mod is located at:"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "This mod contains ZHMModSDK mods. When you run the game, its DLLs will be able to run their own code, giving the mod's author complete control over your PC. Make sure you trust whoever developed this mod, and wherever you downloaded it from. Are you sure you want to add this mod?"
+            "value" : "A mod is requesting to install a ZHMModSDK mod. If you approve this, when you run the game, the mod's DLLs will be able to run their own code, giving the mod's author complete control over your PC. You should only approve this if the SDK mod's source code is public and you trust the author. The SDK mod is located at:"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "This mod contains ZHMModSDK mods. When you run the game, its DLLs will be able to run their own code, giving the mod's author complete control over your PC. Make sure you trust whoever developed this mod, and wherever you downloaded it from. Are you sure you want to add this mod?"
+            "value" : "A mod is requesting to install a ZHMModSDK mod. If you approve this, when you run the game, the mod's DLLs will be able to run their own code, giving the mod's author complete control over your PC. You should only approve this if the SDK mod's source code is public and you trust the author. The SDK mod is located at:"
           }
         },
         "ru" : {
@@ -13182,7 +13184,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "This mod contains ZHMModSDK mods. When you run the game, its DLLs will be able to run their own code, giving the mod's author complete control over your PC. Make sure you trust whoever developed this mod, and wherever you downloaded it from. Are you sure you want to add this mod?"
+            "value" : "A mod is requesting to install a ZHMModSDK mod. If you approve this, when you run the game, the mod's DLLs will be able to run their own code, giving the mod's author complete control over your PC. You should only approve this if the SDK mod's source code is public and you trust the author. The SDK mod is located at:"
           }
         },
         "zh-Hans" : {

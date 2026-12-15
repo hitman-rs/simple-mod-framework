@@ -124,11 +124,6 @@
 									}
 								}
 								break
-							case "unrecognisedGameVersion":
-								getCurrentWindow()
-									.maximize()
-									.then(() => goto("/unrecognised-game-version"))
-								break
 							case "progressStart":
 								progress = { id: message.data.id, name: message.data.name, current: 0, max: message.data.max }
 								break
@@ -152,6 +147,22 @@
 								} else {
 									spinners = spinners.filter((a) => a.id !== message.data.id)
 								}
+								break
+							case "askSDKModApproval":
+								sdkModToApprove = message.data.path
+								sdkModWarningDialog.show()
+								sdkModContinueDisabled = true
+								setTimeout(() => {
+									sdkModContinueDisabled = false
+								}, 10000)
+								break
+							case "askPeacockPluginApproval":
+								peacockPluginToApprove = message.data.path
+								peacockPluginWarningDialog.show()
+								peacockPluginContinueDisabled = true
+								setTimeout(() => {
+									peacockPluginContinueDisabled = false
+								}, 10000)
 								break
 						}
 					}
@@ -183,22 +194,25 @@
 	let lastProcessedLine = 0
 
 	function computeErrors(deployOutput: string[]) {
-		const nextVal = deployOutput.length - 1
+		const nextVal = deployOutput.length
 
 		for (const line of deployOutput.slice(lastProcessedLine).filter((a) => /.*Error.*\t/.test(a))) {
-			const target = stripAnsi(line)
-				.match(/Error\t(.*?)\t/)![1]
-				.trim()
+			const stripped = stripAnsi(line)
+			const target = stripped.match(/Error\t(.*?)\t/)![1].trim()
 
 			const modID = target.match(/^(.*?) - /)?.[1]
 
 			errors.push({
 				id: v4(),
 				target: modID ? loc(modManifests[modID].name) : target,
-				message: stripAnsi(line)
-					.replace(/.*Error\t.*?\t/, "")
-					.trim()
+				message: stripped.replace(/.*Error\t.*?\t/, "").trim()
 			})
+
+			if (stripped.includes("Unrecognised game version.")) {
+				getCurrentWindow()
+					.maximize()
+					.then(() => goto("/unrecognised-game-version"))
+			}
 		}
 
 		lastProcessedLine = nextVal
@@ -215,7 +229,61 @@
 			destroy: () => ro.disconnect()
 		}
 	}
+
+	let peacockPluginWarningDialog: any = $state()
+	let peacockPluginToApprove: string | null = $state(null)
+	let peacockPluginContinueDisabled = $state(false)
+
+	let sdkModWarningDialog: any = $state()
+	let sdkModToApprove: string | null = $state(null)
+	let sdkModContinueDisabled = $state(false)
 </script>
+
+<sl-dialog label={m.PeacockPluginWarning()} class="noClose" onsl-request-close={(e) => e.preventDefault()} bind:this={peacockPluginWarningDialog}>
+	<p>{m.PeacockPluginWarningDesc()}</p>
+	<div class="mt-2 break-all"><code>{peacockPluginToApprove}</code></div>
+	<div slot="footer">
+		{#if !peacockPluginContinueDisabled}
+			<sl-button
+				onclick={async () => {
+					peacockPluginWarningDialog.hide()
+					await commands.rsSendDeployMessage({ type: "notApproved" })
+				}}>{m.RejectButton()}</sl-button
+			>
+		{/if}
+		<sl-button
+			variant="danger"
+			disabled={peacockPluginContinueDisabled}
+			onclick={async () => {
+				peacockPluginWarningDialog.hide()
+				await commands.rsSendDeployMessage({ type: "approved" })
+			}}>{peacockPluginContinueDisabled ? m.ButtonTemporarilyDisabled() : m.ApproveButton()}</sl-button
+		>
+	</div>
+</sl-dialog>
+
+<sl-dialog label={m.SDKModWarning()} class="noClose" onsl-request-close={(e) => e.preventDefault()} bind:this={sdkModWarningDialog}>
+	<p>{m.SDKModWarningDesc()}</p>
+	<div class="mt-2 break-all"><code>{sdkModToApprove}</code></div>
+	<div slot="footer">
+		{#if !sdkModContinueDisabled}
+			<sl-button
+				onclick={async () => {
+					sdkModWarningDialog.hide()
+					await commands.rsSendDeployMessage({ type: "notApproved" })
+				}}>{m.RejectButton()}</sl-button
+			>
+		{/if}
+		<sl-button
+			variant="danger"
+			disabled={sdkModContinueDisabled}
+			onclick={async () => {
+				sdkModWarningDialog.hide()
+				await commands.rsSendDeployMessage({ type: "approved" })
+			}}>{sdkModContinueDisabled ? m.ButtonTemporarilyDisabled() : m.ApproveButton()}</sl-button
+		>
+	</div>
+</sl-dialog>
 
 <h1 class="mt-12 text-4xl 2xl:text-5xl font-bold mb-2">{m.ApplyingMods()}</h1>
 <subtitle>{m.ApplyingModsDesc()}</subtitle>

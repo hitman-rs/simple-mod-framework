@@ -14,7 +14,7 @@
 	import * as m from "$lib/paraglide/messages"
 	import Masonry from "svelte-bricks"
 	import { versionCache } from "$lib/ephemeral.svelte"
-	import { allMods, getH3GamePath, getV2ModInfo, loc } from "$lib/mods.svelte"
+	import { allMods, getH3GamePath, getV2ModInfo, loc, updateModList } from "$lib/mods.svelte"
 	import { locales } from "$lib/paraglide/runtime"
 	import { localeNames } from "$lib/utils"
 
@@ -92,46 +92,10 @@
 						return
 					}
 
-					const validation = await commands.rsValidateModFolder("extraction-2", true)
+					const validation = await commands.rsValidateModFolder("extraction-2", false)
 
 					if (validation.result === "pass") {
-						const oldManifest = JSON.parse(await readTextFile(await join("Mods", update.modId, "manifest.json")))
-						const newManifest = JSON.parse(await readTextFile(await join("extraction-2", "manifest.json")))
-
-						const getPeacockPlugins = (manifest: any) => [...(manifest.data?.peacockPlugins || []), ...(manifest.options || []).flatMap((opt) => getPeacockPlugins(opt))]
-
-						const oldPlugins = getPeacockPlugins(oldManifest)
-						const newPlugins = getPeacockPlugins(newManifest)
-
-						let anyPluginChanged = false
-
-						for (const plugin of newPlugins) {
-							if (!oldPlugins.includes(plugin)) {
-								anyPluginChanged = true
-								break
-							} else {
-								const oldPluginContent = await readTextFile(await join("Mods", update.modId, plugin))
-								const newPluginContent = await readTextFile(await join("extraction-2", plugin))
-
-								if (oldPluginContent !== newPluginContent) {
-									anyPluginChanged = true
-									break
-								}
-							}
-						}
-
-						finalisingMod = update.modId
-
-						if (anyPluginChanged) {
-							modExtractDialog.hide()
-							peacockPluginWarningDialog.show()
-							peacockPluginContinueDisabled = true
-							setTimeout(() => {
-								peacockPluginContinueDisabled = false
-							}, 10000)
-						} else {
-							await checkSDKMods(update.modId)
-						}
+						await finaliseModUpdate(update.modId)
 					} else {
 						await remove("extraction-2", { recursive: true })
 
@@ -145,43 +109,7 @@
 					const validation = await commands.rsValidateModFolder("extraction", false)
 
 					if (validation.result === "pass") {
-						const oldManifest = JSON.parse(await readTextFile(await join("Mods", update.modId, "manifest.json")))
-						const newManifest = JSON.parse(await readTextFile(await join("extraction", "manifest.json")))
-
-						const getPeacockPlugins = (manifest: any) => [...(manifest.data?.peacockPlugins || []), ...(manifest.options || []).flatMap((opt) => getPeacockPlugins(opt))]
-
-						const oldPlugins = getPeacockPlugins(oldManifest)
-						const newPlugins = getPeacockPlugins(newManifest)
-
-						let anyPluginChanged = false
-
-						for (const plugin of newPlugins) {
-							if (!oldPlugins.includes(plugin)) {
-								anyPluginChanged = true
-								break
-							} else {
-								const oldPluginContent = await readTextFile(await join("Mods", update.modId, plugin))
-								const newPluginContent = await readTextFile(await join("extraction", plugin))
-
-								if (oldPluginContent !== newPluginContent) {
-									anyPluginChanged = true
-									break
-								}
-							}
-						}
-
-						finalisingMod = update.modId
-
-						if (anyPluginChanged) {
-							modExtractDialog.hide()
-							peacockPluginWarningDialog.show()
-							peacockPluginContinueDisabled = true
-							setTimeout(() => {
-								peacockPluginContinueDisabled = false
-							}, 10000)
-						} else {
-							await checkSDKMods(update.modId)
-						}
+						await finaliseModUpdate(update.modId)
 					} else {
 						await remove("extraction", { recursive: true })
 
@@ -200,22 +128,6 @@
 
 			modUpdateError = String(e)
 			modUpdateErrorDialog.show()
-		}
-	}
-
-	async function checkSDKMods(modId: string) {
-		const newManifest = JSON.parse(await readTextFile(await join("extraction", "manifest.json")))
-
-		if (JSON.stringify(newManifest).includes("sdkMods")) {
-			modExtractDialog.hide()
-			sdkModWarningDialog.show()
-			sdkModContinueDisabled = true
-			setTimeout(() => {
-				sdkModContinueDisabled = false
-			}, 10000)
-		} else {
-			modExtractDialog.show()
-			await finaliseModUpdate(modId)
 		}
 	}
 
@@ -255,6 +167,7 @@
 		await remove("extraction", { recursive: true })
 		gui(config).knownMods = [...gui(config).knownMods, newManifest.id]
 
+		await updateModList()
 		modUpdateData.updates[modId] = { type: "upToDate", modName: loc(newManifest.name) }
 		modExtractDialog.hide()
 
@@ -282,12 +195,6 @@
 
 	let validationDialog: any = $state()
 	let validationMessage = $state("")
-
-	let finalisingMod = $state("")
-	let peacockPluginWarningDialog: any = $state()
-	let peacockPluginContinueDisabled = $state(false)
-	let sdkModWarningDialog: any = $state()
-	let sdkModContinueDisabled = $state(false)
 
 	let doneInitialCheck = $state(false)
 	$effect(() => {
@@ -342,53 +249,6 @@
 		}
 	})
 </script>
-
-<sl-dialog label={m.PeacockPluginUpdateWarning()} bind:this={peacockPluginWarningDialog}>
-	<p>{m.PeacockPluginUpdateWarningDesc()}</p>
-	<div slot="footer">
-		<sl-button
-			variant="danger"
-			disabled={peacockPluginContinueDisabled}
-			onclick={async () => {
-				peacockPluginWarningDialog.hide()
-				await checkSDKMods(finalisingMod)
-			}}>{peacockPluginContinueDisabled ? m.ButtonTemporarilyDisabled() : m.ContinueButton()}</sl-button
-		>
-		<sl-button
-			variant="default"
-			onclick={async () => {
-				peacockPluginWarningDialog.hide()
-				await remove("extraction", { recursive: true })
-				modUpdateCallback?.(false)
-				modUpdateCallback = null
-			}}>{m.CancelButton()}</sl-button
-		>
-	</div>
-</sl-dialog>
-
-<sl-dialog label={m.SDKModWarning()} bind:this={sdkModWarningDialog}>
-	<p>{m.SDKModWarningDesc()}</p>
-	<div slot="footer">
-		<sl-button
-			variant="danger"
-			disabled={sdkModContinueDisabled}
-			onclick={async () => {
-				sdkModWarningDialog.hide()
-				modExtractDialog.show()
-				await finaliseModUpdate(finalisingMod)
-			}}>{sdkModContinueDisabled ? m.ButtonTemporarilyDisabled() : m.ContinueButton()}</sl-button
-		>
-		<sl-button
-			variant="default"
-			onclick={async () => {
-				sdkModWarningDialog.hide()
-				await remove("extraction", { recursive: true })
-				modUpdateCallback?.(false)
-				modUpdateCallback = null
-			}}>{m.CancelButton()}</sl-button
-		>
-	</div>
-</sl-dialog>
 
 <sl-dialog label={m.ErrorUpdatingMod()} bind:this={modUpdateErrorDialog}>
 	{m.ErrorUpdatingModDesc()}
