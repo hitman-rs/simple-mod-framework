@@ -249,7 +249,7 @@ jobs:
 
                   try {
                       copy .\target\release\qnjs.exe .\target\x86_64-pc-windows-msvc\release\qnjs.exe
-                      copy .\target\release\simple-mod-framework-test.exe .\target\x86_64-pc-windows-msvc\release\simple-mod-framework-test.exe
+                      move .\target\release\simple-mod-framework-test.exe .\target\x86_64-pc-windows-msvc\release\simple-mod-framework-test.exe
                       & .\target\x86_64-pc-windows-msvc\release\simple-mod-framework-test.exe prepare .\.github\pgo-config.json
                       & .\target\x86_64-pc-windows-msvc\release\simple-mod-framework-main.exe deploy
                   }

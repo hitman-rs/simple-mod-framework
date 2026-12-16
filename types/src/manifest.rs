@@ -312,8 +312,8 @@ validated_newtype! {
 	#[rune_derive(DEBUG_FMT, PARTIAL_EQ, EQ, CLONE)]
 	#[rune_functions(Self::r_from, Self::r_get, Self::r_set)]
 	EcoString => pub ModOptionID
-	if |x: &str| !(x.is_empty() || x.contains(':') || x.contains('{') || x.contains('}') || x.contains(' '));
-	error "Mod option IDs must not be empty and must not contain colons, braces or spaces"
+	if |x: &str| !(x.is_empty() || x.chars().any(|c| !c.is_ascii_lowercase() && !c.is_ascii_digit() && c != '-'));
+	error "Mod option IDs must not be empty and must follow kebab-case format"
 }
 
 impl ModOptionID {

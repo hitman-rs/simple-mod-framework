@@ -436,7 +436,14 @@ impl<W: World + Progress + Output> State<W> {
 						if let Some(states) = self.deployment.resource_states.get(&incoming)
 							&& let Some((Some(attr), _)) = states.lock().await.back()
 						{
-							format!(" (last modified by {} - {})", attr.mod_id, attr.source)
+							format!(
+								" (last modified by {} - {}{})",
+								attr.mod_id,
+								attr.source,
+								attr.script_identifier
+									.as_ref()
+									.map_or_else(|| "".into(), |x| format!(":{x}"))
+							)
 						} else {
 							"".into()
 						}
@@ -451,7 +458,14 @@ impl<W: World + Progress + Output> State<W> {
 									self.deployment.resource_states.get(&graph.node_weight(node).unwrap().0)
 									&& let Some((Some(attr), _)) = states.lock().await.back()
 								{
-									format!("; last modified by {} - {}", attr.mod_id, attr.source)
+									format!(
+										"; last modified by {} - {}{}",
+										attr.mod_id,
+										attr.source,
+										attr.script_identifier
+											.as_ref()
+											.map_or_else(|| "".into(), |x| format!(":{x}"))
+									)
 								} else {
 									"".into()
 								}
@@ -465,7 +479,14 @@ impl<W: World + Progress + Output> State<W> {
 									self.deployment.resource_states.get(&graph.node_weight(node).unwrap().0)
 									&& let Some((Some(attr), _)) = states.lock().await.back()
 								{
-									format!(" (last modified by {} - {})", attr.mod_id, attr.source)
+									format!(
+										" (last modified by {} - {}{})",
+										attr.mod_id,
+										attr.source,
+										attr.script_identifier
+											.as_ref()
+											.map_or_else(|| "".into(), |x| format!(":{x}"))
+									)
 								} else {
 									"".into()
 								}

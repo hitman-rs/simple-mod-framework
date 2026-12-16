@@ -247,7 +247,7 @@
 			<sl-button
 				onclick={async () => {
 					peacockPluginWarningDialog.hide()
-					await commands.rsSendDeployMessage({ type: "notApproved" })
+					peacockPluginWarningDialog.addEventListener("sl-after-hide", () => commands.rsSendDeployMessage({ type: "notApproved" }), { once: true })
 				}}>{m.RejectButton()}</sl-button
 			>
 		{/if}
@@ -256,7 +256,7 @@
 			disabled={peacockPluginContinueDisabled}
 			onclick={async () => {
 				peacockPluginWarningDialog.hide()
-				await commands.rsSendDeployMessage({ type: "approved" })
+				peacockPluginWarningDialog.addEventListener("sl-after-hide", () => commands.rsSendDeployMessage({ type: "approved" }), { once: true })
 			}}>{peacockPluginContinueDisabled ? m.ButtonTemporarilyDisabled() : m.ApproveButton()}</sl-button
 		>
 	</div>
@@ -270,7 +270,7 @@
 			<sl-button
 				onclick={async () => {
 					sdkModWarningDialog.hide()
-					await commands.rsSendDeployMessage({ type: "notApproved" })
+					sdkModWarningDialog.addEventListener("sl-after-hide", () => commands.rsSendDeployMessage({ type: "notApproved" }), { once: true })
 				}}>{m.RejectButton()}</sl-button
 			>
 		{/if}
@@ -279,7 +279,7 @@
 			disabled={sdkModContinueDisabled}
 			onclick={async () => {
 				sdkModWarningDialog.hide()
-				await commands.rsSendDeployMessage({ type: "approved" })
+				sdkModWarningDialog.addEventListener("sl-after-hide", () => commands.rsSendDeployMessage({ type: "approved" }), { once: true })
 			}}>{sdkModContinueDisabled ? m.ButtonTemporarilyDisabled() : m.ApproveButton()}</sl-button
 		>
 	</div>
