@@ -366,7 +366,7 @@ impl JsonSchema for ModOptionID {
 		schemars::json_schema!({
 			"type": "string",
 			"minLength": 1,
-			"pattern": r"^((?!(:|\}|\{)).)+$"
+			"pattern": r"^[a-z0-9\-]+$"
 		})
 	}
 }

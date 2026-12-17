@@ -20,6 +20,8 @@ function recursivelyValidateOptions(config: Config, mod: string, options: ModOpt
 	config.modOptions[mod] ??= {}
 
 	for (const option of options) {
+		if (option.id.length === 0 || option.id.match(/[^a-z0-9-]/)) continue
+
 		switch (option.type) {
 			case "boolean":
 				seenValuedOptions.push(option.id)
