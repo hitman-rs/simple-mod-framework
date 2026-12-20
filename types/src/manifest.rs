@@ -1754,7 +1754,10 @@ where
 			}
 
 			platform => {
-				result.insert(VersionPlatform::try_from(platform).map_err(<D::Error as serde::de::Error>::custom)?);
+				result
+					.insert(VersionPlatform::try_from(platform).map_err(<D::Error as serde::de::Error>::custom)?)
+					.then_some(())
+					.ok_or_else(|| <D::Error as serde::de::Error>::custom("platforms should be unique"))?;
 			}
 		}
 	}

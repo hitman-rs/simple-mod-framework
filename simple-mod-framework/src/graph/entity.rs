@@ -282,6 +282,7 @@ impl GraphOperation for ApplyQuickEntityPatch {
 
 				let mut entity = Entity::from_game(&fac, &fac_res.metadata, &blu, &blu_res.metadata, true)
 					.map_err(|x| eyre!("QuickEntity error: {:?}", x))
+					.intentional()
 					.with_artifacts(|| {
 						prev_states_artifacts()
 							.into_iter()

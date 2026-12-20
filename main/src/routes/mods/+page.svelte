@@ -123,21 +123,26 @@
 
 	async function finaliseModInstall(modFolder: string) {
 		addingModProgressText = "Copying mod files"
-		const manifest = JSON.parse(await readTextFile(await join(modFolder, "manifest.json")))
 
-		if (await exists(await join("Mods", manifest.id))) {
-			await remove(await join("Mods", manifest.id), { recursive: true })
+		try {
+			const manifest = JSON.parse(await readTextFile(await join(modFolder, "manifest.json")))
+
+			if (await exists(await join("Mods", manifest.id))) {
+				await remove(await join("Mods", manifest.id), { recursive: true })
+			}
+
+			await commands.rsCopyFolder(modFolder, await join("Mods", manifest.id))
+			gui(config).knownMods = [...gui(config).knownMods, manifest.id]
+
+			await remove(modFolder, { recursive: true })
+
+			await updateModList()
+			addingModDialog.hide()
+
+			void checkModUpdate(manifest.id)
+		} catch (e) {
+			addingModProgressText = String(e)
 		}
-
-		await commands.rsCopyFolder(modFolder, await join("Mods", manifest.id))
-		gui(config).knownMods = [...gui(config).knownMods, manifest.id]
-
-		await remove(modFolder, { recursive: true })
-
-		await updateModList()
-		addingModDialog.hide()
-
-		void checkModUpdate(manifest.id)
 	}
 
 	async function continueRPKGModInstallation() {
@@ -415,15 +420,16 @@
 										<div class="mt-4 text-[0.95rem] 2xl:text-base">
 											<div class="text-neutral-400 font-semibold"
 												>{m.OnlySupports({
-													supported: (manifest.conditions?.supportedGames || [])
-														.map((a) => {
-															let game = { h1: "HITMAN™", h2: "HITMAN 2", h3: "HITMAN 3", fl: "007 First Light" }[a.split("-")[0]]
-															if (a.split("-").length === 2) {
-																game += ` (${{ steam: "Steam", epic: "Epic", microsoft: "Microsoft", gog: "GOG" }[a.split("-")[1]]})`
-															}
-															return game
-														})
-														.join(", ")
+													supported:
+														(manifest.conditions?.supportedGames || [])
+															.map((a) => {
+																let game = { h1: "HITMAN™", h2: "HITMAN 2", h3: "HITMAN 3", fl: "007 First Light" }[a.split("-")[0]]
+																if (a.split("-").length === 2) {
+																	game += ` (${{ steam: "Steam", epic: "Epic", microsoft: "Microsoft", gog: "GOG" }[a.split("-")[1]]})`
+																}
+																return game
+															})
+															.join(", ") || "N/A"
 												})}</div
 											>
 											<div class="text-neutral-300">{m.ModIncompatibleWithGame()}</div>
