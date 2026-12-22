@@ -91,9 +91,6 @@ export async function getModManifest(id: string): Promise<Manifest> {
 	if (!modManifests[id]) {
 		try {
 			modManifests[id] = JSON.parse(await readTextFile(await join("Mods", id, "manifest.json")))
-			if (modManifests[id].id !== id) {
-				throw new Error(`Mod ID ${modManifests[id].id} in manifest.json does not match expected ID ${id}`)
-			}
 		} catch (e) {
 			if (!(await exists(await join("Mods", id)))) {
 				throw new Error(`${id} is not installed`)
@@ -105,6 +102,10 @@ export async function getModManifest(id: string): Promise<Manifest> {
 
 			throw new Error(`Couldn't read manifest.json for ${id}: ${e}`)
 		}
+	}
+
+	if (modManifests[id].id !== id) {
+		throw new Error(`Mod ID ${modManifests[id].id} in manifest.json does not match expected ID ${id}`)
 	}
 
 	return modManifests[id]
@@ -140,13 +141,13 @@ export function loc(text: UIText, locale?: string): string {
 			it: text.italian,
 			de: text.german,
 			es: text.spanish,
-			"es-MX": text.spanish_mexico || text.spanish, // Fallback es-MX to es
-			"pt-BR": text.portuguese_brazil,
+			"es-MX": text.spanishMexico || text.spanish, // Fallback es-MX to es
+			"pt-BR": text.portugueseBrazil,
 			tr: text.turkish,
 			pl: text.polish,
 			ru: text.russian,
-			"zh-Hans": text.chinese_simplified,
-			"zh-Hant": text.chinese_traditional,
+			"zh-Hans": text.chineseSimplified,
+			"zh-Hant": text.chineseTraditional,
 			ja: text.japanese,
 			ko: text.korean
 		}
@@ -313,11 +314,11 @@ export function linesToTranslate(manifest: Manifest, locale: (typeof locales)[nu
 }
 
 export async function checkModUpdate(mod: string) {
-	const manifest = await getModManifest(mod)
-
-	modUpdateData.modBeingChecked = loc(manifest.name)
-
 	try {
+		const manifest = await getModManifest(mod)
+
+		modUpdateData.modBeingChecked = loc(manifest.name)
+
 		if (manifest.url) {
 			const url = new URL(manifest.url)
 
@@ -424,19 +425,19 @@ export async function checkModUpdate(mod: string) {
 			}
 		}
 	} catch (e) {
-		console.error("Failed to check for updates for", manifest.id, e)
+		console.error("Failed to check for updates for", mod, e)
 
 		const error = String(e)
 		if (error.includes("missing field `assets`")) {
 			modUpdateData.githubRateLimit = true
-			modUpdateData[manifest.id] = { type: "skipped", modName: loc(manifest.name) }
+			modUpdateData[mod] = { type: "skipped", modName: loc((await getModManifest(mod).catch((_) => ({ name: "" }))).name) }
 		} else if (error.includes("<title>Just a moment...</title>")) {
 			modUpdateData.nexusRateLimit = true
-			modUpdateData[manifest.id] = { type: "skipped", modName: loc(manifest.name) }
+			modUpdateData[mod] = { type: "skipped", modName: loc((await getModManifest(mod).catch((_) => ({ name: "" }))).name) }
 		} else {
-			modUpdateData.updates[manifest.id] = {
+			modUpdateData.updates[mod] = {
 				type: "failed",
-				modName: loc(manifest.name),
+				modName: loc((await getModManifest(mod).catch((_) => ({ name: "" }))).name),
 				error: error.includes("Among Us")
 					? "The mod's URL is invalid or its version cannot be fetched."
 					: error.includes("Invalid version")

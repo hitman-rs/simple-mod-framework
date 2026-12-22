@@ -36,7 +36,7 @@
 	import { onDestroy, onMount } from "svelte"
 	import { commands } from "$lib/bindings"
 	import { goto } from "$app/navigation"
-	import { allMods, checkModUpdate } from "$lib/mods.svelte"
+	import { checkModUpdate, getAllMods } from "$lib/mods.svelte"
 	import { config, saveConfig } from "$lib/config.svelte"
 	import modUpdateData from "$lib/mod-update-data.svelte"
 	import { download } from "@tauri-apps/plugin-upload"
@@ -104,8 +104,12 @@
 				}
 				hashListUpdateNotification.hide()
 
-				for (const mod of allMods) {
-					await checkModUpdate(mod)
+				try {
+					for (const mod of await getAllMods()) {
+						await checkModUpdate(mod)
+					}
+				} catch (e) {
+					console.log("Failed to check for mod updates", e)
 				}
 			})()
 		}

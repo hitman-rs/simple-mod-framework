@@ -5584,6 +5584,95 @@
         }
       }
     },
+    "ErrorDialog" : {
+      "comment" : "Modal header",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "An error occurred"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An error occurred"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "An error occurred"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "An error occurred"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "An error occurred"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "An error occurred"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "An error occurred"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "An error occurred"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "An error occurred"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "An error occurred"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "An error occurred"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "An error occurred"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "An error occurred"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "An error occurred"
+          }
+        }
+      }
+    },
     "ErrorGettingMods" : {
       "localizations" : {
         "de" : {
@@ -7365,19 +7454,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "One or more mods have been installed directly into the Mods folder. This is not recommended; the GUI performs checks on mods for validity and security and installing directly to the Mods folder bypasses this. It's easy to break the framework by doing this."
+            "value" : "A mod has been placed directly into the Mods folder. It's easy to break the framework by doing this. You should ALWAYS use the Add a Mod button when adding mods to SMF to avoid issues."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "One or more mods have been installed directly into the Mods folder. This is not recommended; the GUI performs checks on mods for validity and security and installing directly to the Mods folder bypasses this. It's easy to break the framework by doing this."
+            "value" : "A mod has been placed directly into the Mods folder. It's easy to break the framework by doing this. You should ALWAYS use the Add a Mod button when adding mods to SMF to avoid issues."
           }
         },
         "es-MX" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "One or more mods have been installed directly into the Mods folder. This is not recommended; the GUI performs checks on mods for validity and security and installing directly to the Mods folder bypasses this. It's easy to break the framework by doing this."
+            "value" : "A mod has been placed directly into the Mods folder. It's easy to break the framework by doing this. You should ALWAYS use the Add a Mod button when adding mods to SMF to avoid issues."
           }
         },
         "fr" : {
@@ -7389,31 +7478,31 @@
         "it" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "One or more mods have been installed directly into the Mods folder. This is not recommended; the GUI performs checks on mods for validity and security and installing directly to the Mods folder bypasses this. It's easy to break the framework by doing this."
+            "value" : "A mod has been placed directly into the Mods folder. It's easy to break the framework by doing this. You should ALWAYS use the Add a Mod button when adding mods to SMF to avoid issues."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "One or more mods have been installed directly into the Mods folder. This is not recommended; the GUI performs checks on mods for validity and security and installing directly to the Mods folder bypasses this. It's easy to break the framework by doing this."
+            "value" : "A mod has been placed directly into the Mods folder. It's easy to break the framework by doing this. You should ALWAYS use the Add a Mod button when adding mods to SMF to avoid issues."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "One or more mods have been installed directly into the Mods folder. This is not recommended; the GUI performs checks on mods for validity and security and installing directly to the Mods folder bypasses this. It's easy to break the framework by doing this."
+            "value" : "A mod has been placed directly into the Mods folder. It's easy to break the framework by doing this. You should ALWAYS use the Add a Mod button when adding mods to SMF to avoid issues."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "One or more mods have been installed directly into the Mods folder. This is not recommended; the GUI performs checks on mods for validity and security and installing directly to the Mods folder bypasses this. It's easy to break the framework by doing this."
+            "value" : "A mod has been placed directly into the Mods folder. It's easy to break the framework by doing this. You should ALWAYS use the Add a Mod button when adding mods to SMF to avoid issues."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "One or more mods have been installed directly into the Mods folder. This is not recommended; the GUI performs checks on mods for validity and security and installing directly to the Mods folder bypasses this. It's easy to break the framework by doing this."
+            "value" : "A mod has been placed directly into the Mods folder. It's easy to break the framework by doing this. You should ALWAYS use the Add a Mod button when adding mods to SMF to avoid issues."
           }
         },
         "ru" : {
@@ -7425,7 +7514,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "One or more mods have been installed directly into the Mods folder. This is not recommended; the GUI performs checks on mods for validity and security and installing directly to the Mods folder bypasses this. It's easy to break the framework by doing this."
+            "value" : "A mod has been placed directly into the Mods folder. It's easy to break the framework by doing this. You should ALWAYS use the Add a Mod button when adding mods to SMF to avoid issues."
           }
         },
         "zh-Hans" : {
