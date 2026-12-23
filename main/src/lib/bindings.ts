@@ -41,7 +41,7 @@ export const commands = {
 	rsValidateNumberOption: (option: NumberOptionValidation_Deserialize, value: number) => __TAURI_INVOKE<ValidationResult>("rs_validate_number_option", { option, value }),
 	rsExtractRpkg: (gamePath: string, rpkgPath: string, toFolder: string) => __TAURI_INVOKE<null>("rs_extract_rpkg", { gamePath, rpkgPath, toFolder }),
 	rsSaveDebugProfile: () => __TAURI_INVOKE<null>("rs_save_debug_profile"),
-	rsGetTonytoolsHashListVersion: () => __TAURI_INVOKE<number | null>("rs_get_tonytools_hash_list_version"),
+	rsGetSweetHashListVersion: () => __TAURI_INVOKE<number | null>("rs_get_sweet_hash_list_version"),
 	rsDetectGameInstalls: () => __TAURI_INVOKE<GameInstall[]>("rs_detect_game_installs"),
 	rsDeploy: () => __TAURI_INVOKE<null>("rs_deploy"),
 	rsUpgradeMod: (gamePath: string, modInfo: { [key in string]: ModInfo }, modFolder: string) => __TAURI_INVOKE<null>("rs_upgrade_mod", { gamePath, modInfo, modFolder }),
@@ -284,6 +284,13 @@ export type DiagnosticKind =
 				resource: string
 			}
 	  }
+	| {
+			type: "sweetFileWarning"
+			data: {
+				resource: string
+				message: string
+			}
+	  }
 
 export type DiagnosticSeverity = { type: "low" } | { type: "medium" } | { type: "high" }
 
@@ -419,6 +426,7 @@ export type Localisation_Deserialize = {
 	chineseTraditional?: string | null
 	japanese?: string | null
 	korean?: string | null
+	ukrainian?: string | null
 }
 
 export type Localisation_Serialize = {
@@ -436,6 +444,7 @@ export type Localisation_Serialize = {
 	chineseTraditional?: string | null
 	japanese?: string | null
 	korean?: string | null
+	ukrainian?: string | null
 }
 
 // A mod manifest.
@@ -1086,6 +1095,7 @@ export type TextLines_Deserialize = {
 	chineseTraditional?: string | null
 	japanese?: string | null
 	korean?: string | null
+	ukrainian?: string | null
 }
 
 export type TextLines_Serialize = {
@@ -1103,6 +1113,7 @@ export type TextLines_Serialize = {
 	chineseTraditional?: string | null
 	japanese?: string | null
 	korean?: string | null
+	ukrainian?: string | null
 }
 
 // Some amount of text to be shown in the UI. Can be a single string (assumed to be English), or an object specifying different strings for different languages.

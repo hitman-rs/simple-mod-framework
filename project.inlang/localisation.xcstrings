@@ -76,6 +76,12 @@
             "value" : "Adding mod"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Adding mod"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -160,6 +166,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Add a Mod"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Add a Mod"
@@ -254,6 +266,12 @@
             "value" : "I'm a mod developer"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "I'm a mod developer"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -338,6 +356,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "I'm a mod user"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "I'm a mod user"
@@ -432,6 +456,12 @@
             "value" : "Applying your mods"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Applying your mods"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -515,6 +545,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "This might take a while, depending on your system and the mods you've enabled."
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "This might take a while, depending on your system and the mods you've enabled."
@@ -609,6 +645,12 @@
             "value" : "Apply Mods"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Apply Mods"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -693,6 +735,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Approve"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Approve"
@@ -787,6 +835,12 @@
             "value" : "Available Mods"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Available Mods"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -871,6 +925,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Read Before Continuing"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Read Before Continuing"
@@ -965,6 +1025,12 @@
             "value" : "Cancel"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cancel"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1053,6 +1119,12 @@
             "value" : "Cannot check for updates"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cannot check for updates"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -1136,6 +1208,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The source of this mod is unknown. The framework will not be able to inform you of updates."
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "The source of this mod is unknown. The framework will not be able to inform you of updates."
@@ -1230,6 +1308,12 @@
             "value" : "can't check for updates"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "can't check for updates"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1313,6 +1397,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Checking for framework updates..."
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Checking for framework updates..."
@@ -1407,6 +1497,12 @@
             "value" : "checking for updates..."
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "checking for updates..."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1491,6 +1587,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Checking for hash list updates"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Checking for hash list updates"
@@ -1584,6 +1686,12 @@
             "value" : "Checking for updates to the hash lists..."
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Checking for updates to the hash lists..."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1667,6 +1775,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Checking for updates to {mod}..."
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Checking for updates to {mod}..."
@@ -1761,6 +1875,12 @@
             "value" : "Checking for mod updates"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Checking for mod updates"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1845,6 +1965,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Continue"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Continue"
@@ -1939,6 +2065,12 @@
             "value" : "Couldn't check for framework updates"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn't check for framework updates"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2027,6 +2159,12 @@
             "value" : "Couldn't check for updates to {mod}"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn't check for updates to {mod}"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2110,6 +2248,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn't download the mod! Check your internet connection, or contact the mod author for help."
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Couldn't download the mod! Check your internet connection, or contact the mod author for help."
@@ -2204,6 +2348,12 @@
             "value" : "Couldn't start deployment"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn't start deployment"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2287,6 +2437,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Your mods couldn't be applied."
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Your mods couldn't be applied."
@@ -2381,6 +2537,12 @@
             "value" : "Couldn't update mod"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn't update mod"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2464,6 +2626,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The update to the mod is invalid!"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "The update to the mod is invalid!"
@@ -2558,6 +2726,12 @@
             "value" : "Couldn't upgrade mod"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn't upgrade mod"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2641,6 +2815,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The mod you're trying to install is a mod for an older version of the Simple Mod Framework, but it couldn't be automatically upgraded."
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "The mod you're trying to install is a mod for an older version of the Simple Mod Framework, but it couldn't be automatically upgraded."
@@ -2735,6 +2915,12 @@
             "value" : "Credits"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Credits"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2818,6 +3004,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The Simple Mod Framework directly uses the rpkg-rs library by Dafitius and the ResourceLib library by OrfeasZ for much of its functionality. The framework itself is licensed LGPLv3."
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "The Simple Mod Framework directly uses the rpkg-rs library by Dafitius and the ResourceLib library by OrfeasZ for much of its functionality. The framework itself is licensed LGPLv3."
@@ -2911,6 +3103,12 @@
             "value" : "You can help translate SMF into your language by contributing to the translation project on Crowdin."
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "You can help translate SMF into your language by contributing to the translation project on Crowdin."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2994,6 +3192,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "If you see any errors or untranslated text, help out by submitting your own translations!"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "If you see any errors or untranslated text, help out by submitting your own translations!"
@@ -3088,6 +3292,12 @@
             "value" : "Current settings"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Current settings"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3177,6 +3387,12 @@
             "value" : "Custom boot scene"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Custom boot scene"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3260,6 +3476,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Overrides the scene path that the game launches to. Should be a bare scene path, without the .pc_entitytype suffix."
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Overrides the scene path that the game launches to. Should be a bare scene path, without the .pc_entitytype suffix."
@@ -3354,6 +3576,12 @@
             "value" : "(default)"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "(default)"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3438,6 +3666,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Default value:"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Default value:"
@@ -3532,6 +3766,12 @@
             "value" : "Delete"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Delete"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3621,6 +3861,12 @@
             "value" : "Deployment started"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Deployment started"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3704,6 +3950,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Your mods are being applied."
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Your mods are being applied."
@@ -3798,6 +4050,12 @@
             "value" : "Deployment successful"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Deployment successful"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3881,6 +4139,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Your mods were applied successfully."
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Your mods were applied successfully."
@@ -3975,6 +4239,12 @@
             "value" : "Deployment unsuccessful"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Deployment unsuccessful"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4064,6 +4334,12 @@
             "value" : "Developer mode"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Developer mode"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4147,6 +4423,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "If you're a mod developer, you should enable developer mode, which gives you a few extra tools for developing mods."
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "If you're a mod developer, you should enable developer mode, which gives you a few extra tools for developing mods."
@@ -4241,6 +4523,12 @@
             "value" : "Development version"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Development version"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4324,6 +4612,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "You're using a development version of {mod} (version {ver})."
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "You're using a development version of {mod} (version {ver})."
@@ -4418,6 +4712,12 @@
             "value" : "Disable"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Disable"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4501,6 +4801,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Disabled by default"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Disabled by default"
@@ -4595,6 +4901,12 @@
             "value" : "Downloading"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Downloading"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4678,6 +4990,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Drop to install"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Drop to install"
@@ -4772,6 +5090,12 @@
             "value" : "Enable"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Enable"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4861,6 +5185,12 @@
             "value" : "Enabled"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Enabled"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4944,6 +5274,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Enabled by default"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Enabled by default"
@@ -5038,6 +5374,12 @@
             "value" : "Enable mod developer mode"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Enable mod developer mode"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5122,6 +5464,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Enabled Mods"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Enabled Mods"
@@ -5216,6 +5564,12 @@
             "value" : "Enable SMF analytics and server features"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Enable SMF analytics and server features"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5304,6 +5658,12 @@
             "value" : "This feature enables completely anonymous reporting of mod lists and basic settings, which allows for statistics around mod usage and conflict detection. It also makes mod update checking more reliable, avoiding rate-limiting for mods hosted on GitHub. A ping with no other information will still be sent if this is disabled, to allow determining how representative the sample is."
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "This feature enables completely anonymous reporting of mod lists and basic settings, which allows for statistics around mod usage and conflict detection. It also makes mod update checking more reliable, avoiding rate-limiting for mods hosted on GitHub. A ping with no other information will still be sent if this is disabled, to allow determining how representative the sample is."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5387,6 +5747,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Please enter a name for the mod"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Please enter a name for the mod"
@@ -5481,6 +5847,12 @@
             "value" : "Please enter a name for the profile"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Please enter a name for the profile"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5565,6 +5937,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Error"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Error"
@@ -5659,6 +6037,12 @@
             "value" : "An error occurred"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "An error occurred"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -5742,6 +6126,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Error getting mods"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Error getting mods"
@@ -5835,6 +6225,12 @@
             "value" : "Error updating mod"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Error updating mod"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5918,6 +6314,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "There was an error updating the mod. Check your internet connection."
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "There was an error updating the mod. Check your internet connection."
@@ -6011,6 +6413,12 @@
             "value" : "Error updating framework"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Error updating framework"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6094,6 +6502,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "There was an error updating the framework. Check your internet connection."
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "There was an error updating the framework. Check your internet connection."
@@ -6188,6 +6602,12 @@
             "value" : "Experimental version"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Experimental version"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6271,6 +6691,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "You're currently running an experimental version of the framework"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "You're currently running an experimental version of the framework"
@@ -6365,6 +6791,12 @@
             "value" : "Export Profile"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Export Profile"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -6449,6 +6881,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Filter available mods"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Filter available mods"
@@ -6543,6 +6981,12 @@
             "value" : "Filter enabled mods"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Filter enabled mods"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6632,6 +7076,12 @@
             "value" : "Framework installed incorrectly"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Framework installed incorrectly"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -6715,6 +7165,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The framework has not been installed correctly. You need to extract the ZIP file into a folder somewhere on your computer to use SMF. It does not have to be inside the game folder."
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "The framework has not been installed correctly. You need to extract the ZIP file into a folder somewhere on your computer to use SMF. It does not have to be inside the game folder."
@@ -6809,6 +7265,12 @@
             "value" : "Game install"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Game install"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6893,6 +7355,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Go to Nexus"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Go to Nexus"
@@ -6987,6 +7455,12 @@
             "value" : "Go to Settings"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Go to Settings"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7075,6 +7549,12 @@
             "value" : "Help translate this mod into your language"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Help translate this mod into your language"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -7158,6 +7638,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Open this mod's home page"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Open this mod's home page"
@@ -7252,6 +7738,12 @@
             "value" : "Home"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Home"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7336,6 +7828,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Import Profile"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Import Profile"
@@ -7429,6 +7927,12 @@
             "value" : "Improperly installed mod"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Improperly installed mod"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7517,6 +8021,12 @@
             "value" : "A mod has been placed directly into the Mods folder. It's easy to break the framework by doing this. You should ALWAYS use the Add a Mod button when adding mods to SMF to avoid issues."
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "A mod has been placed directly into the Mods folder. It's easy to break the framework by doing this. You should ALWAYS use the Add a Mod button when adding mods to SMF to avoid issues."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7600,6 +8110,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Incompatible with {mod}"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Incompatible with {mod}"
@@ -7694,6 +8210,12 @@
             "value" : "More information about this mod"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "More information about this mod"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7783,6 +8305,12 @@
             "value" : "Install"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Install"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7866,6 +8394,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Installed"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Installed"
@@ -7960,6 +8494,12 @@
             "value" : "Invalid mod"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Invalid mod"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8044,6 +8584,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Invalid Mod"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Invalid Mod"
@@ -8137,6 +8683,12 @@
             "value" : "Use VS Code or GlacierKit to see manifest errors."
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Use VS Code or GlacierKit to see manifest errors."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8220,6 +8772,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The mod you're trying to install is invalid!"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "The mod you're trying to install is invalid!"
@@ -8314,6 +8872,12 @@
             "value" : "Invalid profile"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Invalid profile"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -8397,6 +8961,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The selected file is invalid. Please make sure it is a valid profile JSON file and try again."
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "The selected file is invalid. Please make sure it is a valid profile JSON file and try again."
@@ -8491,6 +9061,12 @@
             "value" : "Potential issues in deployment"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Potential issues in deployment"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8575,6 +9151,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Report an issue with this mod"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Report an issue with this mod"
@@ -8669,6 +9251,12 @@
             "value" : "Language"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Language"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8753,6 +9341,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "This software uses libarchive"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "This software uses libarchive"
@@ -8847,6 +9441,12 @@
             "value" : "Major framework update available"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Major framework update available"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8936,6 +9536,12 @@
             "value" : "Major update available for {mod}"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Major update available for {mod}"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9019,6 +9625,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mark as no translation required"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Mark as no translation required"
@@ -9113,6 +9725,12 @@
             "value" : "Framework update available"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Framework update available"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9197,6 +9815,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Update available for {mod}"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Update available for {mod}"
@@ -9290,6 +9914,12 @@
             "value" : "The mod is being extracted and added to the framework. Please wait."
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The mod is being extracted and added to the framework. Please wait."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9373,6 +10003,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The mod is being upgraded to the latest framework version. Please wait."
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "The mod is being upgraded to the latest framework version. Please wait."
@@ -9466,6 +10102,12 @@
             "value" : "The mod is being downloaded. Please wait."
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The mod is being downloaded. Please wait."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9554,6 +10196,12 @@
             "value" : "The mod is being extracted. Please wait."
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The mod is being extracted. Please wait."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9637,6 +10285,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "This mod is not compatible with the selected game."
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "This mod is not compatible with the selected game."
@@ -9731,6 +10385,12 @@
             "value" : "Mod name"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mod name"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9815,6 +10475,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mods"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Mods"
@@ -9909,6 +10575,12 @@
             "value" : "Mods up-to-date"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mods up-to-date"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9992,6 +10664,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "All your mods are fully updated!"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "All your mods are fully updated!"
@@ -10086,6 +10764,12 @@
             "value" : "Rate limit hit"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Rate limit hit"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10169,6 +10853,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "{skipped} mods couldn't be checked for updates due to Nexus Mods or GitHub rate limiting. Consider enabling analytics and server features to avoid this."
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "{skipped} mods couldn't be checked for updates due to Nexus Mods or GitHub rate limiting. Consider enabling analytics and server features to avoid this."
@@ -10263,6 +10953,12 @@
             "value" : "{updates} mod updates available"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "{updates} mod updates available"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10347,6 +11043,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "{updates} mods can be automatically updated to the latest version."
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "{updates} mods can be automatically updated to the latest version."
@@ -10441,6 +11143,12 @@
             "value" : "No"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10525,6 +11233,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No game selected"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "No game selected"
@@ -10619,6 +11333,12 @@
             "value" : "This mod has no options."
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "This mod has no options."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10703,6 +11423,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Not installed"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Not installed"
@@ -10797,6 +11523,12 @@
             "value" : "Disable dynamic resources when necessary"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Disable dynamic resources when necessary"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10880,6 +11612,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Makes it possible to use certain changes in online mode. You should leave this on unless you have a specific reason not to."
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Makes it possible to use certain changes in online mode. You should leave this on unless you have a specific reason not to."
@@ -10974,6 +11712,12 @@
             "value" : "OK"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "OK"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11057,6 +11801,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Analytics and server features are disabled"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Analytics and server features are disabled"
@@ -11150,6 +11900,12 @@
             "value" : "Analytics, and features powered by them, are currently disabled. Analytics are completely anonymous, and enabling them allows for mod conflict detection, more reliable mod update checking and other useful features."
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Analytics, and features powered by them, are currently disabled. Analytics are completely anonymous, and enabling them allows for mod conflict detection, more reliable mod update checking and other useful features."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11233,6 +11989,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Only supports {supported}"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Only supports {supported}"
@@ -11327,6 +12089,12 @@
             "value" : "Framework patch available"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Framework patch available"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11411,6 +12179,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Patch available for {mod}"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Patch available for {mod}"
@@ -11504,6 +12278,12 @@
             "value" : "Mod requests to install a Peacock plugin"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mod requests to install a Peacock plugin"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11587,6 +12367,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "A mod is requesting to install a Peacock plugin. If you approve this, and use the Peacock server emulator afterwards, the mod's plugins will be able to run their own code, giving the mod's author complete control over your PC. Make sure you trust whoever developed this mod, and wherever you downloaded it from. The plugin is located at:"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "A mod is requesting to install a Peacock plugin. If you approve this, and use the Peacock server emulator afterwards, the mod's plugins will be able to run their own code, giving the mod's author complete control over your PC. Make sure you trust whoever developed this mod, and wherever you downloaded it from. The plugin is located at:"
@@ -11681,6 +12467,12 @@
             "value" : "Profile name"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Profile name"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11765,6 +12557,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Profiles"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Profiles"
@@ -11859,6 +12657,12 @@
             "value" : "You can save lists of mods, with their settings, as profiles to easily switch between them."
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "You can save lists of mods, with their settings, as profiles to easily switch between them."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -11948,6 +12752,12 @@
             "value" : "Read Aloud"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Read Aloud"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12031,6 +12841,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "You can update this mod by re-downloading it from the Nexus."
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "You can update this mod by re-downloading it from the Nexus."
@@ -12125,6 +12941,12 @@
             "value" : "Reject"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Reject"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -12209,6 +13031,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Remove"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Remove"
@@ -12303,6 +13131,12 @@
             "value" : "Remove Unavailable Mods"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Remove Unavailable Mods"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12386,6 +13220,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Requires {mod}"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Requires {mod}"
@@ -12480,6 +13320,12 @@
             "value" : "Reset to Defaults"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Reset to Defaults"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12569,6 +13415,12 @@
             "value" : "RPKG mod"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "RPKG mod"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12652,6 +13504,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "This mod is in the older RPKG format, which means that it might be incompatible with other mods, or cause issues in newer game versions. It also won't support SMF features like automatic updating. Are you sure you want to add it? There may be a newer version of the mod, or another mod that does the same thing, available."
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "This mod is in the older RPKG format, which means that it might be incompatible with other mods, or cause issues in newer game versions. It also won't support SMF features like automatic updating. Are you sure you want to add it? There may be a newer version of the mod, or another mod that does the same thing, available."
@@ -12746,6 +13604,12 @@
             "value" : "Save as Profile"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Save as Profile"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12835,6 +13699,12 @@
             "value" : "Save Debugging Information"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Save Debugging Information"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12918,6 +13788,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "{mods} mods enabled, plus mod settings"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "{mods} mods enabled, plus mod settings"
@@ -13012,6 +13888,12 @@
             "value" : "Save Translations"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Save Translations"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -13095,6 +13977,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The SDK is installed on the currently selected game."
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "The SDK is installed on the currently selected game."
@@ -13188,6 +14076,12 @@
             "value" : "Mod requests to install an SDK mod"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mod requests to install an SDK mod"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13271,6 +14165,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "A mod is requesting to install a ZHMModSDK mod. If you approve this, when you run the game, the mod's DLLs will be able to run their own code, giving the mod's author complete control over your PC. You should only approve this if the SDK mod's source code is public and you trust the author. The SDK mod is located at:"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "A mod is requesting to install a ZHMModSDK mod. If you approve this, when you run the game, the mod's DLLs will be able to run their own code, giving the mod's author complete control over your PC. You should only approve this if the SDK mod's source code is public and you trust the author. The SDK mod is located at:"
@@ -13364,6 +14264,12 @@
             "value" : "The SDK is not installed on the currently selected game."
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The SDK is not installed on the currently selected game."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13452,6 +14358,12 @@
             "value" : "Select a game path in the Mods page to configure the SDK."
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Select a game path in the Mods page to configure the SDK."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13535,6 +14447,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The currently selected game version doesn't have a mod SDK available."
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "The currently selected game version doesn't have a mod SDK available."
@@ -13629,6 +14547,12 @@
             "value" : "Select"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Select"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13713,6 +14637,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Selected"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Selected"
@@ -13807,6 +14737,12 @@
             "value" : "Settings"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Settings"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13891,6 +14827,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Settings"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Settings"
@@ -13985,6 +14927,12 @@
             "value" : "Skip game intro video"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Skip game intro video"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14073,6 +15021,12 @@
             "value" : "The framework is being downloaded. Please wait."
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The framework is being downloaded. Please wait."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14156,6 +15110,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The framework is being extracted. Please wait."
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "The framework is being extracted. Please wait."
@@ -14250,6 +15210,12 @@
             "value" : "Framework up-to-date"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Framework up-to-date"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14333,6 +15299,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "You're running the latest version of the framework (version {ver})."
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "You're running the latest version of the framework (version {ver})."
@@ -14427,6 +15399,12 @@
             "value" : "Source languages"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Source languages"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -14511,6 +15489,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Support the mod author"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Support the mod author"
@@ -14605,6 +15589,12 @@
             "value" : "Switch to Stable"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Switch to Stable"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14689,6 +15679,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Switch to Unstable"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Switch to Unstable"
@@ -14783,6 +15779,12 @@
             "value" : "Target language"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Target language"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -14867,6 +15869,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "total"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "total"
@@ -14961,6 +15969,12 @@
             "value" : "Translations saved"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Translations saved"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -15044,6 +16058,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Send the created translation file to the mod author to get your translations included in the mod!"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Send the created translation file to the mod author to get your translations included in the mod!"
@@ -15137,6 +16157,12 @@
             "value" : "Unable to check installed SDK status."
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Unable to check installed SDK status."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15220,6 +16246,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Unmark as no translation required"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Unmark as no translation required"
@@ -15314,6 +16346,12 @@
             "value" : "Unrecognised game version"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Unrecognised game version"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15397,6 +16435,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "If the game has recently updated, the framework will need to be patched by its developers."
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "If the game has recently updated, the framework will need to be patched by its developers."
@@ -15490,6 +16534,12 @@
             "value" : "If you're using a pirated or cracked version of the game, that's the problem."
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "If you're using a pirated or cracked version of the game, that's the problem."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15573,6 +16623,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Verify your game files and ensure you are on the latest version of the game, using the Steam, Epic or Microsoft/Xbox app. You can search \"how do I verify my game files\" on Google for more information."
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Verify your game files and ensure you are on the latest version of the game, using the Steam, Epic or Microsoft/Xbox app. You can search \"how do I verify my game files\" on Google for more information."
@@ -15666,6 +16722,12 @@
             "value" : "READ the following before asking for support with this issue."
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "READ the following before asking for support with this issue."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15754,6 +16816,12 @@
             "value" : "Wait for the Simple Mod Framework to be updated by its developers. You will see the update when it is released on the Home page. Do not post a comment on Nexus about this."
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wait for the Simple Mod Framework to be updated by its developers. You will see the update when it is released on the Home page. Do not post a comment on Nexus about this."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15837,6 +16905,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Has a game update recently been released?"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Has a game update recently been released?"
@@ -15931,6 +17005,12 @@
             "value" : "Update All"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Update All"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -16015,6 +17095,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "update available to {version}"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "update available to {version}"
@@ -16109,6 +17195,12 @@
             "value" : "Update"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Update"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -16193,6 +17285,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Update from version {from} to version {to}"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Update from version {from} to version {to}"
@@ -16287,6 +17385,12 @@
             "value" : "Updating framework"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Updating framework"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -16371,6 +17475,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Updating mod"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Updating mod"
@@ -16465,6 +17575,12 @@
             "value" : "up to date"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "up to date"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -16549,6 +17665,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Value"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Value"
@@ -16643,6 +17765,12 @@
             "value" : "version {version}"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "version {version}"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -16726,6 +17854,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "You can view the changelog for this update online."
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "You can view the changelog for this update online."
@@ -16820,6 +17954,12 @@
             "value" : "Warning"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Warning"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -16904,6 +18044,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Welcome to the"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Welcome to the"
@@ -16998,6 +18144,12 @@
             "value" : "Yes"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Yes"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -17086,6 +18238,12 @@
             "value" : "The ZHMModSDK allows mods to hook into the game's behaviour while it is running, enabling new kinds of mods."
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "The ZHMModSDK allows mods to hook into the game's behaviour while it is running, enabling new kinds of mods."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -17169,6 +18327,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "While the SDK itself is safe for your computer, mods might not be, so SMF will warn you when you add a new mod that uses it."
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "While the SDK itself is safe for your computer, mods might not be, so SMF will warn you when you add a new mod that uses it."
@@ -17263,6 +18427,12 @@
             "value" : "ZHMModSDK update available"
           }
         },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ZHMModSDK update available"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -17346,6 +18516,12 @@
           }
         },
         "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "An update to the ZHMModSDK is available from version {oldVersion} to {newVersion}. You can update from the Settings page."
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "An update to the ZHMModSDK is available from version {oldVersion} to {newVersion}. You can update from the Settings page."

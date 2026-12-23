@@ -1,19 +1,35 @@
 use std::{str::FromStr, sync::Arc};
 
-use color_eyre::eyre::{OptionExt, Result, WrapErr, bail};
+use color_eyre::{
+	Section,
+	eyre::{OptionExt, Result, WrapErr, bail, eyre}
+};
 use glacier_commons::{
 	game::GlacierGame,
-	metadata::{ResourceMetadata, ResourceReference, ResourceType, RuntimeID},
-	resource_type, rid,
-	rpkg_tool::RpkgResourceMeta
+	metadata::{LanguageCode, ResourceMetadata, ResourceReference, ResourceType, RuntimeID},
+	resource_type, rid
 };
 use indexmap::IndexMap;
+use parking_lot::Mutex;
 use relative_path::RelativePath;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, from_str, to_string};
 use simple_mod_framework_core::{game::GameContext, utils::ResultExt};
 use simple_mod_framework_types::{Localisation, ModID, NonEmptyString, VersionPlatform};
-use tonytools::{clng::CLNG, ditl::DITL, dlge::DLGE, locr::LOCR, rtlv::RTLV};
+use tonytools::{
+	match_sweet_resource_type,
+	sweet::{
+		Rebuilt, SweetContext, SweetResource, SweetWarning,
+		clng::CascadingLanguageDependencies,
+		ditl::DialogSoundTemplateList,
+		dlge::SweetDialogEvent,
+		hashlist::{HashKind, SweetHashList, parse_hex},
+		is_hmlanguages_json,
+		locr::LocalizedTextResource,
+		report,
+		rtlv::RuntimeLocalizedVideo
+	}
+};
 use velcro::vec;
 use xxhash_rust::xxh3::xxh3_64;
 
@@ -27,59 +43,131 @@ use crate::{
 	world::{Diagnostics, Mods, World}
 };
 
-fn check_and_insert(
-	state: &Arc<State<impl World>>,
+type LocrLanguages = IndexMap<LanguageCode, IndexMap<String, String>>;
+
+/// Rebuild a language file. Does not accept HMLanguages JSON.
+pub fn rebuild_language_json(cx: &SweetContext, resource_type: ResourceType, data: &JsonValue) -> Result<Rebuilt> {
+	let json = to_string(data)?;
+
+	if is_hmlanguages_json(&json)? {
+		// Ignore any warnings; if there were any, migrate would've reported them
+		let reason = match cx.with_warnings(&|_, _| {}).upgrade_json(resource_type, &json) {
+			Err(e) => report(&e),
+			Ok(_) => "it wasn't migrated during deployment (e.g. it was provided by a script)".into()
+		};
+
+		return Err(eyre!(
+			"{resource_type} file uses the deprecated HMLanguages JSON format, which is no longer supported"
+		))
+		.intentional()
+		.note(format!("couldn't be upgraded automatically: {reason}"));
+	}
+
+	match_sweet_resource_type!(
+		resource_type,
+		|R| {
+			let resource: R = from_str(&json)
+				.wrap_err_with(|| format!("Invalid {resource_type} JSON"))
+				.intentional()?;
+
+			cx.rebuild(&resource)
+				.wrap_err_with(|| format!("Couldn't rebuild {resource_type} data"))
+				.intentional()
+		},
+		_ => bail!("Unsupported language file type {resource_type}")
+	)
+}
+
+/// Runs `f` with a context for this game, then reports any Sweet warnings raised as diagnostics
+/// against `attribution`. They're reported even if `f` fails, since they can explain the failure.
+pub(crate) fn with_sweet_context<R>(
+	game: &GameContext,
+	world: &impl Diagnostics,
 	attribution: &Attribution,
-	obj: &mut serde_json::Map<String, Value>,
-	lang: &str,
+	hash_list: &SweetHashList,
+	f: impl FnOnce(&SweetContext) -> Result<R>
+) -> Result<R> {
+	let warnings = Mutex::new(Vec::new());
+	let sink = |id: RuntimeID, w: SweetWarning| warnings.lock().push((id, w));
+	let cx = game.sweet_context(hash_list).with_warnings(&sink);
+
+	let result = f(&cx);
+
+	for (resource, w) in warnings.into_inner() {
+		world.emit_diagnostic(Diagnostic {
+			kind: DiagnosticKind::SweetFileWarning {
+				resource,
+				message: w.to_string()
+			},
+			target: attribution.to_diagnostic_target()
+		})?;
+	}
+
+	result
+}
+
+/// Converts LOCR `id` without a hash list (so every key is its hex hash), lets `patch` change
+/// its languages, then rebuilds it.
+async fn patch_locr(
+	state: &State<impl World>,
+	attribution: &Attribution,
+	id: RuntimeID,
+	patch: impl FnOnce(&mut LocrLanguages) -> Result<()>
+) -> Result<Vec<Mutation>> {
+	log::trace!(target: attribution.source.as_str(), "Acquiring resources");
+	let res = state.get_resource(id).await?;
+
+	let hash_list = SweetHashList::default();
+	let Rebuilt { file, meta } = with_sweet_context(&state.game, &state.world, attribution, &hash_list, |cx| {
+		let mut locr: LocalizedTextResource = cx
+			.convert(&res.data, &res.metadata)
+			.wrap_err("Couldn't convert LOCR file")?;
+
+		log::trace!(target: attribution.source.as_str(), "Patching localisation");
+		patch(&mut locr.languages)?;
+
+		log::trace!(target: attribution.source.as_str(), "Rebuilding");
+		cx.rebuild(&locr).wrap_err("Couldn't rebuild LOCR data")
+	})?;
+
+	Ok(vec![Mutation::SetResourceValue {
+		resource: id,
+		value: ResourceState {
+			metadata: meta,
+			data: file
+		}
+	}])
+}
+
+/// A patch key as a LOCR key: 8-digit hex is already a hash, anything else is a name. Either
+/// way it's written the way keys are after converting without a hash list.
+fn line_key(key: &str) -> String {
+	let hash = parse_hex(key).unwrap_or_else(|| HashKind::Line.hash_name(key));
+	format!("{hash:08X}")
+}
+
+fn check_and_insert(
+	state: &State<impl World>,
+	attribution: &Attribution,
+	languages: &mut LocrLanguages,
+	lang: LanguageCode,
 	key: &str,
-	key_as_hash: &str,
 	value: &str
 ) -> Result<()> {
-	let obj = obj
-		.get_mut(lang)
-		.map(|x| x.as_object_mut().ok_or_eyre("HMLanguages language was not object"))
-		.transpose()?;
+	if let Some(lines) = languages.get_mut(&lang) {
+		let hash = line_key(key);
 
-	if let Some(obj) = obj {
-		if obj.contains_key(key_as_hash) {
-			// Overriding existing localisation with string key
-			if obj
-				.get(key_as_hash)
-				.unwrap()
-				.as_str()
-				.expect("Localisation value was not string")
-				== value
-				&& lang != "xx"
-			{
-				state.world.emit_diagnostic(Diagnostic {
-					kind: DiagnosticKind::LocalisationOverrideSameValue {
-						lang: lang.to_string(),
-						key: key.to_owned()
-					},
-					target: attribution.to_diagnostic_target()
-				})?;
-			}
-
-			obj.insert(key_as_hash.to_owned(), Value::String(value.to_owned()));
-		} else {
-			// Overriding existing localisation with hash key OR creating new localisation with string/hash key
-			if obj
-				.get(key)
-				.is_some_and(|x| x.as_str().expect("Localisation value was not string") == value)
-				&& lang != "xx"
-			{
-				state.world.emit_diagnostic(Diagnostic {
-					kind: DiagnosticKind::LocalisationOverrideSameValue {
-						lang: lang.to_string(),
-						key: key.to_owned()
-					},
-					target: attribution.to_diagnostic_target()
-				})?;
-			}
-
-			obj.insert((*key).to_owned(), Value::String(value.to_owned()));
+		if lang != "xx" && lines.get(&hash).is_some_and(|x| x == value) {
+			state.world.emit_diagnostic(Diagnostic {
+				kind: DiagnosticKind::LocalisationOverrideSameValue {
+					lang: lang.to_string(),
+					key: key.to_owned()
+				},
+				target: attribution.to_diagnostic_target()
+			})?;
 		}
+
+		lines.insert(hash, value.to_owned());
 	}
 
 	Ok(())
@@ -93,7 +181,7 @@ pub struct OverwriteLanguageFile {
 	pub id: RuntimeID,
 
 	#[rune(get, set)]
-	pub filetype: ResourceType,
+	pub resource_type: ResourceType,
 
 	#[rune(get, set)]
 	pub data: JsonValue
@@ -124,110 +212,49 @@ impl GraphOperation for OverwriteLanguageFile {
 	}
 
 	async fn evaluate(self, attribution: Attribution, state: Arc<State<impl World>>) -> Result<Vec<Mutation>> {
-		log::trace!(target: attribution.source.as_str(), "Converting file");
+		log::trace!(target: attribution.source.as_str(), "Rebuilding file");
 
-		let tonytools::Rebuilt { file, meta } = match self.filetype.as_ref() {
-			"CLNG" => {
-				let clng = CLNG::new(state.game.version.into(), None).wrap_err("Couldn't create CLNG engine")?;
-
-				clng.rebuild(to_string(&self.data)?)
-					.wrap_err("Couldn't rebuild CLNG data")
-					.intentional()?
-			}
-
-			"DITL" => {
-				let mut ditl =
-					DITL::new((*state.localisation_hash_list).to_owned()).wrap_err("Couldn't create DITL engine")?;
-
-				ditl.rebuild(to_string(&self.data)?)
-					.wrap_err("Couldn't rebuild DITL data")
-					.intentional()?
-			}
-
-			"DLGE" => {
-				let mut dlge = DLGE::new(
-					(*state.localisation_hash_list).to_owned(),
-					state.game.version.into(),
-					None,
-					None,
-					false
-				)
-				.wrap_err("Couldn't create DLGE engine")?;
-
-				dlge.rebuild(to_string(&self.data)?)
-					.wrap_err("Couldn't rebuild DLGE data")
-					.intentional()?
-			}
-
-			"LOCR" => {
-				let locr = LOCR::new(
-					(*state.localisation_hash_list).to_owned(),
-					state.game.version.into(),
-					None,
-					false
-				)
-				.wrap_err("Couldn't create LOCR engine")?;
-
-				locr.rebuild(to_string(&self.data)?)
-					.wrap_err("Couldn't rebuild LOCR data")
-					.intentional()?
-			}
-
-			"RTLV" => {
-				let mut rtlv = RTLV::new(state.game.version.into(), None).wrap_err("Couldn't create RTLV engine")?;
-
-				rtlv.rebuild(to_string(&self.data)?)
-					.wrap_err("Couldn't rebuild RTLV data")
-					.intentional()?
-			}
-
-			_ => bail!("Unsupported language file type")
-		};
+		let Rebuilt { file, meta } =
+			with_sweet_context(&state.game, &state.world, &attribution, &state.sweet_hash_list, |cx| {
+				rebuild_language_json(cx, self.resource_type, &self.data)
+			})?;
 
 		Ok(vec![Mutation::SetResourceValue {
 			resource: self.id,
 			value: ResourceState {
-				metadata: ResourceMetadata::from_rpkg_tool(
-					from_str::<RpkgResourceMeta>(&meta)?,
-					false,
-					&state.game.languages
-				)?,
+				metadata: meta,
 				data: file
 			}
 		}])
 	}
 }
 
-fn analyse_overwrite_language(
+fn analyse_overwrite_language<T: SweetResource>(
 	_: &dyn Mods,
 	_: &GameContext,
 	_: &ModID,
 	_: &str,
-	file: &RelativePath,
+	_: &RelativePath,
 	file_contents: Vec<u8>
 ) -> Result<Vec<Operation>> {
 	let data: Value = serde_json::from_slice(&file_contents)
-		.wrap_err("HMLanguages JSON was not valid JSON")
+		.wrap_err("Language file was not valid JSON")
 		.intentional()?;
 
 	Ok(vec![
 		OverwriteLanguageFile {
+			// Sweet files have `id`.
+			// HMLanguages files have `hash`; we accept that here to allow `migrate` to auto-upgrade them.
 			id: RuntimeID::from_str(
-				data.get("hash")
-					.ok_or_eyre("HMLanguages file had no hash")
+				data.get("id")
+					.or_else(|| data.get("hash"))
+					.ok_or_eyre("Language file had no id")
 					.intentional()?
 					.as_str()
-					.ok_or_eyre("HMLanguages file hash key was not string")
+					.ok_or_eyre("Language file id was not a string")
 					.intentional()?
 			)?,
-			filetype: file
-				.file_name()
-				.unwrap()
-				.split('.')
-				.nth(1)
-				.unwrap()
-				.to_uppercase()
-				.try_into()?,
+			resource_type: T::RESOURCE_TYPE,
 			data: data.into()
 		}
 		.into(),
@@ -237,31 +264,31 @@ fn analyse_overwrite_language(
 #[linkme::distributed_slice(ANALYSERS)]
 static ANALYSE_CLNG: Analyser = Analyser {
 	file_type: "clng.json",
-	analyse: analyse_overwrite_language
+	analyse: analyse_overwrite_language::<CascadingLanguageDependencies>
 };
 
 #[linkme::distributed_slice(ANALYSERS)]
 static ANALYSE_DITL: Analyser = Analyser {
 	file_type: "ditl.json",
-	analyse: analyse_overwrite_language
+	analyse: analyse_overwrite_language::<DialogSoundTemplateList>
 };
 
 #[linkme::distributed_slice(ANALYSERS)]
 static ANALYSE_DLGE: Analyser = Analyser {
 	file_type: "dlge.json",
-	analyse: analyse_overwrite_language
+	analyse: analyse_overwrite_language::<SweetDialogEvent>
 };
 
 #[linkme::distributed_slice(ANALYSERS)]
 static ANALYSE_LOCR: Analyser = Analyser {
 	file_type: "locr.json",
-	analyse: analyse_overwrite_language
+	analyse: analyse_overwrite_language::<LocalizedTextResource>
 };
 
 #[linkme::distributed_slice(ANALYSERS)]
 static ANALYSE_RTLV: Analyser = Analyser {
 	file_type: "rtlv.json",
-	analyse: analyse_overwrite_language
+	analyse: analyse_overwrite_language::<RuntimeLocalizedVideo>
 };
 
 const HUD_LOCALISATION_WOA: RuntimeID =
@@ -269,6 +296,13 @@ const HUD_LOCALISATION_WOA: RuntimeID =
 
 const HUD_LOCALISATION_FL: RuntimeID =
 	rid!("[assembly:/_knt/localization/knt/conversations/ui/ui_menutext.sweetmenutext].localized-textlist");
+
+fn hud_localisation(game: GlacierGame) -> RuntimeID {
+	match game {
+		GlacierGame::FL => HUD_LOCALISATION_FL,
+		_ => HUD_LOCALISATION_WOA
+	}
+}
 
 #[derive(Serialize, Deserialize, Clone, Debug, better_rune_derive::Any)]
 #[rune(item = ::simple_mod_framework::graph)]
@@ -282,19 +316,11 @@ register_operation!(AddLocalisation);
 
 impl GraphOperation for AddLocalisation {
 	fn get_required(&self, platform: VersionPlatform) -> Vec<RuntimeID> {
-		vec![if platform.version == GlacierGame::FL {
-			HUD_LOCALISATION_FL
-		} else {
-			HUD_LOCALISATION_WOA
-		}]
+		vec![hud_localisation(platform.version)]
 	}
 
 	fn get_affected(&self, platform: VersionPlatform) -> Vec<RuntimeID> {
-		vec![if platform.version == GlacierGame::FL {
-			HUD_LOCALISATION_FL
-		} else {
-			HUD_LOCALISATION_WOA
-		}]
+		vec![hud_localisation(platform.version)]
 	}
 
 	fn get_hash(&self) -> u64 {
@@ -311,382 +337,43 @@ impl GraphOperation for AddLocalisation {
 	}
 
 	async fn evaluate(self, attribution: Attribution, state: Arc<State<impl World>>) -> Result<Vec<Mutation>> {
-		log::trace!(target: attribution.source.as_str(), "Acquiring resources");
+		patch_locr(
+			&state,
+			&attribution,
+			hud_localisation(state.game.version),
+			|languages| {
+				for (key, localisation) in self.data {
+					let hash = format!("{:08X}", HashKind::Line.hash_name(&key));
+					let first = localisation
+						.first_specified()
+						.ok_or_eyre("No languages specified")
+						.intentional()?;
 
-		let res = &state
-			.get_resource(if state.game.version == GlacierGame::FL {
-				HUD_LOCALISATION_FL
-			} else {
-				HUD_LOCALISATION_WOA
-			})
-			.await?;
+					for lang in &state.game.languages {
+						let mut value = localisation
+							.languages()
+							.iter()
+							.find(|(_, code, _)| lang == code)
+							.and_then(|(_, _, v)| v.as_ref());
 
-		let locr = LOCR::new(
-			(*state.localisation_hash_list).to_owned(),
-			state.game.version.into(),
-			None,
-			false
-		)
-		.wrap_err("Couldn't create LOCR engine")?;
+						// es-MX falls back to Spanish before the first specified
+						// Value will be Some(&None) for explicit first specified, so no fallback there
+						if lang == "mx" {
+							value = value.or(localisation.spanish.as_ref());
+						}
 
-		let mut locr_data = locr
-			.convert(
-				&res.data,
-				to_string(&RpkgResourceMeta::from_resource_metadata(
-					res.metadata.to_owned().to_extended(&res.data, state.game.version)?,
-					false,
-					&state.game.languages
-				))?
-			)
-			.wrap_err("Couldn't convert LOCR file")?;
-
-		log::trace!(target: attribution.source.as_str(), "Patching localisation");
-
-		let languages = &mut locr_data.languages;
-
-		for (key, strings) in self.data {
-			let key = key.to_uppercase();
-
-			let first_specified = strings
-				.first_specified()
-				.ok_or_eyre("No languages specified")
-				.intentional()?
-				.to_owned();
-
-			let english = strings.english;
-			let french = strings.french;
-			let italian = strings.italian;
-			let german = strings.german;
-			let spanish = strings.spanish;
-			let spanish_mexico = strings.spanish_mexico;
-			let portuguese_brazil = strings.portuguese_brazil;
-			let turkish = strings.turkish;
-			let polish = strings.polish;
-			let russian = strings.russian;
-			let chinese_simplified = strings.chinese_simplified;
-			let chinese_traditional = strings.chinese_traditional;
-			let japanese = strings.japanese;
-			let korean = strings.korean;
-
-			let english = if let Some(Some(x)) = english {
-				x
-			} else {
-				first_specified.to_owned()
-			};
-
-			let french = if let Some(Some(x)) = french {
-				x
-			} else {
-				first_specified.to_owned()
-			};
-
-			let italian = if let Some(Some(x)) = italian {
-				x
-			} else {
-				first_specified.to_owned()
-			};
-
-			let german = if let Some(Some(x)) = german {
-				x
-			} else {
-				first_specified.to_owned()
-			};
-
-			let spanish_mexico = if let Some(Some(x)) = spanish_mexico {
-				x
-			} else if let Some(Some(x)) = &spanish {
-				// Fallback es-MX to es
-				x.to_owned()
-			} else {
-				first_specified.to_owned()
-			};
-
-			let spanish = if let Some(Some(x)) = spanish {
-				x
-			} else {
-				first_specified.to_owned()
-			};
-
-			let portuguese_brazil = if let Some(Some(x)) = portuguese_brazil {
-				x
-			} else {
-				first_specified.to_owned()
-			};
-
-			let turkish = if let Some(Some(x)) = turkish {
-				x
-			} else {
-				first_specified.to_owned()
-			};
-
-			let polish = if let Some(Some(x)) = polish {
-				x
-			} else {
-				first_specified.to_owned()
-			};
-
-			let russian = if let Some(Some(x)) = russian {
-				x
-			} else {
-				first_specified.to_owned()
-			};
-
-			let chinese_simplified = if let Some(Some(x)) = chinese_simplified {
-				x
-			} else {
-				first_specified.to_owned()
-			};
-
-			let chinese_traditional = if let Some(Some(x)) = chinese_traditional {
-				x
-			} else {
-				first_specified.to_owned()
-			};
-
-			let japanese = if let Some(Some(x)) = japanese {
-				x
-			} else {
-				first_specified.to_owned()
-			};
-
-			let korean = if let Some(Some(x)) = korean {
-				x
-			} else {
-				first_specified.to_owned()
-			};
-
-			languages
-				.get_mut("xx")
-				.map(|x| {
-					color_eyre::eyre::Ok(
-						x.as_object_mut()
-							.ok_or_eyre("HMLanguages language was not object")?
-							.insert(
-								format!("{:X}", crc32fast::hash(key.as_bytes())),
-								Value::String(english.as_str().into())
-							)
-					)
-				})
-				.transpose()?;
-
-			languages
-				.get_mut("en")
-				.map(|x| {
-					color_eyre::eyre::Ok(
-						x.as_object_mut()
-							.ok_or_eyre("HMLanguages language was not object")?
-							.insert(
-								format!("{:X}", crc32fast::hash(key.as_bytes())),
-								Value::String(english.as_str().into())
-							)
-					)
-				})
-				.transpose()?;
-
-			languages
-				.get_mut("fr")
-				.map(|x| {
-					color_eyre::eyre::Ok(
-						x.as_object_mut()
-							.ok_or_eyre("HMLanguages language was not object")?
-							.insert(
-								format!("{:X}", crc32fast::hash(key.as_bytes())),
-								Value::String(french.as_str().into())
-							)
-					)
-				})
-				.transpose()?;
-
-			languages
-				.get_mut("it")
-				.map(|x| {
-					color_eyre::eyre::Ok(
-						x.as_object_mut()
-							.ok_or_eyre("HMLanguages language was not object")?
-							.insert(
-								format!("{:X}", crc32fast::hash(key.as_bytes())),
-								Value::String(italian.as_str().into())
-							)
-					)
-				})
-				.transpose()?;
-
-			languages
-				.get_mut("de")
-				.map(|x| {
-					color_eyre::eyre::Ok(
-						x.as_object_mut()
-							.ok_or_eyre("HMLanguages language was not object")?
-							.insert(
-								format!("{:X}", crc32fast::hash(key.as_bytes())),
-								Value::String(german.as_str().into())
-							)
-					)
-				})
-				.transpose()?;
-
-			languages
-				.get_mut("es")
-				.map(|x| {
-					color_eyre::eyre::Ok(
-						x.as_object_mut()
-							.ok_or_eyre("HMLanguages language was not object")?
-							.insert(
-								format!("{:X}", crc32fast::hash(key.as_bytes())),
-								Value::String(spanish.as_str().into())
-							)
-					)
-				})
-				.transpose()?;
-
-			languages
-				.get_mut("mx")
-				.map(|x| {
-					color_eyre::eyre::Ok(
-						x.as_object_mut()
-							.ok_or_eyre("HMLanguages language was not object")?
-							.insert(
-								format!("{:X}", crc32fast::hash(key.as_bytes())),
-								Value::String(spanish_mexico.as_str().into())
-							)
-					)
-				})
-				.transpose()?;
-
-			languages
-				.get_mut("br")
-				.map(|x| {
-					color_eyre::eyre::Ok(
-						x.as_object_mut()
-							.ok_or_eyre("HMLanguages language was not object")?
-							.insert(
-								format!("{:X}", crc32fast::hash(key.as_bytes())),
-								Value::String(portuguese_brazil.as_str().into())
-							)
-					)
-				})
-				.transpose()?;
-
-			languages
-				.get_mut("pl")
-				.map(|x| {
-					color_eyre::eyre::Ok(
-						x.as_object_mut()
-							.ok_or_eyre("HMLanguages language was not object")?
-							.insert(
-								format!("{:X}", crc32fast::hash(key.as_bytes())),
-								Value::String(polish.as_str().into())
-							)
-					)
-				})
-				.transpose()?;
-
-			languages
-				.get_mut("ru")
-				.map(|x| {
-					color_eyre::eyre::Ok(
-						x.as_object_mut()
-							.ok_or_eyre("HMLanguages language was not object")?
-							.insert(
-								format!("{:X}", crc32fast::hash(key.as_bytes())),
-								Value::String(russian.as_str().into())
-							)
-					)
-				})
-				.transpose()?;
-
-			languages
-				.get_mut("cn")
-				.map(|x| {
-					color_eyre::eyre::Ok(
-						x.as_object_mut()
-							.ok_or_eyre("HMLanguages language was not object")?
-							.insert(
-								format!("{:X}", crc32fast::hash(key.as_bytes())),
-								Value::String(chinese_simplified.as_str().into())
-							)
-					)
-				})
-				.transpose()?;
-
-			languages
-				.get_mut("jp")
-				.map(|x| {
-					color_eyre::eyre::Ok(
-						x.as_object_mut()
-							.ok_or_eyre("HMLanguages language was not object")?
-							.insert(
-								format!("{:X}", crc32fast::hash(key.as_bytes())),
-								Value::String(japanese.as_str().into())
-							)
-					)
-				})
-				.transpose()?;
-
-			languages
-				.get_mut("tc")
-				.map(|x| {
-					color_eyre::eyre::Ok(
-						x.as_object_mut()
-							.ok_or_eyre("HMLanguages language was not object")?
-							.insert(
-								format!("{:X}", crc32fast::hash(key.as_bytes())),
-								Value::String(chinese_traditional.as_str().into())
-							)
-					)
-				})
-				.transpose()?;
-
-			languages
-				.get_mut("ko")
-				.map(|x| {
-					color_eyre::eyre::Ok(
-						x.as_object_mut()
-							.ok_or_eyre("HMLanguages language was not object")?
-							.insert(
-								format!("{:X}", crc32fast::hash(key.as_bytes())),
-								Value::String(korean.as_str().into())
-							)
-					)
-				})
-				.transpose()?;
-
-			languages
-				.get_mut("tr")
-				.map(|x| {
-					color_eyre::eyre::Ok(
-						x.as_object_mut()
-							.ok_or_eyre("HMLanguages language was not object")?
-							.insert(
-								format!("{:X}", crc32fast::hash(key.as_bytes())),
-								Value::String(turkish.as_str().into())
-							)
-					)
-				})
-				.transpose()?;
-		}
-
-		log::trace!(target: attribution.source.as_str(), "Rebuilding");
-
-		let tonytools::Rebuilt { file, meta } = locr
-			.rebuild(to_string(&locr_data)?)
-			.wrap_err("Couldn't rebuild LOCR data")?;
-
-		Ok(vec![Mutation::SetResourceValue {
-			resource: if state.game.version == GlacierGame::FL {
-				HUD_LOCALISATION_FL
-			} else {
-				HUD_LOCALISATION_WOA
-			},
-			value: ResourceState {
-				metadata: ResourceMetadata::from_rpkg_tool(
-					from_str::<RpkgResourceMeta>(&meta)?,
-					false,
-					&state.game.languages
-				)?,
-				data: file
+						if let Some(lines) = languages.get_mut(lang) {
+							lines.insert(
+								hash.to_owned(),
+								value.cloned().flatten().unwrap_or_else(|| first.to_owned()).into()
+							);
+						}
+					}
+				}
+				Ok(())
 			}
-		}])
+		)
+		.await
 	}
 }
 
@@ -726,127 +413,40 @@ impl GraphOperation for OverrideLocalisation {
 	}
 
 	async fn evaluate(self, attribution: Attribution, state: Arc<State<impl World>>) -> Result<Vec<Mutation>> {
-		log::trace!(target: attribution.source.as_str(), "Acquiring resources");
+		patch_locr(&state, &attribution, self.id, |languages| {
+			for (key, localisation) in self.data {
+				let first = localisation
+					.first_specified()
+					.ok_or_eyre("No languages specified")
+					.intentional()?;
 
-		let res = &state.get_resource(self.id).await?;
+				for (_, lang, value) in localisation.languages() {
+					if let Some(value) = value {
+						if lang == "en" {
+							check_and_insert(
+								&state,
+								&attribution,
+								languages,
+								"xx".parse()?,
+								&key,
+								value.as_ref().unwrap_or(first)
+							)?;
+						}
 
-		let locr = LOCR::new(
-			tonytools::hashlist::HashList {
-				tags: Default::default(),
-				switches: Default::default(),
-				lines: Default::default(),
-				version: u32::MAX
-			},
-			state.game.version.into(),
-			None,
-			false
-		)
-		.wrap_err("Couldn't create LOCR engine")?;
-
-		let mut locr_data = locr
-			.convert(
-				&res.data,
-				to_string(&RpkgResourceMeta::from_resource_metadata(
-					res.metadata.to_owned().to_extended(&res.data, state.game.version)?,
-					false,
-					&state.game.languages
-				))?
-			)
-			.wrap_err("Couldn't convert LOCR file")?;
-
-		log::trace!(target: attribution.source.as_str(), "Patching localisation");
-
-		let languages = &mut locr_data.languages;
-
-		for (key, strings) in self.data {
-			let key = key.to_uppercase();
-			let key_as_hash = format!("{:X}", crc32fast::hash(key.as_bytes()));
-
-			let mut check_and_insert = |lang: &str, value: &str| {
-				check_and_insert(&state, &attribution, languages, lang, &key, &key_as_hash, value)
-			};
-
-			let first_specified = strings
-				.first_specified()
-				.ok_or_eyre("No languages specified")
-				.intentional()?
-				.to_owned();
-
-			if let Some(value) = strings.english {
-				check_and_insert("xx", value.as_ref().unwrap_or(&first_specified))?;
-				check_and_insert("en", value.as_ref().unwrap_or(&first_specified))?;
+						check_and_insert(
+							&state,
+							&attribution,
+							languages,
+							lang.parse()?,
+							&key,
+							value.as_ref().unwrap_or(first)
+						)?;
+					}
+				}
 			}
-
-			if let Some(value) = strings.french {
-				check_and_insert("fr", value.as_ref().unwrap_or(&first_specified))?;
-			}
-
-			if let Some(value) = strings.italian {
-				check_and_insert("it", value.as_ref().unwrap_or(&first_specified))?;
-			}
-
-			if let Some(value) = strings.german {
-				check_and_insert("de", value.as_ref().unwrap_or(&first_specified))?;
-			}
-
-			if let Some(value) = strings.spanish {
-				check_and_insert("es", value.as_ref().unwrap_or(&first_specified))?;
-			}
-
-			if let Some(value) = strings.spanish_mexico {
-				check_and_insert("mx", value.as_ref().unwrap_or(&first_specified))?;
-			}
-
-			if let Some(value) = strings.portuguese_brazil {
-				check_and_insert("br", value.as_ref().unwrap_or(&first_specified))?;
-			}
-
-			if let Some(value) = strings.polish {
-				check_and_insert("pl", value.as_ref().unwrap_or(&first_specified))?;
-			}
-
-			if let Some(value) = strings.russian {
-				check_and_insert("ru", value.as_ref().unwrap_or(&first_specified))?;
-			}
-
-			if let Some(value) = strings.chinese_simplified {
-				check_and_insert("cn", value.as_ref().unwrap_or(&first_specified))?;
-			}
-
-			if let Some(value) = strings.japanese {
-				check_and_insert("jp", value.as_ref().unwrap_or(&first_specified))?;
-			}
-
-			if let Some(value) = strings.chinese_traditional {
-				check_and_insert("tc", value.as_ref().unwrap_or(&first_specified))?;
-			}
-
-			if let Some(value) = strings.korean {
-				check_and_insert("ko", value.as_ref().unwrap_or(&first_specified))?;
-			}
-
-			if let Some(value) = strings.turkish {
-				check_and_insert("tr", value.as_ref().unwrap_or(&first_specified))?;
-			}
-		}
-
-		log::trace!(target: attribution.source.as_str(), "Rebuilding");
-
-		let tonytools::Rebuilt { file, meta } = locr
-			.rebuild(to_string(&locr_data)?)
-			.wrap_err("Couldn't rebuild LOCR data")?;
-
-		Ok(vec![Mutation::SetResourceValue {
-			resource: self.id,
-			value: ResourceState {
-				metadata: ResourceMetadata::from_rpkg_tool(
-					from_str::<RpkgResourceMeta>(&meta)?,
-					false,
-					&state.game.languages
-				)?,
-				data: file
-			}
-		}])
+			Ok(())
+		})
+		.await
 	}
 }
 
@@ -922,7 +522,7 @@ impl GraphOperation for WriteLocalisedLine {
 		)
 	}
 
-	async fn evaluate(self, _: Attribution, _: Arc<State<impl World>>) -> Result<Vec<Mutation>> {
+	async fn evaluate(self, _: Attribution, state: Arc<State<impl World>>) -> Result<Vec<Mutation>> {
 		Ok(vec![Mutation::SetResourceValue {
 			resource: self.line.to_owned(),
 			value: ResourceState {
@@ -932,11 +532,11 @@ impl GraphOperation for WriteLocalisedLine {
 					compressed: ResourceMetadata::infer_compressed(resource_type!("LINE")),
 					scrambled: ResourceMetadata::infer_scrambled(resource_type!("LINE")),
 					references: vec![ResourceReference {
-						id: HUD_LOCALISATION_WOA,
+						id: hud_localisation(state.game.version),
 						flags: Default::default()
 					}]
 				},
-				data: vec![..crc32fast::hash(self.loc.to_uppercase().as_bytes()).to_le_bytes(), 0x0] // extra null byte
+				data: vec![..HashKind::Line.hash_name(&self.loc).to_le_bytes(), 0x0] // extra null byte
 			}
 		}])
 	}

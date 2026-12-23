@@ -94,6 +94,10 @@ pub enum DiagnosticKind {
 	},
 	UnusedRestoreResource {
 		resource: RuntimeID
+	},
+	SweetFileWarning {
+		resource: RuntimeID,
+		message: String
 	}
 }
 
@@ -113,6 +117,7 @@ impl DiagnosticKind {
 			Self::LocalisationOverrideSameValue { .. } => DiagnosticSeverity::Medium,
 			Self::InvalidRestoreResource { .. } => DiagnosticSeverity::Medium,
 			Self::UnusedRestoreResource { .. } => DiagnosticSeverity::Medium,
+			Self::SweetFileWarning { .. } => DiagnosticSeverity::Medium,
 
 			Self::ReferencedResourceNonexistent { reference_type, .. } => {
 				if *reference_type == ReferenceType::Install {
@@ -258,6 +263,8 @@ impl Display for DiagnosticKind {
 					 be ignored."
 				)
 			}
+
+			Self::SweetFileWarning { resource, message } => write!(f, "{resource}: {message}")
 		}
 	}
 }

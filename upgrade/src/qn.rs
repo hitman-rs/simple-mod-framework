@@ -23,6 +23,7 @@ use serde_json::Value;
 use simple_mod_framework_core::game::GameContext;
 use simple_mod_framework_types::HashMap;
 use tempfile::TempDir;
+use tonytools::sweet::hashlist::SweetHashList;
 use tryvial::try_fn;
 use walkdir::WalkDir;
 
@@ -304,10 +305,11 @@ pub fn upgrade_entity(game: &GameContext, entity_path: &Path) -> Result<()> {
 #[wrap_err("Couldn't upgrade patch")]
 pub fn upgrade_patch(
 	game: &GameContext,
+	sweethl: &SweetHashList,
 	cached: &mut HashMap<PathBuf, ContentFileResult>,
 	mod_folder: &Path,
 	patch_path: &Path,
-	progress: &impl Fn(&str)
+	progress: &(impl Fn(&str) + Send + Sync)
 ) -> Result<()> {
 	if HASH_LIST.version.load(Ordering::SeqCst) == 0 {
 		HASH_LIST.load_cached().wrap_err("Couldn't load hash list")?;
@@ -383,7 +385,7 @@ pub fn upgrade_patch(
 					if let Some(value) = entity.get("tempHash") {
 						if value.as_str().ok_or_eyre("tempHash was not string")? == temp_hash {
 							// Found matching but not upgraded entity
-							upgrade_v2_content_file(game, cached, mod_folder, entry.path(), progress)?;
+							upgrade_v2_content_file(game, sweethl, cached, mod_folder, entry.path(), progress)?;
 							return Ok(true);
 						}
 					} else if serde_json::from_value::<RuntimeID>(

@@ -41,6 +41,11 @@ use simple_mod_framework_types::{
 	Platform, SafeRelativePath, SelectionOption, SemVer, UIText, UrlOrNull, VersionPlatform, VersionRange
 };
 use specta::Type;
+use tonytools::sweet::{
+	SweetWarning,
+	hashlist::{HashKind, SweetHashList},
+	sweet_json_resource_type
+};
 use tryvial::try_fn;
 use walkdir::WalkDir;
 use xxhash_rust::xxh3::xxh3_64;
@@ -70,7 +75,7 @@ pub struct ModInfo {
 #[try_fn]
 pub fn upgrade_mod(
 	game: &GameContext,
-	tthl: &tonytools::hashlist::HashList,
+	sweethl: &SweetHashList,
 	mods: &HashMap<String, ModInfo>,
 	mod_folder: impl AsRef<Path>,
 	latest_framework_version: Version,
@@ -119,7 +124,7 @@ pub fn upgrade_mod(
 		progress("Upgrading mod from v2 to v3");
 		upgrade_v2_mod(
 			game,
-			tthl,
+			sweethl,
 			mods,
 			mod_folder,
 			from_value(manifest).wrap_err("v2 manifest is invalid")?,
@@ -235,7 +240,7 @@ pub fn reformat_mod_id(id: &str) -> Result<ModID> {
 #[wrap_err("Couldn't upgrade mod from v2 to v3")]
 pub fn upgrade_v2_mod(
 	game: &GameContext,
-	tthl: &tonytools::hashlist::HashList,
+	sweethl: &SweetHashList,
 	mods: &HashMap<String, ModInfo>,
 	mod_folder: impl AsRef<Path>,
 	old_manifest: v2::manifest::Manifest,
@@ -306,7 +311,7 @@ pub fn upgrade_v2_mod(
 	let mut cached_folders = HashMap::default();
 	let (conditions, data, mut path_renames) = upgrade_v2_data(
 		game,
-		tthl,
+		sweethl,
 		mods,
 		&mut cached_folders,
 		mod_folder,
@@ -417,7 +422,7 @@ pub fn upgrade_v2_mod(
 				..
 			} => upgrade_v2_data(
 				game,
-				tthl,
+				sweethl,
 				mods,
 				&mut cached_folders,
 				mod_folder,
@@ -463,7 +468,7 @@ pub fn upgrade_v2_mod(
 				..
 			} => upgrade_v2_data(
 				game,
-				tthl,
+				sweethl,
 				mods,
 				&mut cached_folders,
 				mod_folder,
@@ -509,7 +514,7 @@ pub fn upgrade_v2_mod(
 				..
 			} => upgrade_v2_data(
 				game,
-				tthl,
+				sweethl,
 				mods,
 				&mut cached_folders,
 				mod_folder,
@@ -892,7 +897,7 @@ pub fn upgrade_v2_mod(
 #[try_fn]
 pub fn upgrade_v2_data(
 	game: &GameContext,
-	tthl: &tonytools::hashlist::HashList,
+	sweethl: &SweetHashList,
 	mods: &HashMap<String, ModInfo>,
 	cached_folders: &mut HashMap<PathBuf, ContentFolderResult>,
 	mod_folder: impl AsRef<Path>,
@@ -953,6 +958,7 @@ pub fn upgrade_v2_data(
 	for content_folder in &content_folders {
 		let folder_result = upgrade_v2_content_folder(
 			game,
+			sweethl,
 			cached_folders,
 			mod_folder,
 			content_folder.to_logical_path(mod_folder),
@@ -986,6 +992,7 @@ pub fn upgrade_v2_data(
 		}
 
 		let mut localisation: IndexMap<String, IndexMap<String, String>> = IndexMap::new();
+		let hashes = sweethl.for_game(game.version);
 
 		for (language, strings) in
 			from_value::<IndexMap<String, IndexMap<String, String>>>(to_value(localisation_override)?)?
@@ -993,13 +1000,16 @@ pub fn upgrade_v2_data(
 			for (key, value) in strings {
 				let key: u32 = key.parse().wrap_err_with(|| eyre!("Invalid localisation key {key}"))?;
 
-				let key = tthl
-					.lines
-					.get_by_left(&key)
-					.or_else(|| tthl.switches.get_by_left(&key))
-					.or_else(|| tthl.tags.get_by_left(&key))
-					.cloned()
-					.unwrap_or(format!("{:08X}", key));
+				// A known name, as long as it hashes back to this key as a LINE (switch and soundtag
+				// names aren't upper-cased, so theirs might not); else the hash as hex.
+				let key = [HashKind::Line, HashKind::Switch, HashKind::Soundtag]
+					.into_iter()
+					.filter_map(|kind| hashes.name(kind, key))
+					.find(|name| HashKind::Line.hash_name(name) == key)
+					.map_or_else(
+						|| format!("{key:08X}"),
+						|name| HashKind::Line.normalise(name).into_owned()
+					);
 
 				localisation.entry(key).or_default().insert(language.to_owned(), value);
 			}
@@ -1164,6 +1174,7 @@ struct ContentFolderResult {
 #[try_fn]
 pub fn upgrade_v2_content_folder(
 	game: &GameContext,
+	sweethl: &SweetHashList,
 	cached: &mut HashMap<PathBuf, ContentFolderResult>,
 	mod_folder: impl AsRef<Path>,
 	content_folder: impl AsRef<Path>,
@@ -1199,7 +1210,7 @@ pub fn upgrade_v2_content_folder(
 				.into_iter()
 				.filter(|entry| entry.metadata().is_ok_and(|m| m.is_file()))
 				.map(|file| {
-					upgrade_v2_content_file(game, &mut cached_files, mod_folder, file.path(), progress)
+					upgrade_v2_content_file(game, sweethl, &mut cached_files, mod_folder, file.path(), progress)
 						.wrap_err_with(|| eyre!("Couldn't upgrade file {}", file.path().to_string_lossy()))
 				})
 				.collect::<Result<Vec<_>>>()
@@ -1247,10 +1258,11 @@ pub struct ContentFileResult {
 #[try_fn]
 pub fn upgrade_v2_content_file(
 	game: &GameContext,
+	sweethl: &SweetHashList,
 	cached: &mut HashMap<PathBuf, ContentFileResult>,
 	mod_folder: impl AsRef<Path>,
 	file_path: impl AsRef<Path>,
-	progress: &impl Fn(&str)
+	progress: &(impl Fn(&str) + Send + Sync)
 ) -> Result<ContentFileResult> {
 	let file_path = file_path.as_ref();
 
@@ -1276,7 +1288,7 @@ pub fn upgrade_v2_content_file(
 		}
 
 		filename if filename.ends_with(".entity.patch.json") => {
-			upgrade_patch(game, cached, mod_folder, file_path, progress)?;
+			upgrade_patch(game, sweethl, cached, mod_folder, file_path, progress)?;
 		}
 
 		filename if filename.ends_with(".JSON.patch.json") => {
@@ -1701,6 +1713,16 @@ pub fn upgrade_v2_content_file(
 					file_path,
 					file_path.with_file_name(format!("{}~{}.sfx.wem", wwev.to_hash(), id))
 				)?;
+			}
+		}
+
+		filename if let Some(ty) = sweet_json_resource_type(filename) => {
+			let sink = |id: RuntimeID, w: SweetWarning| progress(&format!("TonyTools warning: {id}: {w}"));
+			let cx = game.sweet_context(sweethl).with_warnings(&sink);
+
+			let json = fs::read_to_string(file_path)?;
+			if let Some(upgraded) = cx.upgrade_json(ty, &json)? {
+				fs::write(file_path, format_json(&upgraded)?)?;
 			}
 		}
 

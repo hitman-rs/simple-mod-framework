@@ -485,42 +485,56 @@ pub struct Links {
 	pub support: Option<Url>
 }
 
-/// Some amount of text to be shown in the UI. Can be a single string (assumed to be English), or an object specifying different strings for different languages.
-#[derive(Serialize, Deserialize, PartialEq, Eq, Hash, Clone, Debug, Type, JsonSchema, better_rune_derive::Any)]
-#[serde(transparent)]
-#[rune(item = ::simple_mod_framework)]
-#[rune_derive(DEBUG_FMT, PARTIAL_EQ, EQ, CLONE)]
-#[rune_functions(
-	Self::r_english,
-	Self::set_english__meta,
-	Self::r_french,
-	Self::set_french__meta,
-	Self::r_italian,
-	Self::set_italian__meta,
-	Self::r_german,
-	Self::set_german__meta,
-	Self::r_spanish,
-	Self::set_spanish__meta,
-	Self::r_spanish_mexico,
-	Self::set_spanish_mexico__meta,
-	Self::r_portuguese_brazil,
-	Self::set_portuguese_brazil__meta,
-	Self::r_turkish,
-	Self::set_turkish__meta,
-	Self::r_polish,
-	Self::set_polish__meta,
-	Self::r_russian,
-	Self::set_russian__meta,
-	Self::r_chinese_simplified,
-	Self::set_chinese_simplified__meta,
-	Self::r_chinese_traditional,
-	Self::set_chinese_traditional__meta,
-	Self::r_japanese,
-	Self::set_japanese__meta,
-	Self::r_korean,
-	Self::set_korean__meta
-)]
-pub struct UIText(UITextInner);
+/// Every language, in manifest order: (field, name, UI locale, game code).
+/// Everything per-language is generated from this list.
+///
+/// Calls `$callback!` with any extra tokens, then `;`, then every language.
+macro_rules! with_languages {
+	($callback:ident $(, $($args:tt)*)?) => {
+		$callback! {
+			$($($args)*)?;
+			(english, "English", "en", "en"),
+			(french, "French", "fr", "fr"),
+			(italian, "Italian", "it", "it"),
+			(german, "German", "de", "de"),
+			(spanish, "Spanish", "es", "es"),
+			(spanish_mexico, "Spanish (Mexico)", "es-MX", "mx"),
+			(portuguese_brazil, "Portuguese (Brazil)", "pt-BR", "br"),
+			(turkish, "Turkish", "tr", "tr"),
+			(polish, "Polish", "pl", "pl"),
+			(russian, "Russian", "ru", "ru"),
+			(chinese_simplified, "Chinese (Simplified)", "zh-Hans", "cn"),
+			(chinese_traditional, "Chinese (Traditional)", "zh-Hant", "tc"),
+			(japanese, "Japanese", "ja", "jp"),
+			(korean, "Korean", "ko", "ko"),
+			(ukrainian, "Ukrainian", "uk", "uk"),
+		}
+	};
+}
+
+/// UI locales in the order `first_specified` tries them.
+const GAME_ORDER: [&str; LANGUAGE_COUNT] = [
+	"en", "fr", "it", "de", "es", "ru", "es-MX", "pt-BR", "pl", "zh-Hans", "ja", "zh-Hant", "ko", "tr", "uk"
+];
+
+/// A struct with one field per language, all with the same attributes.
+macro_rules! language_struct {
+	(
+		$(#[$attr:meta])*
+		$vis:vis struct $name:ident: $value:ty as $schema:ty, $schema_str:literal;
+		$(($field:ident, $_name:literal, $_locale:literal, $_game:literal)),* $(,)?
+	) => {
+		$(#[$attr])*
+		$vis struct $name {
+			$(
+				#[serde(default, skip_serializing_if = "Option::is_none", with = "::serde_with::rust::double_option")]
+				#[schemars(with = $schema_str)]
+				#[specta(type = Option<$schema>)]
+				pub $field: Option<Option<$value>>,
+			)*
+		}
+	};
+}
 
 #[derive(Serialize, Deserialize, PartialEq, Eq, Hash, Clone, Debug, Type, JsonSchema)]
 #[serde(untagged)]
@@ -529,194 +543,88 @@ enum UITextInner {
 	Localised(Arc<TextLines>)
 }
 
-#[derive(Serialize, Deserialize, PartialEq, Eq, Hash, Default, Clone, Debug, Type, JsonSchema)]
-#[serde(rename_all = "camelCase")]
-struct TextLines {
-	#[serde(
-		default,
-		skip_serializing_if = "Option::is_none",
-		with = "::serde_with::rust::double_option"
-	)]
-	#[schemars(with = "Option<NonEmptyString>")]
-	#[specta(type = Option<NonEmptyString>)]
-	pub english: Option<Option<NonEmptyString>>,
+with_languages!(
+	language_struct,
+	#[derive(Serialize, Deserialize, PartialEq, Eq, Hash, Default, Clone, Debug, Type, JsonSchema)]
+	#[serde(rename_all = "camelCase")]
+	struct TextLines: NonEmptyString as NonEmptyString, "Option<NonEmptyString>"
+);
 
-	#[serde(
-		default,
-		skip_serializing_if = "Option::is_none",
-		with = "::serde_with::rust::double_option"
-	)]
-	#[schemars(with = "Option<NonEmptyString>")]
-	#[specta(type = Option<NonEmptyString>)]
-	pub french: Option<Option<NonEmptyString>>,
+macro_rules! ui_text {
+	(
+		;
+		(english, $_en_name:literal, $_en_locale:literal, $_en_game:literal),
+		$(($lang:ident, $lang_friendly:literal, $locale:literal, $_game:literal)),* $(,)?
+	) => {
+		mident::mident! {
+			/// Some amount of text to be shown in the UI. Can be a single string (assumed to be English), or an object specifying different strings for different languages.
+			#[derive(Serialize, Deserialize, PartialEq, Eq, Hash, Clone, Debug, Type, JsonSchema, better_rune_derive::Any)]
+			#[serde(transparent)]
+			#[rune(item = ::simple_mod_framework)]
+			#[rune_derive(DEBUG_FMT, PARTIAL_EQ, EQ, CLONE)]
+			#[rune_functions(
+				Self::r_english,
+				Self::set_english__meta,
+				$(Self::#concat(r_ $lang), Self::#concat(set_ $lang __meta)),*
+			)]
+			pub struct UIText(UITextInner);
+		}
 
-	#[serde(
-		default,
-		skip_serializing_if = "Option::is_none",
-		with = "::serde_with::rust::double_option"
-	)]
-	#[schemars(with = "Option<NonEmptyString>")]
-	#[specta(type = Option<NonEmptyString>)]
-	pub italian: Option<Option<NonEmptyString>>,
-
-	#[serde(
-		default,
-		skip_serializing_if = "Option::is_none",
-		with = "::serde_with::rust::double_option"
-	)]
-	#[schemars(with = "Option<NonEmptyString>")]
-	#[specta(type = Option<NonEmptyString>)]
-	pub german: Option<Option<NonEmptyString>>,
-
-	#[serde(
-		default,
-		skip_serializing_if = "Option::is_none",
-		with = "::serde_with::rust::double_option"
-	)]
-	#[schemars(with = "Option<NonEmptyString>")]
-	#[specta(type = Option<NonEmptyString>)]
-	pub spanish: Option<Option<NonEmptyString>>,
-
-	#[serde(
-		default,
-		skip_serializing_if = "Option::is_none",
-		with = "::serde_with::rust::double_option"
-	)]
-	#[schemars(with = "Option<NonEmptyString>")]
-	#[specta(type = Option<NonEmptyString>)]
-	pub spanish_mexico: Option<Option<NonEmptyString>>,
-
-	#[serde(
-		default,
-		skip_serializing_if = "Option::is_none",
-		with = "::serde_with::rust::double_option"
-	)]
-	#[schemars(with = "Option<NonEmptyString>")]
-	#[specta(type = Option<NonEmptyString>)]
-	pub portuguese_brazil: Option<Option<NonEmptyString>>,
-
-	#[serde(
-		default,
-		skip_serializing_if = "Option::is_none",
-		with = "::serde_with::rust::double_option"
-	)]
-	#[schemars(with = "Option<NonEmptyString>")]
-	#[specta(type = Option<NonEmptyString>)]
-	pub turkish: Option<Option<NonEmptyString>>,
-
-	#[serde(
-		default,
-		skip_serializing_if = "Option::is_none",
-		with = "::serde_with::rust::double_option"
-	)]
-	#[schemars(with = "Option<NonEmptyString>")]
-	#[specta(type = Option<NonEmptyString>)]
-	pub polish: Option<Option<NonEmptyString>>,
-
-	#[serde(
-		default,
-		skip_serializing_if = "Option::is_none",
-		with = "::serde_with::rust::double_option"
-	)]
-	#[schemars(with = "Option<NonEmptyString>")]
-	#[specta(type = Option<NonEmptyString>)]
-	pub russian: Option<Option<NonEmptyString>>,
-
-	#[serde(
-		default,
-		skip_serializing_if = "Option::is_none",
-		with = "::serde_with::rust::double_option"
-	)]
-	#[schemars(with = "Option<NonEmptyString>")]
-	#[specta(type = Option<NonEmptyString>)]
-	pub chinese_simplified: Option<Option<NonEmptyString>>,
-
-	#[serde(
-		default,
-		skip_serializing_if = "Option::is_none",
-		with = "::serde_with::rust::double_option"
-	)]
-	#[schemars(with = "Option<NonEmptyString>")]
-	#[specta(type = Option<NonEmptyString>)]
-	pub chinese_traditional: Option<Option<NonEmptyString>>,
-
-	#[serde(
-		default,
-		skip_serializing_if = "Option::is_none",
-		with = "::serde_with::rust::double_option"
-	)]
-	#[schemars(with = "Option<NonEmptyString>")]
-	#[specta(type = Option<NonEmptyString>)]
-	pub japanese: Option<Option<NonEmptyString>>,
-
-	#[serde(
-		default,
-		skip_serializing_if = "Option::is_none",
-		with = "::serde_with::rust::double_option"
-	)]
-	#[schemars(with = "Option<NonEmptyString>")]
-	#[specta(type = Option<NonEmptyString>)]
-	pub korean: Option<Option<NonEmptyString>>
-}
-
-macro_rules! impl_ui_text_fn {
-	($lang:ident, $lang_friendly:literal, $locale:literal) => {
 		impl UIText {
-			#[doc = concat!("Get the ", $lang_friendly, " (locale: ", $locale, ") translation of the text, if specified.")]
-			pub fn $lang(&self) -> Option<&NonEmptyString> {
-				match &self.0 {
-					UITextInner::Localised(lines) => lines.$lang.as_ref().and_then(|x| x.as_ref()),
-					_ => None
-				}
-			}
+			/// Every language in manifest order (see `with_languages!`), by UI locale.
+			pub const LANGUAGES: &[(&'static str, UITextGet, UITextSet)] = &[
+				("en", Self::english, Self::set_english),
+				$(($locale, Self::$lang, mident::mident!(Self::#concat(set_ $lang)))),*
+			];
 
-			mident::mident! {
+			$(
 				#[doc = concat!("Get the ", $lang_friendly, " (locale: ", $locale, ") translation of the text, if specified.")]
-				#[rune::function(instance, path = Self::$lang)]
-				fn #concat(r_ $lang)(&self) -> Option<NonEmptyString> {
+				pub fn $lang(&self) -> Option<&NonEmptyString> {
 					match &self.0 {
-						UITextInner::Localised(lines) => lines.$lang.as_ref().and_then(|x| x.to_owned()),
+						UITextInner::Localised(lines) => lines.$lang.as_ref().and_then(|x| x.as_ref()),
 						_ => None
 					}
 				}
 
-				#[doc = concat!("Set the ", $lang_friendly, " (locale: ", $locale, ") translation of the text.")]
-				#[rune::function(instance, keep, path = Self::#concat(set_ $lang))]
-				pub fn #concat(set_ $lang)(&mut self, value: Option<Option<NonEmptyString>>) {
-					match &mut self.0 {
-						UITextInner::Localised(lines) => {
-							Arc::make_mut(lines).$lang = value;
+				mident::mident! {
+					#[doc = concat!("Get the ", $lang_friendly, " (locale: ", $locale, ") translation of the text, if specified.")]
+					#[rune::function(instance, path = Self::$lang)]
+					fn #concat(r_ $lang)(&self) -> Option<NonEmptyString> {
+						match &self.0 {
+							UITextInner::Localised(lines) => lines.$lang.as_ref().and_then(|x| x.to_owned()),
+							_ => None
 						}
+					}
 
-						UITextInner::Single(english) if let Some(value) = value => {
-							self.0 = UITextInner::Localised(TextLines {
-								english: Some(Some(english.to_owned())),
-								$lang: Some(value),
-								..Default::default()
-							}.into());
+					#[doc = concat!("Set the ", $lang_friendly, " (locale: ", $locale, ") translation of the text.")]
+					#[rune::function(instance, keep, path = Self::#concat(set_ $lang))]
+					pub fn #concat(set_ $lang)(&mut self, value: Option<Option<NonEmptyString>>) {
+						match &mut self.0 {
+							UITextInner::Localised(lines) => {
+								Arc::make_mut(lines).$lang = value;
+							}
+
+							UITextInner::Single(english) if let Some(value) = value => {
+								self.0 = UITextInner::Localised(TextLines {
+									english: Some(Some(english.to_owned())),
+									$lang: Some(value),
+									..Default::default()
+								}.into());
+							}
+
+							_ => {}
 						}
-
-						_ => {}
 					}
 				}
-			}
+			)*
 		}
 	};
 }
 
-impl_ui_text_fn!(french, "French", "fr");
-impl_ui_text_fn!(italian, "Italian", "it");
-impl_ui_text_fn!(german, "German", "de");
-impl_ui_text_fn!(spanish, "Spanish", "es");
-impl_ui_text_fn!(spanish_mexico, "Spanish (Mexico)", "es-MX");
-impl_ui_text_fn!(portuguese_brazil, "Portuguese (Brazil)", "pt-BR");
-impl_ui_text_fn!(turkish, "Turkish", "tr");
-impl_ui_text_fn!(polish, "Polish", "pl");
-impl_ui_text_fn!(russian, "Russian", "ru");
-impl_ui_text_fn!(chinese_simplified, "Chinese (Simplified)", "zh-Hans");
-impl_ui_text_fn!(chinese_traditional, "Chinese (Traditional)", "zh-Hant");
-impl_ui_text_fn!(japanese, "Japanese", "ja");
-impl_ui_text_fn!(korean, "Korean", "ko");
+with_languages!(ui_text);
+
+pub type UITextGet = fn(&UIText) -> Option<&NonEmptyString>;
+pub type UITextSet = fn(&mut UIText, Option<Option<NonEmptyString>>);
 
 impl UIText {
 	/// Construct an English-only UIText from a string.
@@ -757,105 +665,30 @@ impl UIText {
 		}
 	}
 
-	/// Get the first specified localisation string in game order: English, French, Italian, German, Spanish, Russian, Spanish (Mexico), Portuguese (Brazil), Polish, Chinese (Simplified), Japanese, Chinese (Traditional), Korean, Turkish.
+	/// Get the first specified localisation string in game order (see `GAME_ORDER`).
 	pub fn first_specified(&self) -> Option<&NonEmptyString> {
-		self.english()
-			.or(self.french())
-			.or(self.italian())
-			.or(self.german())
-			.or(self.spanish())
-			.or(self.russian())
-			.or(self.spanish_mexico())
-			.or(self.portuguese_brazil())
-			.or(self.polish())
-			.or(self.chinese_simplified())
-			.or(self.japanese())
-			.or(self.chinese_traditional())
-			.or(self.korean())
-			.or(self.turkish())
+		self.first_specified_language().map(|(_, value)| value)
 	}
 
-	/// Get the first specified locale in game order: English, French, Italian, German, Spanish, Russian, Spanish (Mexico), Portuguese (Brazil), Polish, Chinese (Simplified), Japanese, Chinese (Traditional), Korean, Turkish.
+	/// Get the first specified locale in game order (see `GAME_ORDER`).
 	pub fn first_specified_locale(&self) -> Option<&'static str> {
-		self.english()
-			.map(|_| "en")
-			.or(self.french().map(|_| "fr"))
-			.or(self.italian().map(|_| "it"))
-			.or(self.german().map(|_| "de"))
-			.or(self.spanish().map(|_| "es"))
-			.or(self.russian().map(|_| "ru"))
-			.or(self.spanish_mexico().map(|_| "es-MX"))
-			.or(self.portuguese_brazil().map(|_| "pt-BR"))
-			.or(self.polish().map(|_| "pl"))
-			.or(self.chinese_simplified().map(|_| "zh-Hans"))
-			.or(self.japanese().map(|_| "ja"))
-			.or(self.chinese_traditional().map(|_| "zh-Hant"))
-			.or(self.korean().map(|_| "ko"))
-			.or(self.turkish().map(|_| "tr"))
+		self.first_specified_language().map(|(locale, _)| locale)
+	}
+
+	fn first_specified_language(&self) -> Option<(&'static str, &NonEmptyString)> {
+		GAME_ORDER.iter().find_map(|locale| {
+			let (_, get, _) = Self::LANGUAGES.iter().find(|(l, _, _)| l == locale).unwrap();
+			Some((*locale, get(self)?))
+		})
 	}
 
 	/// Get the localisation string for a specific UI locale, falling back to the first specified localisation if not found. Panics if there is no specified localisation at all.
 	pub fn loc(&self, locale: &str) -> &NonEmptyString {
-		match locale {
-			"en" => self
-				.english()
-				.or(self.first_specified())
-				.expect("No localisation specified"),
-			"fr" => self
-				.french()
-				.or(self.first_specified())
-				.expect("No localisation specified"),
-			"it" => self
-				.italian()
-				.or(self.first_specified())
-				.expect("No localisation specified"),
-			"de" => self
-				.german()
-				.or(self.first_specified())
-				.expect("No localisation specified"),
-			"es" => self
-				.spanish()
-				.or(self.first_specified())
-				.expect("No localisation specified"),
-			"ru" => self
-				.russian()
-				.or(self.first_specified())
-				.expect("No localisation specified"),
-			"es-MX" => self
-				.spanish_mexico()
-				.or(self.spanish()) // Fallback es-MX to es
-				.or(self.first_specified())
-				.expect("No localisation specified"),
-			"pt-BR" => self
-				.portuguese_brazil()
-				.or(self.first_specified())
-				.expect("No localisation specified"),
-			"tr" => self
-				.turkish()
-				.or(self.first_specified())
-				.expect("No localisation specified"),
-			"pl" => self
-				.polish()
-				.or(self.first_specified())
-				.expect("No localisation specified"),
-			"zh-Hans" => self
-				.chinese_simplified()
-				.or(self.first_specified())
-				.expect("No localisation specified"),
-			"zh-Hant" => self
-				.chinese_traditional()
-				.or(self.first_specified())
-				.expect("No localisation specified"),
-			"ja" => self
-				.japanese()
-				.or(self.first_specified())
-				.expect("No localisation specified"),
-			"ko" => self
-				.korean()
-				.or(self.first_specified())
-				.expect("No localisation specified"),
-			_ => self.first_specified().expect("No localisation specified")
-		}
+		(Self::LANGUAGES.iter().find(|(l, ..)| *l == locale).unwrap().1)(self)
+			// es-MX falls back to Spanish before the first specified
+			.or_else(|| (locale == "es-MX").then(|| self.spanish()).flatten())
+			.or_else(|| self.first_specified())
+			.expect("No localisation specified")
 	}
 }
 
@@ -1755,7 +1588,7 @@ where
 
 			platform => {
 				result
-					.insert(VersionPlatform::try_from(platform).map_err(<D::Error as serde::de::Error>::custom)?)
+					.insert(VersionPlatform::from_str(platform).map_err(<D::Error as serde::de::Error>::custom)?)
 					.then_some(())
 					.ok_or_else(|| <D::Error as serde::de::Error>::custom("platforms should be unique"))?;
 			}
@@ -2055,10 +1888,10 @@ impl JsonSchema for VersionPlatform {
 	}
 }
 
-impl TryFrom<&str> for VersionPlatform {
-	type Error = String;
+impl FromStr for VersionPlatform {
+	type Err = String;
 
-	fn try_from(value: &str) -> Result<Self, Self::Error> {
+	fn from_str(value: &str) -> Result<Self, Self::Err> {
 		let (version, platform) = value.split_once('-').ok_or("invalid (version)-(platform) string")?;
 
 		let version = match version {
@@ -2123,142 +1956,40 @@ impl<'de> Visitor<'de> for VersionPlatformVisitor {
 	where
 		E: serde::de::Error
 	{
-		VersionPlatform::try_from(v).map_err(E::custom)
+		VersionPlatform::from_str(v).map_err(E::custom)
 	}
 }
 
-#[derive(Serialize, Deserialize, PartialEq, Eq, Default, JsonSchema, Clone, Debug, Type, better_rune_derive::Any)]
-#[serde(rename_all = "camelCase")]
-#[rune(item = ::simple_mod_framework, install_with = Self::rune_install)]
-#[rune_derive(DEBUG_FMT, PARTIAL_EQ, EQ, CLONE)]
-#[rune_functions(Self::r_new, Self::extend__meta)]
-pub struct Localisation {
-	#[serde(
-		default,
-		skip_serializing_if = "Option::is_none",
-		with = "::serde_with::rust::double_option"
-	)]
-	#[schemars(with = "Option<String>")]
-	#[specta(type = Option<String>)]
-	pub english: Option<Option<EcoString>>,
+with_languages!(
+	language_struct,
+	#[derive(Serialize, Deserialize, PartialEq, Eq, Default, JsonSchema, Clone, Debug, Type, better_rune_derive::Any)]
+	#[serde(rename_all = "camelCase")]
+	#[rune(item = ::simple_mod_framework, install_with = Self::rune_install)]
+	#[rune_derive(DEBUG_FMT, PARTIAL_EQ, EQ, CLONE)]
+	#[rune_functions(Self::r_new, Self::extend__meta)]
+	pub struct Localisation: EcoString as String, "Option<String>"
+);
 
-	#[serde(
-		default,
-		skip_serializing_if = "Option::is_none",
-		with = "::serde_with::rust::double_option"
-	)]
-	#[schemars(with = "Option<String>")]
-	#[specta(type = Option<String>)]
-	pub french: Option<Option<EcoString>>,
+macro_rules! localisation_languages {
+	(; $(($field:ident, $_name:literal, $locale:literal, $game:literal)),* $(,)?) => {
+		/// How many languages there are.
+		pub const LANGUAGE_COUNT: usize = [$($locale),*].len();
 
-	#[serde(
-		default,
-		skip_serializing_if = "Option::is_none",
-		with = "::serde_with::rust::double_option"
-	)]
-	#[schemars(with = "Option<String>")]
-	#[specta(type = Option<String>)]
-	pub italian: Option<Option<EcoString>>,
+		impl Localisation {
+			/// Every language's UI locale, game code and value, in manifest order (see `with_languages!`).
+			pub fn languages(&self) -> [(&'static str, &'static str, &Option<Option<EcoString>>); LANGUAGE_COUNT] {
+				[$(($locale, $game, &self.$field)),*]
+			}
 
-	#[serde(
-		default,
-		skip_serializing_if = "Option::is_none",
-		with = "::serde_with::rust::double_option"
-	)]
-	#[schemars(with = "Option<String>")]
-	#[specta(type = Option<String>)]
-	pub german: Option<Option<EcoString>>,
-
-	#[serde(
-		default,
-		skip_serializing_if = "Option::is_none",
-		with = "::serde_with::rust::double_option"
-	)]
-	#[schemars(with = "Option<String>")]
-	#[specta(type = Option<String>)]
-	pub spanish: Option<Option<EcoString>>,
-
-	#[serde(
-		default,
-		skip_serializing_if = "Option::is_none",
-		with = "::serde_with::rust::double_option"
-	)]
-	#[schemars(with = "Option<String>")]
-	#[specta(type = Option<String>)]
-	pub spanish_mexico: Option<Option<EcoString>>,
-
-	#[serde(
-		default,
-		skip_serializing_if = "Option::is_none",
-		with = "::serde_with::rust::double_option"
-	)]
-	#[schemars(with = "Option<String>")]
-	#[specta(type = Option<String>)]
-	pub portuguese_brazil: Option<Option<EcoString>>,
-
-	#[serde(
-		default,
-		skip_serializing_if = "Option::is_none",
-		with = "::serde_with::rust::double_option"
-	)]
-	#[schemars(with = "Option<String>")]
-	#[specta(type = Option<String>)]
-	pub turkish: Option<Option<EcoString>>,
-
-	#[serde(
-		default,
-		skip_serializing_if = "Option::is_none",
-		with = "::serde_with::rust::double_option"
-	)]
-	#[schemars(with = "Option<String>")]
-	#[specta(type = Option<String>)]
-	pub polish: Option<Option<EcoString>>,
-
-	#[serde(
-		default,
-		skip_serializing_if = "Option::is_none",
-		with = "::serde_with::rust::double_option"
-	)]
-	#[schemars(with = "Option<String>")]
-	#[specta(type = Option<String>)]
-	pub russian: Option<Option<EcoString>>,
-
-	#[serde(
-		default,
-		skip_serializing_if = "Option::is_none",
-		with = "::serde_with::rust::double_option"
-	)]
-	#[schemars(with = "Option<String>")]
-	#[specta(type = Option<String>)]
-	pub chinese_simplified: Option<Option<EcoString>>,
-
-	#[serde(
-		default,
-		skip_serializing_if = "Option::is_none",
-		with = "::serde_with::rust::double_option"
-	)]
-	#[schemars(with = "Option<String>")]
-	#[specta(type = Option<String>)]
-	pub chinese_traditional: Option<Option<EcoString>>,
-
-	#[serde(
-		default,
-		skip_serializing_if = "Option::is_none",
-		with = "::serde_with::rust::double_option"
-	)]
-	#[schemars(with = "Option<String>")]
-	#[specta(type = Option<String>)]
-	pub japanese: Option<Option<EcoString>>,
-
-	#[serde(
-		default,
-		skip_serializing_if = "Option::is_none",
-		with = "::serde_with::rust::double_option"
-	)]
-	#[schemars(with = "Option<String>")]
-	#[specta(type = Option<String>)]
-	pub korean: Option<Option<EcoString>>
+			/// Every language's UI locale, game code and value, in manifest order (see `with_languages!`).
+			pub fn languages_mut(&mut self) -> [(&'static str, &'static str, &mut Option<Option<EcoString>>); LANGUAGE_COUNT] {
+				[$(($locale, $game, &mut self.$field)),*]
+			}
+		}
+	};
 }
+
+with_languages!(localisation_languages);
 
 impl Localisation {
 	#[rune::function(path = Self::new)]
@@ -2267,40 +1998,29 @@ impl Localisation {
 	}
 
 	fn rune_install(module: &mut rune::Module) -> Result<(), rune::ContextError> {
-		macro_rules! impl_field {
-			($field:ident) => {
-				module.field_function(
-					&rune::runtime::Protocol::GET,
-					stringify!($field),
-					|s: &Self| -> Option<Option<String>> {
-						s.$field.as_ref().map(|x| x.as_ref().map(|x| x.as_str().into()))
-					}
-				)?;
+		macro_rules! impl_fields {
+			(; $(($field:ident, $_name:literal, $_locale:literal, $_game:literal)),* $(,)?) => {
+				$(
+					module.field_function(
+						&rune::runtime::Protocol::GET,
+						stringify!($field),
+						|s: &Self| -> Option<Option<String>> {
+							s.$field.as_ref().map(|x| x.as_ref().map(|x| x.as_str().into()))
+						}
+					)?;
 
-				module.field_function(
-					&rune::runtime::Protocol::SET,
-					stringify!($field),
-					|s: &mut Self, v: Option<Option<String>>| {
-						s.$field = v.map(|x| x.map(|x| x.into()));
-					}
-				)?;
+					module.field_function(
+						&rune::runtime::Protocol::SET,
+						stringify!($field),
+						|s: &mut Self, v: Option<Option<String>>| {
+							s.$field = v.map(|x| x.map(|x| x.into()));
+						}
+					)?;
+				)*
 			};
 		}
 
-		impl_field!(english);
-		impl_field!(french);
-		impl_field!(italian);
-		impl_field!(german);
-		impl_field!(spanish);
-		impl_field!(spanish_mexico);
-		impl_field!(portuguese_brazil);
-		impl_field!(turkish);
-		impl_field!(polish);
-		impl_field!(russian);
-		impl_field!(chinese_simplified);
-		impl_field!(chinese_traditional);
-		impl_field!(japanese);
-		impl_field!(korean);
+		with_languages!(impl_fields);
 
 		Ok(())
 	}
@@ -2309,116 +2029,29 @@ impl Localisation {
 impl Localisation {
 	/// Merge this Localisation with another Localisation, overwriting the current values with those from the other.
 	#[rune::function(instance, keep, path = Self::extend)]
-	pub fn extend(&mut self, other: Self) {
-		if let Some(x) = other.english {
-			self.english = Some(x);
-		}
-
-		if let Some(x) = other.french {
-			self.french = Some(x);
-		}
-
-		if let Some(x) = other.italian {
-			self.italian = Some(x);
-		}
-
-		if let Some(x) = other.german {
-			self.german = Some(x);
-		}
-
-		if let Some(x) = other.spanish {
-			self.spanish = Some(x);
-		}
-
-		if let Some(x) = other.spanish_mexico {
-			self.spanish_mexico = Some(x);
-		}
-
-		if let Some(x) = other.portuguese_brazil {
-			self.portuguese_brazil = Some(x);
-		}
-
-		if let Some(x) = other.turkish {
-			self.turkish = Some(x);
-		}
-
-		if let Some(x) = other.polish {
-			self.polish = Some(x);
-		}
-
-		if let Some(x) = other.russian {
-			self.russian = Some(x);
-		}
-
-		if let Some(x) = other.chinese_simplified {
-			self.chinese_simplified = Some(x);
-		}
-
-		if let Some(x) = other.chinese_traditional {
-			self.chinese_traditional = Some(x);
-		}
-
-		if let Some(x) = other.japanese {
-			self.japanese = Some(x);
-		}
-
-		if let Some(x) = other.korean {
-			self.korean = Some(x);
+	pub fn extend(&mut self, mut other: Self) {
+		for ((.., mine), (.., theirs)) in self.languages_mut().into_iter().zip(other.languages_mut()) {
+			if let Some(value) = theirs.take() {
+				*mine = Some(value);
+			}
 		}
 	}
 
-	/// Get the first specified localisation string in (roughly) game order: English, French, Italian, German, Spanish, Russian, Spanish (Mexico), Portuguese (Brazil), Polish, Chinese (Simplified), Japanese, Chinese (Traditional), Korean, Turkish.
+	/// Get the first specified localisation string in game order (see `GAME_ORDER`).
 	pub fn first_specified(&self) -> Option<&EcoString> {
-		self.english
-			.as_ref()
-			.and_then(|x| x.as_ref())
-			.or(self.french.as_ref().and_then(|x| x.as_ref()))
-			.or(self.italian.as_ref().and_then(|x| x.as_ref()))
-			.or(self.german.as_ref().and_then(|x| x.as_ref()))
-			.or(self.spanish.as_ref().and_then(|x| x.as_ref()))
-			.or(self.russian.as_ref().and_then(|x| x.as_ref()))
-			.or(self.spanish_mexico.as_ref().and_then(|x| x.as_ref()))
-			.or(self.portuguese_brazil.as_ref().and_then(|x| x.as_ref()))
-			.or(self.polish.as_ref().and_then(|x| x.as_ref()))
-			.or(self.chinese_simplified.as_ref().and_then(|x| x.as_ref()))
-			.or(self.japanese.as_ref().and_then(|x| x.as_ref()))
-			.or(self.chinese_traditional.as_ref().and_then(|x| x.as_ref()))
-			.or(self.korean.as_ref().and_then(|x| x.as_ref()))
-			.or(self.turkish.as_ref().and_then(|x| x.as_ref()))
+		self.first_specified_language().map(|(_, value)| value)
 	}
 
-	/// Get the first specified UI locale (not game locale) in (roughly) game order: English, French, Italian, German, Spanish, Russian, Spanish (Mexico), Portuguese (Brazil), Polish, Chinese (Simplified), Japanese, Chinese (Traditional), Korean, Turkish.
+	/// Get the first specified UI locale (not game locale) in game order (see `GAME_ORDER`).
 	pub fn first_specified_locale(&self) -> Option<&'static str> {
-		if self.english.as_ref().and_then(|x| x.as_ref()).is_some() {
-			Some("en")
-		} else if self.french.as_ref().and_then(|x| x.as_ref()).is_some() {
-			Some("fr")
-		} else if self.italian.as_ref().and_then(|x| x.as_ref()).is_some() {
-			Some("it")
-		} else if self.german.as_ref().and_then(|x| x.as_ref()).is_some() {
-			Some("de")
-		} else if self.spanish.as_ref().and_then(|x| x.as_ref()).is_some() {
-			Some("es")
-		} else if self.russian.as_ref().and_then(|x| x.as_ref()).is_some() {
-			Some("ru")
-		} else if self.spanish_mexico.as_ref().and_then(|x| x.as_ref()).is_some() {
-			Some("es-MX")
-		} else if self.portuguese_brazil.as_ref().and_then(|x| x.as_ref()).is_some() {
-			Some("pt-BR")
-		} else if self.polish.as_ref().and_then(|x| x.as_ref()).is_some() {
-			Some("pl")
-		} else if self.chinese_simplified.as_ref().and_then(|x| x.as_ref()).is_some() {
-			Some("zh-Hans")
-		} else if self.japanese.as_ref().and_then(|x| x.as_ref()).is_some() {
-			Some("ja")
-		} else if self.chinese_traditional.as_ref().and_then(|x| x.as_ref()).is_some() {
-			Some("zh-Hant")
-		} else if self.korean.as_ref().and_then(|x| x.as_ref()).is_some() {
-			Some("ko")
-		} else if self.turkish.as_ref().and_then(|x| x.as_ref()).is_some() {
-			Some("tr")
-		} else {
-			None
-		}
+		self.first_specified_language().map(|(locale, _)| locale)
+	}
+
+	fn first_specified_language(&self) -> Option<(&'static str, &EcoString)> {
+		let languages = self.languages();
+		GAME_ORDER.iter().find_map(|locale| {
+			let &(_, _, value) = languages.iter().find(|(l, ..)| l == locale).unwrap();
+			Some((*locale, value.as_ref()?.as_ref()?))
+		})
 	}
 }

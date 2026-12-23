@@ -15,7 +15,8 @@
 		"pt-BR",
 		"ru",
 		"tr",
-		"ko"
+		"ko",
+		"uk"
 	],
 	"modules": [
 		"https://cdn.jsdelivr.net/npm/@inlang/message-lint-rule-empty-pattern@latest/dist/index.js",

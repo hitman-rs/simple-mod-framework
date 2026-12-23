@@ -25,7 +25,6 @@ glacier-commons = { workspace = true, features = [
     "schemars",
     "rpkg-rs",
     "glacier-texture",
-    "tonytools",
     "hash-list",
     "rune",
     "rkyv",
@@ -49,6 +48,7 @@ serde_json = { workspace = true, features = ["preserve_order"] }
 serde_path_to_error.workspace = true
 serde-brief = { workspace = true, features = ["std"] }
 specta = { workspace = true, features = ["url", "indexmap"] }
+tonytools.workspace = true
 tracing.workspace = true
 tryvial.workspace = true
 velcro.workspace = true

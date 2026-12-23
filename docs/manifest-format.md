@@ -85,6 +85,7 @@ The supported languages are the same as those of the World of Assassination game
 * `chineseTraditional` (zh-Hant)
 * `japanese` (ja)
 * `korean` (ko)
+* `ukrainian` (uk)
 
 ## Links
 

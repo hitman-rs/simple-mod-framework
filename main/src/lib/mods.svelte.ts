@@ -149,14 +149,15 @@ export function loc(text: UIText, locale?: string): string {
 			"zh-Hans": text.chineseSimplified,
 			"zh-Hant": text.chineseTraditional,
 			ja: text.japanese,
-			ko: text.korean
+			ko: text.korean,
+			uk: text.ukrainian
 		}
 
 		const lang = locale || getLocale()
 		if (typeof localised[lang] !== "undefined" && localised[lang] !== null) return localised[lang]
 
 		// Otherwise return first specified in game order
-		for (const lang of ["en", "fr", "it", "de", "es", "ru", "es-MX", "pt-BR", "pl", "zh-Hans", "ja", "zh-Hant", "ko", "tr"] as const) {
+		for (const lang of ["en", "fr", "it", "de", "es", "ru", "es-MX", "pt-BR", "pl", "zh-Hans", "ja", "zh-Hant", "ko", "tr", "uk"] as const) {
 			if (localised[lang]) return localised[lang]
 		}
 
@@ -222,7 +223,8 @@ export const localeSmf = {
 	"zh-Hans": "chineseSimplified",
 	"zh-Hant": "chineseTraditional",
 	ja: "japanese",
-	ko: "korean"
+	ko: "korean",
+	uk: "ukrainian"
 } as const
 
 export function linesToTranslate(manifest: Manifest, locale: (typeof locales)[number]): string[] {
