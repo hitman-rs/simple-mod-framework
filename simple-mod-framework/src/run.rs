@@ -32,7 +32,7 @@ use serde_json::from_slice;
 use simple_mod_framework_core::{
 	game::{Filesystem, GameContext, GameOutput, detect_game},
 	intentional_halt,
-	utils::{IntentionalHalt, format_json}
+	utils::{IntentionalHalt, format_json, load_sweet_hash_list}
 };
 use simple_mod_framework_types::{Config, DeploySummary, Game, HashMap, Manifest, ModID, SemVer, VersionPlatform};
 use specta::Type;
@@ -481,11 +481,15 @@ async fn initialise(
 	let (mut deploy_graph, mut enums, mut peacock_plugins, mut sdk_mods, mut restore_resources) =
 		analyse(&config, &world, &game, &cache)?;
 
+	// Migrate needs the hash list to properly convert from the deprecated HMLanguages format.
+	let sweet_hash_list = load_sweet_hash_list()?;
+
 	migrate(
 		&config,
 		&world,
 		&game,
 		&cache,
+		&sweet_hash_list,
 		&mut deploy_graph,
 		&mut enums,
 		&mut peacock_plugins,
@@ -538,15 +542,7 @@ async fn initialise(
 
 		State {
 			deployment: DeployContext::new(&config, &game)?,
-			localisation_hash_list: tonytools::hashlist::HashList::load(
-				&fs::read("tonytools_hash_list.hmla")
-					.wrap_err("Couldn't read TonyTools hash list")
-					.note(
-						"the mod manager automatically downloads the hash list when you have an internet connection"
-					)?
-			)
-			.wrap_err("Couldn't load TonyTools hash list")?
-			.into(),
+			sweet_hash_list: sweet_hash_list.into(),
 			game,
 			config,
 			world

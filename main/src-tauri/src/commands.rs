@@ -34,6 +34,7 @@ use simple_mod_framework::{
 };
 use simple_mod_framework_core::{
 	game::{GameContext, detect_game},
+	utils::{TONYTOOLS_HASH_LIST, load_sweet_hash_list},
 	world::NoDiagnostics
 };
 use simple_mod_framework_types::{
@@ -44,6 +45,7 @@ use simple_mod_framework_upgrade::{ModInfo, upgrade_mod};
 use specta::Type;
 use tauri::{AppHandle, Manager, async_runtime};
 use tauri_specta::Event;
+use tonytools::sweet::hashlist::SweetHashList;
 use tryvial::{try_block, try_fn};
 use zip_archive::Archiver;
 
@@ -276,12 +278,8 @@ pub fn rs_extract_rpkg(game_path: PathBuf, rpkg_path: PathBuf, to_folder: PathBu
 
 #[tauri::command]
 #[specta::specta]
-pub async fn rs_get_tonytools_hash_list_version() -> Option<u32> {
-	Some(
-		tonytools::hashlist::HashList::load(&fs::read("tonytools_hash_list.hmla").ok()?)
-			.ok()?
-			.version
-	)
+pub async fn rs_get_sweet_hash_list_version() -> Option<u32> {
+	SweetHashList::read_version(&fs::read(TONYTOOLS_HASH_LIST).ok()?).ok()
 }
 
 #[tauri::command]
@@ -539,22 +537,11 @@ pub async fn rs_upgrade_mod(
 			false
 		)?;
 
-		let tthl = if let Some(tthl) = app.try_state::<tonytools::hashlist::HashList>() {
-			tthl
-		} else {
-			let tthl = tonytools::hashlist::HashList::load(
-				&fs::read("tonytools_hash_list.hmla").wrap_err("Couldn't read TonyTools hash list")?
-			)
-			.wrap_err("Couldn't load TonyTools hash list")?;
-
-			app.manage(tthl);
-
-			app.state::<tonytools::hashlist::HashList>()
-		};
+		let sweet_hash_list = load_sweet_hash_list()?;
 
 		upgrade_mod(
 			&game,
-			&tthl,
+			&sweet_hash_list,
 			&mod_info.into_iter().collect(),
 			mod_folder,
 			APP_VERSION.to_owned(),

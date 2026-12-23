@@ -141,7 +141,7 @@ impl GraphOperation for ScriptOperation {
 					game: state.game.clone(),
 					config: state.config.clone(),
 					deployment: state.deployment.clone(),
-					localisation_hash_list: state.localisation_hash_list.clone(),
+					sweet_hash_list: state.sweet_hash_list.clone(),
 					world: state.world.clone() as Arc<dyn World>
 				}
 				.into(),
@@ -205,7 +205,7 @@ impl GraphOperation for ScriptOperation {
 							game: state.game.clone(),
 							config: state.config.clone(),
 							deployment: state.deployment.clone(),
-							localisation_hash_list: state.localisation_hash_list.clone(),
+							sweet_hash_list: state.sweet_hash_list.clone(),
 							world: state.world.clone() as Arc<dyn World>
 						}
 						.into(),

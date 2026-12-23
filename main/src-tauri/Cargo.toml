@@ -46,7 +46,6 @@ glacier-commons = { workspace = true, features = [
     "specta",
     "schemars",
     "rpkg-rs",
-    "tonytools",
     "hash-list",
     "hash-list-download",
     "game-detection",

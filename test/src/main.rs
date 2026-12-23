@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 use simple_mod_framework::{APP_VERSION, world::LogDiagnostics};
 use simple_mod_framework_core::game::{GameContext, detect_game};
 use simple_mod_framework_types::{Config, Manifest};
+use tonytools::sweet::hashlist::SweetHashList;
 use walkdir::WalkDir;
 
 #[global_allocator]
@@ -66,14 +67,14 @@ async fn main() -> Result<()> {
 
 	log::info!("Updating hash lists");
 	HASH_LIST.load_latest().await?;
-	let tthl_data =
-		reqwest::get("https://github.com/glacier-modding/Hitman-l10n-Hashes/releases/latest/download/hash_list.hmla")
+	let sweethl_data =
+		reqwest::get("https://github.com/glacier-modding/Game-l10n-Hashes/releases/latest/download/hash_list.g2sw")
 			.await?
 			.error_for_status()?
 			.bytes()
 			.await?;
-	let tthl = tonytools::hashlist::HashList::load(&tthl_data)?;
-	fs::write("tonytools_hash_list.hmla", tthl_data)?;
+	let sweethl = SweetHashList::load(&sweethl_data)?;
+	fs::write("tonytools_hash_list.g2sw", sweethl_data)?;
 
 	log::info!("Acquiring v2 mods info");
 	let v2_mods_info = reqwest::get("https://hitman-resources.netlify.app/smf-api/v2-mods")
@@ -126,7 +127,7 @@ async fn main() -> Result<()> {
 				log::info!("Upgrading mod");
 				simple_mod_framework_upgrade::upgrade_mod(
 					game,
-					&tthl,
+					&sweethl,
 					&v2_mods_info,
 					&mod_folder,
 					APP_VERSION.to_owned(),

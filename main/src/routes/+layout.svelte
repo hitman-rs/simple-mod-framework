@@ -79,25 +79,25 @@
 				hashListUpdateNotification.toast()
 
 				try {
-					const currentTTHLVersion = (await commands.rsGetTonytoolsHashListVersion()) || 0
+					const currentSweetVersion = (await commands.rsGetSweetHashListVersion()) || 0
 
-					const TTHLRepo = "https://github.com/glacier-modding/Hitman-l10n-Hashes/releases/latest/download"
+					const SweetRepo = "https://github.com/glacier-modding/Game-l10n-Hashes/releases/latest/download"
 
-					const newTTHLVersion =
-						versionCache.versions[`${TTHLRepo}/version.json`] ||
+					const newSweetVersion =
+						versionCache.versions[`${SweetRepo}/version.json`] ||
 						String(
 							(
 								await (
-									await fetch(`${TTHLRepo}/version.json`, {
+									await fetch(`${SweetRepo}/version.json`, {
 										method: "GET"
 									})
 								).json()
 							).version
 						)
-					versionCache.versions[`${TTHLRepo}/version.json`] = newTTHLVersion
+					versionCache.versions[`${SweetRepo}/version.json`] = newSweetVersion
 
-					if (currentTTHLVersion < +newTTHLVersion) {
-						await download(`${TTHLRepo}/hash_list.hmla`, "tonytools_hash_list.hmla")
+					if (currentSweetVersion < +newSweetVersion) {
+						await download(`${SweetRepo}/hash_list.g2sw`, "tonytools_hash_list.g2sw")
 					}
 				} catch (e) {
 					console.log("Failed to update hash lists", e)

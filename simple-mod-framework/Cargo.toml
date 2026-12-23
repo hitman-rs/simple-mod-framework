@@ -15,7 +15,6 @@ anyhow.workspace = true
 better-rune-derive.workspace = true
 color-eyre.workspace = true
 constcat.workspace = true
-crc32fast.workspace = true
 delegate.workspace = true
 dirs.workspace = true
 ecow = { workspace = true, features = ["serde"] }
@@ -40,7 +39,6 @@ glacier-commons = { workspace = true, features = [
     "schemars",
     "rpkg-rs",
     "glacier-texture",
-    "tonytools",
     "hash-list",
     "rune",
     "rkyv",

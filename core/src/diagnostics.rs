@@ -94,6 +94,10 @@ pub enum DiagnosticKind {
 	},
 	UnusedRestoreResource {
 		resource: RuntimeID
+	},
+	SweetFileWarning {
+		resource: RuntimeID,
+		message: String
 	}
 }
 
@@ -131,7 +135,8 @@ impl DiagnosticKind {
 			}
 
 			Self::ScriptDebug { .. } => DiagnosticSeverity::High,
-			Self::PackageDefinitionPlatformPath { .. } => DiagnosticSeverity::High
+			Self::PackageDefinitionPlatformPath { .. } => DiagnosticSeverity::High,
+			Self::SweetFileWarning { .. } => DiagnosticSeverity::Medium
 		}
 	}
 }
@@ -258,6 +263,8 @@ impl Display for DiagnosticKind {
 					 be ignored."
 				)
 			}
+
+			Self::SweetFileWarning { resource, message } => write!(f, "{resource}: {message}")
 		}
 	}
 }

@@ -34,6 +34,7 @@ use simple_mod_framework_core::{
 	utils::ResultExt
 };
 use simple_mod_framework_types::{Config, HashMap, HashSet, ModID, ServerSideData};
+use tonytools::sweet::hashlist::SweetHashList;
 use tracing::instrument;
 use tryvial::try_fn;
 use uuid::Uuid;
@@ -227,8 +228,8 @@ impl Clone for DeployContext {
 pub struct State<W: World + ?Sized> {
 	pub config: Arc<Config>,
 
-	/// The TonyTools hash list.
-	pub localisation_hash_list: Arc<tonytools::hashlist::HashList>,
+	/// The TonyTools Sweet hash list.
+	pub sweet_hash_list: Arc<SweetHashList>,
 
 	/// The game currently being deployed to.
 	pub game: Arc<GameContext>,

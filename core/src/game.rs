@@ -17,7 +17,7 @@ use glacier_commons::{
 	metadata::{LanguageCode, ResourceMetadata, RuntimeID},
 	rid
 };
-use glacier_ini::IniFileSystem;
+use glacier_ini::{IniFileSystem, ini_file::IniFile};
 use identity_hash::BuildIdentityHasher;
 use itertools::Itertools;
 use lazy_regex::{regex_captures, regex_captures_iter, regex_is_match};
@@ -34,6 +34,7 @@ use rpkg_rs::resource::{
 };
 use serde_json::Deserializer;
 use simple_mod_framework_types::{Game, HashMap, Manifest, ModID, PapayaMap, Platform, VersionPlatform};
+use tonytools::sweet::{SweetContext, SweetOptions, UnknownLanguages, hashlist::SweetHashList};
 use tracing::instrument;
 use tryvial::try_fn;
 use walkdir::WalkDir;
@@ -241,6 +242,15 @@ impl GameContext {
 			bail!("No such resource in vanilla game");
 		}
 	}
+
+	/// The SweetContext every SMF language operation uses. It is comprised of this game's languages,
+	/// with unknown languages being dropped instead of throwing an error (same leniency as v1). Warnings are not handled by default.
+	pub fn sweet_context<'a>(&'a self, hash_list: &'a SweetHashList) -> SweetContext<'a> {
+		SweetContext::new(hash_list, self.version, &self.languages).with_options(SweetOptions {
+			unknown_languages: UnknownLanguages::Drop,
+			..Default::default()
+		})
+	}
 }
 
 impl From<&GameContext> for VersionPlatform {
@@ -372,10 +382,8 @@ pub fn load_game_files(
 		bail!("thumbs.dat was missing required properties");
 	};
 
-	let languages = format!("xx,{languages}")
-		.split(',')
-		.map(|l| l.trim().try_into())
-		.collect::<Result<_, _>>()?;
+	// Converted to Vec<LanguageCode> at the end, after we've had a chance to read languages.ini for FL
+	let language_map = format!("xx,{languages}");
 
 	// Workaround for the Linux filesystem's case sensitivity. Copied from GlacierKit (credit: Dafitius)
 	let relative_runtime_path_uppercased = relative_runtime_path
@@ -513,6 +521,36 @@ pub fn load_game_files(
 	partition_manager
 		.mount_partitions_par(|_, _| {})
 		.wrap_err("Couldn't mount partitions")?;
+
+	// First Light: Read languages INIF resources
+	let language_map = match game_version {
+		GlacierGame::FL => {
+			let rrid: RuntimeResourceID = rid!("[assembly:/_glacier/ini/languages.ini].ini")
+				.as_u64_for(GamePlatform::PC)
+				.into();
+			let partition = partition_manager
+				.partitions_with_resource(&rrid)
+				.into_iter()
+				.next()
+				.ok_or_eyre("Couldn't find languages.ini")?;
+			let data = partition_manager
+				.read_resource_from(partition, rrid)
+				.wrap_err("Couldn't read languages.ini")?;
+
+			let ini = IniFile::from_content("languages.ini", &String::from_utf8(data)?)
+				.wrap_err("Couldn't parse languages.ini")?;
+
+			ini.get_option("Languages", "Languages")
+				.wrap_err("languages.ini has no Languages option")?
+		}
+		_ => language_map
+	};
+
+	let languages: Vec<LanguageCode> = language_map
+		.split(',')
+		.map(|l| l.trim().try_into())
+		.collect::<Result<_, _>>()
+		.wrap_err("Invalid language code in the game's language list")?;
 
 	(runtime_folder, package_definition, partition_manager, languages)
 }

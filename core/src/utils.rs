@@ -2,6 +2,7 @@ use std::fmt::Display;
 
 use color_eyre::{Help, Result, eyre::WrapErr};
 use fn_wrap_err::wrap_err;
+use tonytools::sweet::hashlist::SweetHashList;
 use tryvial::try_fn;
 
 pub trait ResultExt<T> {
@@ -70,4 +71,14 @@ pub fn format_json(data: &str) -> Result<String> {
 	.print()
 	.wrap_err("Couldn't print formatted JSON")?
 	.into_code()
+}
+
+pub const TONYTOOLS_HASH_LIST: &str = "tonytools_hash_list.g2sw";
+
+/// The Sweet hash list the mod manager downloads.
+pub fn load_sweet_hash_list() -> Result<SweetHashList> {
+	std::fs::read(TONYTOOLS_HASH_LIST)
+		.wrap_err("Couldn't read Sweet hash list")
+		.and_then(|data| SweetHashList::load(&data).wrap_err("Couldn't load Sweet hash list"))
+		.note("the mod manager automatically downloads the hash list when you have an internet connection")
 }

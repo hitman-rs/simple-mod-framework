@@ -16,11 +16,12 @@ use relative_path::{RelativePath, RelativePathBuf};
 use rpkg_rs::resource::{pdefs::PartitionId, resource_partition::PatchId};
 use simple_mod_framework_core::{
 	game::{Filesystem, GameContext, GameOutput},
-	utils::ResultExt
+	utils::{ResultExt, format_json}
 };
 use simple_mod_framework_types::{
 	Config, HashMap, HashSet, Localisation, Manifest, ModID, ModOptionData, UIText, VersionPlatform
 };
+use tonytools::sweet::hashlist::SweetHashList;
 use tracing::instrument;
 use tryvial::try_fn;
 
@@ -28,7 +29,7 @@ use crate::{
 	analysis::{analyse, get_effective_option_values, merge_option_data},
 	cache::Cache,
 	diagnostics::{Diagnostic, DiagnosticKind, DiagnosticTarget},
-	graph::{self, DeployGraph, GraphNode, NodeOperation, Operation},
+	graph::{self, DeployGraph, GraphNode, NodeOperation, Operation, with_sweet_context},
 	state::State,
 	topo_sort::topological_sort,
 	world::{Diagnostics, LogDiagnostics, Mods, ModsWritable, Output, Progress, World}
@@ -194,6 +195,7 @@ pub fn migrate(
 	world: &Arc<impl Mods + ModsWritable + Diagnostics + Send + Sync + 'static>,
 	game: &Arc<GameContext>,
 	cache: &Cache,
+	sweet_hash_list: &SweetHashList,
 	deploy_graph: &mut DeployGraph,
 	enums: &mut HashMap<String, HashMap<String, i64>>,
 	peacock_plugins: &mut Vec<PathBuf>,
@@ -214,180 +216,28 @@ pub fn migrate(
 			let mut manifest = (*world.get_mod_manifest(mod_id)?).to_owned();
 
 			fn handle_uitext(data: &mut UIText) {
-				if data.french() == data.first_specified() && data.first_specified_locale() != Some("fr") {
-					data.set_french(Some(None));
-				}
+				let (Some(first), first_locale) = (data.first_specified().cloned(), data.first_specified_locale())
+				else {
+					return;
+				};
 
-				if data.italian() == data.first_specified() && data.first_specified_locale() != Some("it") {
-					data.set_italian(Some(None));
-				}
-
-				if data.german() == data.first_specified() && data.first_specified_locale() != Some("de") {
-					data.set_german(Some(None));
-				}
-
-				if data.spanish() == data.first_specified() && data.first_specified_locale() != Some("es") {
-					data.set_spanish(Some(None));
-				}
-
-				if data.russian() == data.first_specified() && data.first_specified_locale() != Some("ru") {
-					data.set_russian(Some(None));
-				}
-
-				if data.spanish_mexico() == data.first_specified() && data.first_specified_locale() != Some("es-MX") {
-					data.set_spanish_mexico(Some(None));
-				}
-
-				if data.portuguese_brazil() == data.first_specified() && data.first_specified_locale() != Some("pt-BR")
-				{
-					data.set_portuguese_brazil(Some(None));
-				}
-
-				if data.polish() == data.first_specified() && data.first_specified_locale() != Some("pl") {
-					data.set_polish(Some(None));
-				}
-
-				if data.chinese_simplified() == data.first_specified()
-					&& data.first_specified_locale() != Some("zh-Hans")
-				{
-					data.set_chinese_simplified(Some(None));
-				}
-
-				if data.japanese() == data.first_specified() && data.first_specified_locale() != Some("ja") {
-					data.set_japanese(Some(None));
-				}
-
-				if data.chinese_traditional() == data.first_specified()
-					&& data.first_specified_locale() != Some("zh-Hant")
-				{
-					data.set_chinese_traditional(Some(None));
-				}
-
-				if data.korean() == data.first_specified() && data.first_specified_locale() != Some("ko") {
-					data.set_korean(Some(None));
-				}
-
-				if data.turkish() == data.first_specified() && data.first_specified_locale() != Some("tr") {
-					data.set_turkish(Some(None));
+				for (locale, get, set) in UIText::LANGUAGES {
+					if get(data) == Some(&first) && first_locale != Some(locale) {
+						set(data, Some(None));
+					}
 				}
 			}
 
 			fn handle_localisation(data: &mut Localisation) {
-				if data
-					.french
-					.as_ref()
-					.is_some_and(|specified| specified.as_ref() == data.first_specified())
-					&& data.first_specified_locale() != Some("fr")
-				{
-					data.french = Some(None);
-				}
+				let (Some(first), first_locale) = (data.first_specified().cloned(), data.first_specified_locale())
+				else {
+					return;
+				};
 
-				if data
-					.italian
-					.as_ref()
-					.is_some_and(|specified| specified.as_ref() == data.first_specified())
-					&& data.first_specified_locale() != Some("it")
-				{
-					data.italian = Some(None);
-				}
-
-				if data
-					.german
-					.as_ref()
-					.is_some_and(|specified| specified.as_ref() == data.first_specified())
-					&& data.first_specified_locale() != Some("de")
-				{
-					data.german = Some(None);
-				}
-
-				if data
-					.spanish
-					.as_ref()
-					.is_some_and(|specified| specified.as_ref() == data.first_specified())
-					&& data.first_specified_locale() != Some("es")
-				{
-					data.spanish = Some(None);
-				}
-
-				if data
-					.spanish_mexico
-					.as_ref()
-					.is_some_and(|specified| specified.as_ref() == data.first_specified())
-					&& data.first_specified_locale() != Some("es-MX")
-				{
-					data.spanish_mexico = Some(None);
-				}
-
-				if data
-					.portuguese_brazil
-					.as_ref()
-					.is_some_and(|specified| specified.as_ref() == data.first_specified())
-					&& data.first_specified_locale() != Some("pt-BR")
-				{
-					data.portuguese_brazil = Some(None);
-				}
-
-				if data
-					.turkish
-					.as_ref()
-					.is_some_and(|specified| specified.as_ref() == data.first_specified())
-					&& data.first_specified_locale() != Some("tr")
-				{
-					data.turkish = Some(None);
-				}
-
-				if data
-					.polish
-					.as_ref()
-					.is_some_and(|specified| specified.as_ref() == data.first_specified())
-					&& data.first_specified_locale() != Some("pl")
-				{
-					data.polish = Some(None);
-				}
-
-				if data
-					.russian
-					.as_ref()
-					.is_some_and(|specified| specified.as_ref() == data.first_specified())
-					&& data.first_specified_locale() != Some("ru")
-				{
-					data.russian = Some(None);
-				}
-
-				if data
-					.chinese_simplified
-					.as_ref()
-					.is_some_and(|specified| specified.as_ref() == data.first_specified())
-					&& data.first_specified_locale() != Some("zh-Hans")
-				{
-					data.chinese_simplified = Some(None);
-				}
-
-				if data
-					.chinese_traditional
-					.as_ref()
-					.is_some_and(|specified| specified.as_ref() == data.first_specified())
-					&& data.first_specified_locale() != Some("zh-Hant")
-				{
-					data.chinese_traditional = Some(None);
-				}
-
-				if data
-					.japanese
-					.as_ref()
-					.is_some_and(|specified| specified.as_ref() == data.first_specified())
-					&& data.first_specified_locale() != Some("ja")
-				{
-					data.japanese = Some(None);
-				}
-
-				if data
-					.korean
-					.as_ref()
-					.is_some_and(|specified| specified.as_ref() == data.first_specified())
-					&& data.first_specified_locale() != Some("ko")
-				{
-					data.korean = Some(None);
+				for (locale, _, value) in data.languages_mut() {
+					if value.as_ref().is_some_and(|v| v.as_ref() == Some(&first)) && first_locale != Some(locale) {
+						*value = Some(None);
+					}
 				}
 			}
 
@@ -777,6 +627,43 @@ pub fn migrate(
 					)?;
 
 					need_reanalysis = true;
+				}
+
+				// HMLanguages -> Sweet (CLNG, DITL, DLGE, LOCR, and RTLV)
+				if let Operation::OverwriteLanguageFile(graph::OverwriteLanguageFile { filetype, data, .. }) =
+					&**operation
+				{
+					let json = serde_json::to_string(data)?;
+					let upgraded = with_sweet_context(game, &**world, &node.attribution, sweet_hash_list, |cx| {
+						Ok(cx.upgrade_json(*filetype, &json))
+					})?;
+
+					match upgraded {
+						Ok(Some(sweet)) => {
+							world.emit_diagnostic(Diagnostic {
+								kind: DiagnosticKind::ApplyingMigration {
+									message: "This language file uses the old HMLanguages format. It will be \
+									          converted to the Sweet format."
+										.into()
+								},
+								target: node.attribution.to_diagnostic_target()
+							})?;
+
+							world.write_mod_file(
+								&node.attribution.mod_id,
+								&node.attribution.source,
+								format_json(&sweet)?.as_bytes()
+							)?;
+							need_reanalysis = true;
+						}
+						// Already Sweet
+						Ok(None) => {}
+						// Left as it is: rebuild_language_json reports it at evaluation.
+						Err(e) => log::debug!(
+							"Couldn't upgrade HMLanguages file {} to Sweet: {e:?}",
+							node.attribution.source
+						)
+					}
 				}
 			}
 		}
