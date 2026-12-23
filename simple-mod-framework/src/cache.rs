@@ -3,13 +3,14 @@ use std::{
 	path::{Path, PathBuf}
 };
 
-use color_eyre::{Help, Result, eyre::Context};
+use color_eyre::{Result, eyre::WrapErr};
 use ecow::EcoString;
 use fjall::{Database, Keyspace, KeyspaceCreateOptions, KvSeparationOptions, PersistMode};
 use glacier_commons::metadata::RuntimeID;
 use itertools::Itertools;
 use parking_lot::RwLock;
 use rkyv::{Archive, Deserialize, Serialize, rancor};
+use simple_mod_framework_core::intentional_halt;
 use simple_mod_framework_types::HashMap;
 use tracing::instrument;
 use tryvial::try_fn;
@@ -117,11 +118,16 @@ impl Cache {
 
 		log::trace!("Opening cache storage");
 
-		let storage = fjall::Database::builder(root)
-			.open()
-			.wrap_err("Failed to open cache storage")
-			.note("there may be another SMF deployment running")
-			.suggestion("restart your computer if this does not resolve")?;
+		let storage = match fjall::Database::builder(root).open() {
+			Ok(storage) => storage,
+			Err(fjall::Error::Locked) => {
+				intentional_halt!(
+					"Another SMF deployment is currently running. Restart your computer if this does not resolve \
+					 itself."
+				);
+			}
+			e => e.wrap_err("Failed to open cache storage")?
+		};
 
 		let blobs = storage
 			.keyspace("blobs", || {

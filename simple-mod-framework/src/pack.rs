@@ -110,9 +110,8 @@ impl<W: World + Progress + Output> State<W> {
 				for (res, _) in partition.latest_resources() {
 					let this = RuntimeID::try_from(res.rrid())?;
 					if !self.deployment.resource_states.contains_key(&this) {
-						let vanilla = &mut vanilla_partitions[nodes[&this].index()];
-						if !vanilla.put(partition_idx) {
-							// Only add references for first copy
+						// Only add references for first copy
+						if !vanilla_partitions[nodes[&this].index()].put(partition_idx) {
 							for (ref_id, flags) in res.references() {
 								let ref_id = RuntimeID::try_from(ref_id)?;
 								if let Some(&ref_node) = nodes.get(&ref_id) {

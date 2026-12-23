@@ -310,7 +310,7 @@ impl<W: Output> Output for IPCWrapper<W> {
 		} else {
 			log::info!(
 				"The SDK mod {name} at {} was not approved and will not be deployed.",
-				path.display()
+				path.trim_prefix(current_dir()?).display()
 			);
 			Ok(())
 		}
@@ -531,7 +531,7 @@ async fn initialise(
 		if !config.known_peacock_plugins.get(&hash).copied().unwrap_or(false) {
 			log::info!(
 				"The Peacock plugin at {} was not approved and will not be deployed.",
-				path.display()
+				path.trim_prefix(current_dir()?).display()
 			);
 			peacock_plugins.retain(|x| *x != path);
 		}

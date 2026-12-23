@@ -394,6 +394,17 @@ pub fn load_game_files(
 		.find(|joined_path| joined_path.exists())
 		.ok_or_eyre("Couldn't find valid runtime folder")?;
 
+	for file in fs::read_dir(&runtime_folder).wrap_err("Couldn't read runtime folder")? {
+		let file = file?;
+		if let Err(e) = fs::OpenOptions::new().read(true).write(true).open(&file.path()) {
+			intentional_halt!(format!(
+				"Couldn't access {}. Make sure the game is fully closed before applying mods. The error: {}",
+				file.path().trim_prefix(&runtime_folder).display(),
+				e
+			));
+		}
+	}
+
 	let package_definition = if game_version == GlacierGame::H3 {
 		CLEAN_PACKAGE_DEFINITION.to_owned()
 	} else {
