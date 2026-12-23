@@ -137,6 +137,10 @@ fn main() -> ExitCode {
 		fs::remove_file("./Simple Mod Framework-old").unwrap();
 	}
 
+	if Path::new("./tonytools_hash_list.hmla").exists() {
+		fs::remove_file("./tonytools_hash_list.hmla").unwrap();
+	}
+
 	match Args::parse().subcommand {
 		Some(SMFCommand::Deploy { .. }) => {
 			return tauri::async_runtime::block_on(simple_mod_framework::run::main()).unwrap();

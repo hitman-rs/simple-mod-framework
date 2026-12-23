@@ -34,7 +34,7 @@ use simple_mod_framework::{
 };
 use simple_mod_framework_core::{
 	game::{GameContext, detect_game},
-	utils::{TONYTOOLS_HASH_LIST, load_sweet_hash_list},
+	utils::{SWEET_HASH_LIST_PATH, load_sweet_hash_list},
 	world::NoDiagnostics
 };
 use simple_mod_framework_types::{
@@ -279,7 +279,7 @@ pub fn rs_extract_rpkg(game_path: PathBuf, rpkg_path: PathBuf, to_folder: PathBu
 #[tauri::command]
 #[specta::specta]
 pub async fn rs_get_sweet_hash_list_version() -> Option<u32> {
-	SweetHashList::read_version(&fs::read(TONYTOOLS_HASH_LIST).ok()?).ok()
+	SweetHashList::read_version(&fs::read(SWEET_HASH_LIST_PATH).ok()?).ok()
 }
 
 #[tauri::command]

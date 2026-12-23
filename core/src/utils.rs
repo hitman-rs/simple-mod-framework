@@ -73,11 +73,12 @@ pub fn format_json(data: &str) -> Result<String> {
 	.into_code()
 }
 
-pub const TONYTOOLS_HASH_LIST: &str = "tonytools_hash_list.g2sw";
+/// Path to the Sweet hash list file, relative to the SMF directory.
+pub const SWEET_HASH_LIST_PATH: &str = "sweet_hash_list.g2sw";
 
-/// The Sweet hash list the mod manager downloads.
+/// Load the Sweet hash list from disk.
 pub fn load_sweet_hash_list() -> Result<SweetHashList> {
-	std::fs::read(TONYTOOLS_HASH_LIST)
+	std::fs::read(SWEET_HASH_LIST_PATH)
 		.wrap_err("Couldn't read Sweet hash list")
 		.and_then(|data| SweetHashList::load(&data).wrap_err("Couldn't load Sweet hash list"))
 		.note("the mod manager automatically downloads the hash list when you have an internet connection")

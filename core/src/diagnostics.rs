@@ -117,6 +117,7 @@ impl DiagnosticKind {
 			Self::LocalisationOverrideSameValue { .. } => DiagnosticSeverity::Medium,
 			Self::InvalidRestoreResource { .. } => DiagnosticSeverity::Medium,
 			Self::UnusedRestoreResource { .. } => DiagnosticSeverity::Medium,
+			Self::SweetFileWarning { .. } => DiagnosticSeverity::Medium,
 
 			Self::ReferencedResourceNonexistent { reference_type, .. } => {
 				if *reference_type == ReferenceType::Install {
@@ -135,8 +136,7 @@ impl DiagnosticKind {
 			}
 
 			Self::ScriptDebug { .. } => DiagnosticSeverity::High,
-			Self::PackageDefinitionPlatformPath { .. } => DiagnosticSeverity::High,
-			Self::SweetFileWarning { .. } => DiagnosticSeverity::Medium
+			Self::PackageDefinitionPlatformPath { .. } => DiagnosticSeverity::High
 		}
 	}
 }

@@ -4,7 +4,6 @@ use color_eyre::{
 	Section,
 	eyre::{OptionExt, Result, WrapErr, bail, eyre}
 };
-use ecow::EcoString;
 use glacier_commons::{
 	game::GlacierGame,
 	metadata::{LanguageCode, ResourceMetadata, ResourceReference, ResourceType, RuntimeID},
@@ -26,8 +25,8 @@ use tonytools::{
 		dlge::SweetDialogEvent,
 		hashlist::{HashKind, SweetHashList, parse_hex},
 		is_hmlanguages_json,
-		report,
 		locr::LocalizedTextResource,
+		report,
 		rtlv::RuntimeLocalizedVideo
 	}
 };
@@ -46,44 +45,36 @@ use crate::{
 
 type LocrLanguages = IndexMap<LanguageCode, IndexMap<String, String>>;
 
-/// The strings for `lang`, if the LOCR has that language.
-fn language_mut<'a>(languages: &'a mut LocrLanguages, lang: &str) -> Option<&'a mut IndexMap<String, String>> {
-	languages
-		.iter_mut()
-		.find_map(|(code, strings)| (*code == lang).then_some(strings))
-}
-
-/// Rebuilds a language file's Sweet JSON, exactly as deploying it does. HMLanguages (legacy)
-/// JSON is rejected: it has to be upgraded to Sweet JSON first.
-pub fn rebuild_language_json(cx: &SweetContext, filetype: ResourceType, data: &JsonValue) -> Result<Rebuilt> {
+/// Rebuild a language file. Does not accept HMLanguages JSON.
+pub fn rebuild_language_json(cx: &SweetContext, resource_type: ResourceType, data: &JsonValue) -> Result<Rebuilt> {
 	let json = to_string(data)?;
 
 	if is_hmlanguages_json(&json)? {
-		// Ignore any warnings, if there were any, migrate would've reported them.
-		let reason = match cx.with_warnings(&|_, _| {}).upgrade_json(filetype, &json) {
+		// Ignore any warnings; if there were any, migrate would've reported them
+		let reason = match cx.with_warnings(&|_, _| {}).upgrade_json(resource_type, &json) {
 			Err(e) => report(&e),
 			Ok(_) => "it wasn't migrated during deployment (e.g. it was provided by a script)".into()
 		};
 
 		return Err(eyre!(
-			"{filetype} file uses the deprecated HMLanguages JSON format, which is no longer supported"
+			"{resource_type} file uses the deprecated HMLanguages JSON format, which is no longer supported"
 		))
 		.intentional()
 		.note(format!("couldn't be upgraded automatically: {reason}"));
 	}
 
 	match_sweet_resource_type!(
-		filetype,
+		resource_type,
 		|R| {
 			let resource: R = from_str(&json)
-				.wrap_err_with(|| format!("Invalid {filetype} JSON"))
+				.wrap_err_with(|| format!("Invalid {resource_type} JSON"))
 				.intentional()?;
 
 			cx.rebuild(&resource)
-				.wrap_err_with(|| format!("Couldn't rebuild {filetype} data"))
+				.wrap_err_with(|| format!("Couldn't rebuild {resource_type} data"))
 				.intentional()
 		},
-		_ => bail!("Unsupported language file type {filetype}")
+		_ => bail!("Unsupported language file type {resource_type}")
 	)
 }
 
@@ -113,29 +104,6 @@ pub(crate) fn with_sweet_context<R>(
 	}
 
 	result
-}
-
-/// Each game language and its value in `strings`. xx takes English.
-fn game_languages(strings: &Localisation) -> impl Iterator<Item = (&'static str, &Option<Option<EcoString>>)> {
-	std::iter::once(("xx", &strings.english))
-		.chain(strings.languages().into_iter().map(|(_, game, value)| (game, value)))
-}
-
-/// `strings`' value for game language `code`, or None if manifests can't specify `code`.
-fn game_value<'a>(strings: &'a Localisation, code: &str) -> Option<&'a Option<Option<EcoString>>> {
-	game_languages(strings)
-		.find(|(lang, _)| *lang == code)
-		.map(|(_, value)| value)
-}
-
-/// The first value `strings` specifies, in the game's language order (xx is English). Falls back
-/// to manifest order for languages the game doesn't have, so a localisation that only has those
-/// still has a value.
-fn first_specified_for<'a>(game: &GameContext, strings: &'a Localisation) -> Option<&'a EcoString> {
-	game.languages
-		.iter()
-		.find_map(|code| game_value(strings, code.as_ref())?.as_ref()?.as_ref())
-		.or_else(|| strings.first_specified())
 }
 
 /// Converts LOCR `id` without a hash list (so every key is its hex hash), lets `patch` change
@@ -182,11 +150,11 @@ fn check_and_insert(
 	state: &State<impl World>,
 	attribution: &Attribution,
 	languages: &mut LocrLanguages,
-	lang: &str,
+	lang: LanguageCode,
 	key: &str,
 	value: &str
 ) -> Result<()> {
-	if let Some(lines) = language_mut(languages, lang) {
+	if let Some(lines) = languages.get_mut(&lang) {
 		let hash = line_key(key);
 
 		if lang != "xx" && lines.get(&hash).is_some_and(|x| x == value) {
@@ -213,7 +181,7 @@ pub struct OverwriteLanguageFile {
 	pub id: RuntimeID,
 
 	#[rune(get, set)]
-	pub filetype: ResourceType,
+	pub resource_type: ResourceType,
 
 	#[rune(get, set)]
 	pub data: JsonValue
@@ -248,7 +216,7 @@ impl GraphOperation for OverwriteLanguageFile {
 
 		let Rebuilt { file, meta } =
 			with_sweet_context(&state.game, &state.world, &attribution, &state.sweet_hash_list, |cx| {
-				rebuild_language_json(cx, self.filetype, &self.data)
+				rebuild_language_json(cx, self.resource_type, &self.data)
 			})?;
 
 		Ok(vec![Mutation::SetResourceValue {
@@ -275,8 +243,8 @@ fn analyse_overwrite_language<T: SweetResource>(
 
 	Ok(vec![
 		OverwriteLanguageFile {
-			// Sweet files have `id`. HMLanguages files have `hash`, we accept that here so they
-			// can be upgraded to the Sweet format as part of the deploy's migration.
+			// Sweet files have `id`.
+			// HMLanguages files have `hash`; we accept that here to allow `migrate` to auto-upgrade them.
 			id: RuntimeID::from_str(
 				data.get("id")
 					.or_else(|| data.get("hash"))
@@ -286,7 +254,7 @@ fn analyse_overwrite_language<T: SweetResource>(
 					.ok_or_eyre("Language file id was not a string")
 					.intentional()?
 			)?,
-			filetype: T::RESOURCE_TYPE,
+			resource_type: T::RESOURCE_TYPE,
 			data: data.into()
 		}
 		.into(),
@@ -374,23 +342,31 @@ impl GraphOperation for AddLocalisation {
 			&attribution,
 			hud_localisation(state.game.version),
 			|languages| {
-				for (key, strings) in self.data {
+				for (key, localisation) in self.data {
 					let hash = format!("{:08X}", HashKind::Line.hash_name(&key));
-					let first = first_specified_for(&state.game, &strings)
+					let first = localisation
+						.first_specified()
 						.ok_or_eyre("No languages specified")
-						.intentional()?
-						.to_owned();
+						.intentional()?;
 
-					for code in &state.game.languages {
-						let lang = code.as_ref();
-						let mut value = game_value(&strings, lang).and_then(|value| value.clone().flatten());
+					for lang in &state.game.languages {
+						let mut value = localisation
+							.languages()
+							.iter()
+							.find(|(_, code, _)| lang == code)
+							.and_then(|(_, _, v)| v.as_ref());
+
 						// es-MX falls back to Spanish before the first specified
+						// Value will be Some(&None) for explicit first specified, so no fallback there
 						if lang == "mx" {
-							value = value.or_else(|| strings.spanish.clone().flatten());
+							value = value.or(localisation.spanish.as_ref());
 						}
 
-						if let Some(lines) = language_mut(languages, lang) {
-							lines.insert(hash.clone(), value.unwrap_or_else(|| first.clone()).into());
+						if let Some(lines) = languages.get_mut(lang) {
+							lines.insert(
+								hash.to_owned(),
+								value.cloned().flatten().unwrap_or_else(|| first.to_owned()).into()
+							);
 						}
 					}
 				}
@@ -438,21 +414,32 @@ impl GraphOperation for OverrideLocalisation {
 
 	async fn evaluate(self, attribution: Attribution, state: Arc<State<impl World>>) -> Result<Vec<Mutation>> {
 		patch_locr(&state, &attribution, self.id, |languages| {
-			for (key, strings) in self.data {
-				let first = first_specified_for(&state.game, &strings)
+			for (key, localisation) in self.data {
+				let first = localisation
+					.first_specified()
 					.ok_or_eyre("No languages specified")
-					.intentional()?
-					.to_owned();
+					.intentional()?;
 
-				for (lang, value) in game_languages(&strings) {
+				for (_, lang, value) in localisation.languages() {
 					if let Some(value) = value {
+						if lang == "en" {
+							check_and_insert(
+								&state,
+								&attribution,
+								languages,
+								"xx".parse()?,
+								&key,
+								value.as_ref().unwrap_or(first)
+							)?;
+						}
+
 						check_and_insert(
 							&state,
 							&attribution,
 							languages,
-							lang,
+							lang.parse()?,
 							&key,
-							value.as_deref().unwrap_or(&first)
+							value.as_ref().unwrap_or(first)
 						)?;
 					}
 				}

@@ -630,12 +630,14 @@ pub fn migrate(
 				}
 
 				// HMLanguages -> Sweet (CLNG, DITL, DLGE, LOCR, and RTLV)
-				if let Operation::OverwriteLanguageFile(graph::OverwriteLanguageFile { filetype, data, .. }) =
-					&**operation
+				if let Operation::OverwriteLanguageFile(graph::OverwriteLanguageFile {
+					resource_type, data, ..
+				}) = &**operation
+					&& data.get("hash").is_some()
 				{
 					let json = serde_json::to_string(data)?;
 					let upgraded = with_sweet_context(game, &**world, &node.attribution, sweet_hash_list, |cx| {
-						Ok(cx.upgrade_json(*filetype, &json))
+						Ok(cx.upgrade_json(*resource_type, &json))
 					})?;
 
 					match upgraded {

@@ -74,7 +74,7 @@ async fn main() -> Result<()> {
 			.bytes()
 			.await?;
 	let sweethl = SweetHashList::load(&sweethl_data)?;
-	fs::write("tonytools_hash_list.g2sw", sweethl_data)?;
+	fs::write("sweet_hash_list.g2sw", sweethl_data)?;
 
 	log::info!("Acquiring v2 mods info");
 	let v2_mods_info = reqwest::get("https://hitman-resources.netlify.app/smf-api/v2-mods")

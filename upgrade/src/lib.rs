@@ -42,9 +42,9 @@ use simple_mod_framework_types::{
 };
 use specta::Type;
 use tonytools::sweet::{
-	SweetContext, SweetWarning,
+	SweetWarning,
 	hashlist::{HashKind, SweetHashList},
-	report, sweet_json_resource_type
+	sweet_json_resource_type
 };
 use tryvial::try_fn;
 use walkdir::WalkDir;
@@ -922,10 +922,6 @@ pub fn upgrade_v2_data(
 		bail!("Scripts cannot be automatically upgraded");
 	}
 
-	let sink = |id: RuntimeID, w: SweetWarning| progress(&format!("SweetWarning: {id}: {w}"));
-
-	let cx = game.sweet_context(sweethl).with_warnings(&sink);
-
 	let process_mod_reference = |item: v2::manifest::ModReferenceArrayItem| {
 		eyre::Ok(ModReference {
 			id: reformat_mod_id(match &item {
@@ -962,11 +958,11 @@ pub fn upgrade_v2_data(
 	for content_folder in &content_folders {
 		let folder_result = upgrade_v2_content_folder(
 			game,
+			sweethl,
 			cached_folders,
 			mod_folder,
 			content_folder.to_logical_path(mod_folder),
-			&progress,
-			&cx
+			&progress
 		)?;
 
 		for dependency in folder_result.dependencies {
@@ -1178,11 +1174,11 @@ struct ContentFolderResult {
 #[try_fn]
 pub fn upgrade_v2_content_folder(
 	game: &GameContext,
+	sweethl: &SweetHashList,
 	cached: &mut HashMap<PathBuf, ContentFolderResult>,
 	mod_folder: impl AsRef<Path>,
 	content_folder: impl AsRef<Path>,
-	progress: &(impl Fn(&str) + Send + Sync),
-	cx: &SweetContext
+	progress: &(impl Fn(&str) + Send + Sync)
 ) -> Result<ContentFolderResult> {
 	let content_folder = content_folder.as_ref();
 
@@ -1214,7 +1210,7 @@ pub fn upgrade_v2_content_folder(
 				.into_iter()
 				.filter(|entry| entry.metadata().is_ok_and(|m| m.is_file()))
 				.map(|file| {
-					upgrade_v2_content_file(game, &mut cached_files, mod_folder, file.path(), progress, cx)
+					upgrade_v2_content_file(game, sweethl, &mut cached_files, mod_folder, file.path(), progress)
 						.wrap_err_with(|| eyre!("Couldn't upgrade file {}", file.path().to_string_lossy()))
 				})
 				.collect::<Result<Vec<_>>>()
@@ -1262,11 +1258,11 @@ pub struct ContentFileResult {
 #[try_fn]
 pub fn upgrade_v2_content_file(
 	game: &GameContext,
+	sweethl: &SweetHashList,
 	cached: &mut HashMap<PathBuf, ContentFileResult>,
 	mod_folder: impl AsRef<Path>,
 	file_path: impl AsRef<Path>,
-	progress: &impl Fn(&str),
-	cx: &SweetContext
+	progress: &(impl Fn(&str) + Send + Sync)
 ) -> Result<ContentFileResult> {
 	let file_path = file_path.as_ref();
 
@@ -1292,7 +1288,7 @@ pub fn upgrade_v2_content_file(
 		}
 
 		filename if filename.ends_with(".entity.patch.json") => {
-			upgrade_patch(game, cached, mod_folder, file_path, progress, cx)?;
+			upgrade_patch(game, sweethl, cached, mod_folder, file_path, progress)?;
 		}
 
 		filename if filename.ends_with(".JSON.patch.json") => {
@@ -1720,18 +1716,13 @@ pub fn upgrade_v2_content_file(
 			}
 		}
 
-		filename if let Some(filetype) = sweet_json_resource_type(filename) => {
+		filename if let Some(ty) = sweet_json_resource_type(filename) => {
+			let sink = |id: RuntimeID, w: SweetWarning| progress(&format!("TonyTools warning: {id}: {w}"));
+			let cx = game.sweet_context(sweethl).with_warnings(&sink);
+
 			let json = fs::read_to_string(file_path)?;
-			match cx.upgrade_json(filetype, &json) {
-				Ok(Some(sweet)) => fs::write(file_path, format_json(&sweet)?)?,
-				// Already Sweet
-				Ok(None) => {}
-				// Left as it is: migrate tries again on every deploy, and evaluation reports it if that fails too.
-				Err(e) => progress(&format!(
-					"Couldn't upgrade HMLanguages file {}, leaving it as is: {}",
-					file_path.display(),
-					report(&e)
-				))
+			if let Some(upgraded) = cx.upgrade_json(ty, &json)? {
+				fs::write(file_path, format_json(&upgraded)?)?;
 			}
 		}
 

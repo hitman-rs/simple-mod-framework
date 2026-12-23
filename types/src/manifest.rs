@@ -571,8 +571,7 @@ macro_rules! ui_text {
 		}
 
 		impl UIText {
-			/// Every language in manifest order (see `with_languages!`), by UI locale. English is first and hand-written,
-			/// since it's also the Single variant.
+			/// Every language in manifest order (see `with_languages!`), by UI locale.
 			pub const LANGUAGES: &[(&'static str, UITextGet, UITextSet)] = &[
 				("en", Self::english, Self::set_english),
 				$(($locale, Self::$lang, mident::mident!(Self::#concat(set_ $lang)))),*
@@ -678,17 +677,14 @@ impl UIText {
 
 	fn first_specified_language(&self) -> Option<(&'static str, &NonEmptyString)> {
 		GAME_ORDER.iter().find_map(|locale| {
-			let (_, get, _) = Self::LANGUAGES.iter().find(|(l, ..)| l == locale)?;
+			let (_, get, _) = Self::LANGUAGES.iter().find(|(l, _, _)| l == locale).unwrap();
 			Some((*locale, get(self)?))
 		})
 	}
 
 	/// Get the localisation string for a specific UI locale, falling back to the first specified localisation if not found. Panics if there is no specified localisation at all.
 	pub fn loc(&self, locale: &str) -> &NonEmptyString {
-		Self::LANGUAGES
-			.iter()
-			.find(|(l, ..)| *l == locale)
-			.and_then(|(_, get, _)| get(self))
+		(Self::LANGUAGES.iter().find(|(l, ..)| *l == locale).unwrap().1)(self)
 			// es-MX falls back to Spanish before the first specified
 			.or_else(|| (locale == "es-MX").then(|| self.spanish()).flatten())
 			.or_else(|| self.first_specified())
@@ -1592,7 +1588,7 @@ where
 
 			platform => {
 				result
-					.insert(VersionPlatform::try_from(platform).map_err(<D::Error as serde::de::Error>::custom)?)
+					.insert(VersionPlatform::from_str(platform).map_err(<D::Error as serde::de::Error>::custom)?)
 					.then_some(())
 					.ok_or_else(|| <D::Error as serde::de::Error>::custom("platforms should be unique"))?;
 			}
@@ -1892,10 +1888,10 @@ impl JsonSchema for VersionPlatform {
 	}
 }
 
-impl TryFrom<&str> for VersionPlatform {
-	type Error = String;
+impl FromStr for VersionPlatform {
+	type Err = String;
 
-	fn try_from(value: &str) -> Result<Self, Self::Error> {
+	fn from_str(value: &str) -> Result<Self, Self::Err> {
 		let (version, platform) = value.split_once('-').ok_or("invalid (version)-(platform) string")?;
 
 		let version = match version {
@@ -1960,7 +1956,7 @@ impl<'de> Visitor<'de> for VersionPlatformVisitor {
 	where
 		E: serde::de::Error
 	{
-		VersionPlatform::try_from(v).map_err(E::custom)
+		VersionPlatform::from_str(v).map_err(E::custom)
 	}
 }
 
@@ -2054,7 +2050,7 @@ impl Localisation {
 	fn first_specified_language(&self) -> Option<(&'static str, &EcoString)> {
 		let languages = self.languages();
 		GAME_ORDER.iter().find_map(|locale| {
-			let &(_, _, value) = languages.iter().find(|(l, ..)| l == locale)?;
+			let &(_, _, value) = languages.iter().find(|(l, ..)| l == locale).unwrap();
 			Some((*locale, value.as_ref()?.as_ref()?))
 		})
 	}
