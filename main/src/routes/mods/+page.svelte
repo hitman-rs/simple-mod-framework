@@ -22,6 +22,9 @@
 
 	const validateManifest = (async () => new Ajv({ validateFormats: false }).compile<Manifest>((await commands.rsGetManifestSchema()) as unknown as any))()
 
+	let errorDialog: any = $state()
+	let errorMessage = $state("")
+
 	let rpkgModNameDialog: any = $state()
 	let rpkgModName = $state("")
 	let rpkgPath = ""
@@ -46,15 +49,22 @@
 			rpkgPath = file
 			addingModDialog.hide()
 			rpkgConfirmDialog.show()
-		} else {
-			if (await exists("extraction")) {
-				await remove("extraction", { recursive: true })
-			}
-			if (await exists("extraction-2")) {
-				await remove("extraction-2", { recursive: true })
-			}
+		} else if (file.endsWith(".zip") || file.endsWith(".7z")) {
+			try {
+				if (await exists("extraction")) {
+					await remove("extraction", { recursive: true })
+				}
+				if (await exists("extraction-2")) {
+					await remove("extraction-2", { recursive: true })
+				}
 
-			await commands.rsExtractArchive(file, "extraction")
+				await commands.rsExtractArchive(file, "extraction")
+			} catch (e) {
+				addingModDialog.hide()
+				errorMessage = `Failed to extract mod archive:\n${String(e)}`
+				errorDialog.show()
+				return
+			}
 
 			const rpkg = await findRPKG("extraction")
 
@@ -66,9 +76,16 @@
 				const files = await readDir("extraction")
 				if (files.length === 1 && files[0].isDirectory) {
 					// Legacy framework mod
-					await mkdir("extraction-2")
-					await commands.rsCopyFolder(await join("extraction", files[0].name), "extraction-2")
-					await remove("extraction", { recursive: true })
+					try {
+						await mkdir("extraction-2")
+						await commands.rsCopyFolder(await join("extraction", files[0].name), "extraction-2")
+						await remove("extraction", { recursive: true })
+					} catch (e) {
+						addingModDialog.hide()
+						errorMessage = `Failed to prepare mod for upgrade:\n${String(e)}`
+						errorDialog.show()
+						return
+					}
 
 					try {
 						modUpgrading = true
@@ -91,14 +108,24 @@
 						return
 					}
 
-					const validation = await commands.rsValidateModFolder("extraction-2", true)
+					try {
+						const validation = await commands.rsValidateModFolder("extraction-2", true)
 
-					if (validation.result === "pass") {
-						await finaliseModInstall("extraction-2")
-					} else {
+						if (validation.result === "pass") {
+							await finaliseModInstall("extraction-2")
+						} else {
+							addingModDialog.hide()
+							await remove("extraction-2", { recursive: true })
+							validationMessage = `Mod failed validation after automatic upgrade:\n${validation.message}`
+							if (config.developerMode) {
+								validationMessage += "\n\nIf this is your own mod, you may want to consult the documentation at https://simple-mod-framework.gitbook.io/docs."
+							}
+							validationDialog.show()
+						}
+					} catch (e) {
 						addingModDialog.hide()
 						await remove("extraction-2", { recursive: true })
-						validationMessage = `Mod failed validation after automatic upgrade:\n${validation.message}`
+						validationMessage = `Mod couldn't be validated after automatic upgrade:\n${String(e)}`
 						if (config.developerMode) {
 							validationMessage += "\n\nIf this is your own mod, you may want to consult the documentation at https://simple-mod-framework.gitbook.io/docs."
 						}
@@ -106,25 +133,39 @@
 					}
 				} else {
 					// Modern framework mod
-					const validation = await commands.rsValidateModFolder("extraction", false)
+					try {
+						const validation = await commands.rsValidateModFolder("extraction", false)
 
-					if (validation.result === "pass") {
-						await finaliseModInstall("extraction")
-					} else {
+						if (validation.result === "pass") {
+							await finaliseModInstall("extraction")
+						} else {
+							addingModDialog.hide()
+							await remove("extraction", { recursive: true })
+							validationMessage = validation.message
+							validationDialog.show()
+						}
+					} catch (e) {
 						addingModDialog.hide()
 						await remove("extraction", { recursive: true })
-						validationMessage = validation.message
+						validationMessage = `Mod couldn't be validated:\n${String(e)}`
+						if (config.developerMode) {
+							validationMessage += "\n\nIf this is your own mod, you may want to consult the documentation at https://simple-mod-framework.gitbook.io/docs."
+						}
 						validationDialog.show()
 					}
 				}
 			}
+		} else {
+			addingModDialog.hide()
+			errorMessage = "This isn't a valid mod file. Select a .zip, .7z, or .rpkg file and try again."
+			errorDialog.show()
 		}
 	}
 
 	async function finaliseModInstall(modFolder: string) {
-		addingModProgressText = "Copying mod files"
-
 		try {
+			addingModProgressText = "Copying mod files"
+
 			const manifest = JSON.parse(await readTextFile(await join(modFolder, "manifest.json")))
 
 			if (await exists(await join("Mods", manifest.id))) {
@@ -141,56 +182,65 @@
 
 			void checkModUpdate(manifest.id)
 		} catch (e) {
-			addingModProgressText = String(e)
+			addingModDialog.hide()
+			errorMessage = `Failed to finalise mod installation:\n${String(e)}`
+			errorDialog.show()
 		}
 	}
 
 	async function continueRPKGModInstallation() {
-		addingModDialog.show()
+		try {
+			addingModDialog.show()
 
-		const id = reformatModID(
-			`RPKGMod.${rpkgModName
-				.split("")
-				.filter((a) => /[a-zA-Z]/.test(a))
-				.join("")
-				.replaceAll(" ", "-")}`
-		)
+			const id = reformatModID(
+				`RPKGMod.${rpkgModName
+					.split("")
+					.filter((a) => /[a-zA-Z]/.test(a))
+					.join("")
+					.replaceAll(" ", "-")}`
+			)
 
-		await mkdir(await join("Mods", id))
+			await mkdir(await join("Mods", id))
 
-		await writeTextFile(
-			await join("Mods", id, "manifest.json"),
-			JSON.stringify({
-				id,
-				name: rpkgModName,
-				authors: ["Unknown"],
-				description: "An RPKG mod converted to work with the Simple Mod Framework.",
-				url: null,
-				version: "1.0.0",
-				frameworkVersion: await commands.rsGetFrameworkVersion(),
-				conditions: {
-					supportedGames: ["h1", "h2", "h3", "fl"]
-				},
-				data: {
-					contentFolders: ["content"]
-				}
-			} satisfies Manifest)
-		)
+			await writeTextFile(
+				await join("Mods", id, "manifest.json"),
+				JSON.stringify({
+					id,
+					name: rpkgModName,
+					authors: ["Unknown"],
+					description: "An RPKG mod converted to work with the Simple Mod Framework.",
+					url: null,
+					version: "1.0.0",
+					frameworkVersion: await commands.rsGetFrameworkVersion(),
+					conditions: {
+						supportedGames: ["h1", "h2", "h3", "fl"]
+					},
+					data: {
+						contentFolders: ["content"]
+					}
+				} satisfies Manifest)
+			)
 
-		await mkdir(await join("Mods", id, "content"))
+			await mkdir(await join("Mods", id, "content"))
 
-		if (!config.gamePath) {
+			if (!config.gamePath) {
+				addingModDialog.hide()
+				errorMessage = "No game has been selected - select one and try again."
+				errorDialog.show()
+				return
+			}
+
+			await commands.rsExtractRpkg(config.gamePath, rpkgPath, await join("Mods", id, "content"))
+
+			gui(config).knownMods = [...gui(config).knownMods, id]
+
 			addingModDialog.hide()
-			validationMessage = "No game has been selected - select one and try again."
-			validationDialog.show()
+		} catch (e) {
+			addingModDialog.hide()
+			errorMessage = `Failed to install RPKG mod:\n${String(e)}`
+			errorDialog.show()
 			return
 		}
-
-		await commands.rsExtractRpkg(config.gamePath, rpkgPath, await join("Mods", id, "content"))
-
-		gui(config).knownMods = [...gui(config).knownMods, id]
-
-		addingModDialog.hide()
 	}
 
 	async function findRPKG(path: string): Promise<string | null> {
@@ -220,6 +270,8 @@
 	})
 
 	let incorrectlyInstalledModDialog: any = $state()
+
+	const modValidations: Record<string, boolean> = $state({})
 
 	let doneInitialCheck = $state(false)
 	$effect(() => {
@@ -254,8 +306,14 @@
 
 				for (const mod of allMods) {
 					if (!gui(config).knownMods.includes(mod)) {
-						gui(config).knownMods = [...gui(config).knownMods, mod]
-						if (!config.developerMode) {
+						modValidations[mod] = await commands.rsValidateModFolder(await join("Mods", mod), true).then((a) => a.result === "pass")
+
+						if (modValidations[mod]) {
+							gui(config).knownMods = [...gui(config).knownMods, mod]
+							if (!config.developerMode) {
+								incorrectlyInstalledModDialog.show()
+							}
+						} else {
 							incorrectlyInstalledModDialog.show()
 						}
 					}
@@ -299,6 +357,10 @@
 		() => void needRedeploy(config).then((res) => (needToRedeploy = res))
 	)
 </script>
+
+<sl-dialog label={m.ErrorDialog()} bind:this={errorDialog}>
+	<pre><code>{errorMessage}</code></pre>
+</sl-dialog>
 
 <sl-dialog label={m.ModName()} bind:this={rpkgModNameDialog}>
 	<sl-input label={m.EnterModName()} value={rpkgModName} oninput={(evt) => (rpkgModName = evt.target.value)}></sl-input>
@@ -383,6 +445,7 @@
 						style="justify-content: start"
 						items={[
 							...manifests
+								.filter((a) => a.frameworkVersion.startsWith("3.") && modValidations[a.id] !== false)
 								.filter((a) => !config.deployOrder.includes(a.id))
 								.filter((a) => (disabledModsFilter ? (loc(a.name) + loc(a.description)).toLowerCase().includes(disabledModsFilter.toLowerCase()) : true))
 								.sort((a, b) => {
@@ -437,7 +500,7 @@
 									{/if}
 									<div slot="footer" class="flex flex-wrap gap-2">
 										{#await validateManifest then validateManifest}
-											{#if validateManifest(manifest) && manifest.frameworkVersion.startsWith("3.")}
+											{#if validateManifest(manifest)}
 												<sl-button variant="primary" onclick={() => config.deployOrder.push(manifest.id)}>{m.EnableButton()}</sl-button>
 											{:else}
 												<sl-button variant="danger" disabled title={m.InvalidModButtonDesc()}>{m.InvalidModButton()}</sl-button>

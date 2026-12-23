@@ -132,47 +132,54 @@
 	}
 
 	async function finaliseModUpdate(modId: string) {
-		await remove(await join("Mods", modId), { recursive: true })
+		try {
+			await remove(await join("Mods", modId), { recursive: true })
 
-		// Just in case the mod ID has changed
-		const newManifest = JSON.parse(await readTextFile(await join("extraction", "manifest.json")))
-		const newId = newManifest.id
+			// Just in case the mod ID has changed
+			const newManifest = JSON.parse(await readTextFile(await join("extraction", "manifest.json")))
+			const newId = newManifest.id
 
-		if (modId !== newId) {
-			const deployOrderIndex = config.deployOrder.indexOf(modId)
-			if (deployOrderIndex !== -1) {
-				config.deployOrder[deployOrderIndex] = newId
-			}
-
-			if (config.modOptions[modId]) {
-				config.modOptions[newId] = config.modOptions[modId]
-				delete config.modOptions[modId]
-			}
-
-			for (const profile of Object.values(config.profiles)) {
-				const deployOrderIndex = profile.deployOrder.indexOf(modId)
+			if (modId !== newId) {
+				const deployOrderIndex = config.deployOrder.indexOf(modId)
 				if (deployOrderIndex !== -1) {
-					profile.deployOrder[deployOrderIndex] = newId
+					config.deployOrder[deployOrderIndex] = newId
 				}
 
-				if (profile.modOptions[modId]) {
-					profile.modOptions[newId] = profile.modOptions[modId]
-					delete profile.modOptions[modId]
+				if (config.modOptions[modId]) {
+					config.modOptions[newId] = config.modOptions[modId]
+					delete config.modOptions[modId]
+				}
+
+				for (const profile of Object.values(config.profiles)) {
+					const deployOrderIndex = profile.deployOrder.indexOf(modId)
+					if (deployOrderIndex !== -1) {
+						profile.deployOrder[deployOrderIndex] = newId
+					}
+
+					if (profile.modOptions[modId]) {
+						profile.modOptions[newId] = profile.modOptions[modId]
+						delete profile.modOptions[modId]
+					}
 				}
 			}
+
+			await mkdir(await join("Mods", newManifest.id))
+			await commands.rsCopyFolder("extraction", await join("Mods", newManifest.id))
+			await remove("extraction", { recursive: true })
+			gui(config).knownMods = [...gui(config).knownMods, newManifest.id]
+
+			await updateModList()
+			modUpdateData.updates[modId] = { type: "upToDate", modName: loc(newManifest.name) }
+			modExtractDialog.hide()
+
+			modUpdateCallback?.(true)
+			modUpdateCallback = null
+		} catch (e) {
+			modExtractDialog.hide()
+
+			modUpdateError = `Failed to finalise mod installation:\n${String(e)}`
+			modUpdateErrorDialog.show()
 		}
-
-		await mkdir(await join("Mods", newManifest.id))
-		await commands.rsCopyFolder("extraction", await join("Mods", newManifest.id))
-		await remove("extraction", { recursive: true })
-		gui(config).knownMods = [...gui(config).knownMods, newManifest.id]
-
-		await updateModList()
-		modUpdateData.updates[modId] = { type: "upToDate", modName: loc(newManifest.name) }
-		modExtractDialog.hide()
-
-		modUpdateCallback?.(true)
-		modUpdateCallback = null
 	}
 
 	let sdkUpdate: { type: "sdkUpdate"; data: { oldVersion: string; newVersion: string } } | null = $state(null)
@@ -217,34 +224,40 @@
 				}
 
 				latestSmfVersion = versionCache.versions.smf ? Promise.resolve(versionCache.versions.smf) : commands.rsGetLatestSmfVersion()
-				versionCache.versions.smf = (await latestSmfVersion)!
+				try {
+					versionCache.versions.smf = (await latestSmfVersion)!
+				} catch {}
 
 				// Check SDK updates
 				if (!config.gamePath) return
 
-				const gameInstall = await commands.rsDetectGame(config.gamePath)
+				const gameInstall = await commands.rsDetectGame(config.gamePath).catch(() => null)
 				if (!gameInstall) return
 
-				const installed = await commands.rsGetInstalledSdkVersion(config.gamePath)
+				const installed = await commands.rsGetInstalledSdkVersion(config.gamePath).catch(() => null)
 				if (!installed) return
 
 				const isArtifact = !installed.includes(".")
 				const latest = versionCache.versions[`sdk-${gameInstall.version}-${isArtifact ? "artifact" : "release"}`]
-					? versionCache.versions[`sdk-${gameInstall.version}-${isArtifact ? "artifact" : "release"}`]
-					: await (isArtifact ? commands.rsGetLatestSdkArtifact(gameInstall.version) : commands.rsGetLatestSdkRelease(gameInstall.version)).then((ver) => {
+					? Promise.resolve(versionCache.versions[`sdk-${gameInstall.version}-${isArtifact ? "artifact" : "release"}`])
+					: (isArtifact ? commands.rsGetLatestSdkArtifact(gameInstall.version) : commands.rsGetLatestSdkRelease(gameInstall.version)).then((ver) => {
 							versionCache.versions[`sdk-${gameInstall.version}-${isArtifact ? "artifact" : "release"}`] = ver
 							return ver
 						})
 
-				if (isArtifact ? installed !== latest : compare(installed, latest) < 0) {
-					sdkUpdate = {
-						type: "sdkUpdate",
-						data: {
-							oldVersion: installed,
-							newVersion: latest
+				try {
+					const latestVer = await latest
+
+					if (isArtifact ? installed !== latestVer : compare(installed, latestVer) < 0) {
+						sdkUpdate = {
+							type: "sdkUpdate",
+							data: {
+								oldVersion: installed,
+								newVersion: latestVer
+							}
 						}
 					}
-				}
+				} catch {}
 			})()
 		}
 	})

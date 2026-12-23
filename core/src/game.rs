@@ -776,8 +776,7 @@ impl Mods for Filesystem {
 			.sort_by_file_name()
 			.into_iter()
 			.map(|entry| {
-				let entry = entry.wrap_err("Error reading partition folder")?;
-
+				let entry = entry?;
 				if entry.file_type().is_file() && entry.path().extension().is_some() {
 					Ok(Some(entry.path().relative_to(&mod_path)?))
 				} else {
