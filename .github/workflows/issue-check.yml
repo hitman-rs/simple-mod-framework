@@ -1,0 +1,77 @@
+name: "Check issue"
+
+on:
+    issues:
+        types: [opened]
+
+permissions:
+    issues: write
+
+jobs:
+    check:
+        runs-on: ubuntu-latest
+
+        steps:
+            - uses: queengooborg/invalid-issue-closer@a76c4a636b1346d4554befcadd45eb0f23283580
+              with:
+                  repo-token: ${{ secrets.GITHUB_TOKEN }}
+                  labels: "invalid"
+                  comment: "This issue has been automatically closed because the issue template has not been fully completed. Please try again, filling out all necessary fields and removing any placeholder text. Thank you for helping to keep things organised!"
+                  normalize-newlines: true
+                  body-contains: "> Fill out"
+            - uses: queengooborg/invalid-issue-closer@a76c4a636b1346d4554befcadd45eb0f23283580
+              with:
+                  repo-token: ${{ secrets.GITHUB_TOKEN }}
+                  labels: "invalid"
+                  comment: "This issue has been automatically closed because the issue template has not been fully completed. Please try again, filling out all necessary fields and removing any placeholder text. Thank you for helping to keep things organised!"
+                  normalize-newlines: true
+                  body-contains: "> Ask your question here."
+            - uses: queengooborg/invalid-issue-closer@a76c4a636b1346d4554befcadd45eb0f23283580
+              with:
+                  repo-token: ${{ secrets.GITHUB_TOKEN }}
+                  labels: "invalid"
+                  comment: "This issue has been automatically closed because the issue template has not been fully completed. Please try again, filling out all necessary fields and removing any placeholder text. Thank you for helping to keep things organised!"
+                  normalize-newlines: true
+                  body-contains: "> Steps to reproduce the behaviour - for example:"
+            - uses: queengooborg/invalid-issue-closer@a76c4a636b1346d4554befcadd45eb0f23283580
+              with:
+                  repo-token: ${{ secrets.GITHUB_TOKEN }}
+                  labels: "invalid"
+                  comment: "This issue has been automatically closed because the issue template has not been fully completed. Please try again, filling out all necessary fields and removing any placeholder text. Thank you for helping to keep things organised!"
+                  normalize-newlines: true
+                  body-contains: "> Give exact examples"
+            - uses: queengooborg/invalid-issue-closer@a76c4a636b1346d4554befcadd45eb0f23283580
+              with:
+                  repo-token: ${{ secrets.GITHUB_TOKEN }}
+                  labels: "invalid"
+                  comment: "This issue has been automatically closed because the issue template has not been fully completed. Please try again, filling out all necessary fields and removing any placeholder text. Thank you for helping to keep things organised!"
+                  normalize-newlines: true
+                  body-contains: "> A clear and concise"
+            - uses: queengooborg/invalid-issue-closer@a76c4a636b1346d4554befcadd45eb0f23283580
+              with:
+                  repo-token: ${{ secrets.GITHUB_TOKEN }}
+                  labels: "invalid"
+                  comment: "This issue has been automatically closed because the issue template has not been fully completed. Please try again, filling out all necessary fields and removing any placeholder text. Thank you for helping to keep things organised!"
+                  normalize-newlines: true
+                  body-contains: "> What actually happened"
+            - uses: queengooborg/invalid-issue-closer@a76c4a636b1346d4554befcadd45eb0f23283580
+              with:
+                  repo-token: ${{ secrets.GITHUB_TOKEN }}
+                  labels: "invalid"
+                  comment: "This issue has been automatically closed because the issue template has not been fully completed. Please try again, filling out all necessary fields and removing any placeholder text. Thank you for helping to keep things organised!"
+                  normalize-newlines: true
+                  body-contains: "> If applicable"
+            - uses: queengooborg/invalid-issue-closer@a76c4a636b1346d4554befcadd45eb0f23283580
+              with:
+                  repo-token: ${{ secrets.GITHUB_TOKEN }}
+                  labels: "invalid"
+                  comment: "This issue has been automatically closed because the issue template has not been fully completed. Please try again, filling out all necessary fields and removing any placeholder text. Thank you for helping to keep things organised!"
+                  normalize-newlines: true
+                  body-contains: "> If there is a deployment error"
+            - uses: queengooborg/invalid-issue-closer@a76c4a636b1346d4554befcadd45eb0f23283580
+              with:
+                  repo-token: ${{ secrets.GITHUB_TOKEN }}
+                  labels: "invalid"
+                  comment: "This issue has been automatically closed because the issue template has not been fully completed. Please try again, filling out all necessary fields and removing any placeholder text. Thank you for helping to keep things organised!"
+                  normalize-newlines: true
+                  body-contains: "> Add any other"

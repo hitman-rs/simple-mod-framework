@@ -1,0 +1,43 @@
+name: "Manage issues"
+
+on:
+    schedule:
+        - cron: "28 11 * * *"
+    issue_comment:
+        types:
+            - created
+    issues:
+        types:
+            - labeled
+    pull_request:
+        types:
+            - labeled
+    workflow_dispatch:
+
+permissions:
+    issues: write
+    pull-requests: write
+
+jobs:
+    check:
+        runs-on: ubuntu-latest
+
+        steps:
+            - uses: tiangolo/issue-manager@dc846170c36eb62fb434b3d943b36399fe240fb5
+              with:
+                  token: ${{ secrets.GITHUB_TOKEN }}
+                  config: >
+                      {
+                        "answered": {
+                            "delay": 691200,
+                            "message": "Assuming the issue has been resolved, this will be automatically closed now. If you still need help, please feel free to re-open the issue or create a new one."
+                        },
+                        "waiting": {
+                            "delay": 691200,
+                            "message": "This issue has been closed after 8 days of no response. If you still need help, please feel free to re-open the issue or create a new one.",
+                            "reminder": {
+                                "before": "P3D",
+                                "message": "Heads-up: this issue will be closed automatically in 3 days unless there's new activity."
+                            }
+                        }
+                      }
