@@ -382,9 +382,6 @@ pub fn load_game_files(
 		bail!("thumbs.dat was missing required properties");
 	};
 
-	// Converted to Vec<LanguageCode> at the end, after we've had a chance to read languages.ini for FL
-	let language_map = format!("xx,{languages}");
-
 	// Workaround for the Linux filesystem's case sensitivity. Copied from GlacierKit (credit: Dafitius)
 	let relative_runtime_path_uppercased = relative_runtime_path
 		.char_indices()
@@ -523,8 +520,11 @@ pub fn load_game_files(
 		.wrap_err("Couldn't mount partitions")?;
 
 	// First Light: Read languages INIF resources
+	let mut used_languages_inif = false;
 	let language_map = match game_version {
 		GlacierGame::FL => {
+			used_languages_inif = true;
+
 			let rrid: RuntimeResourceID = rid!("[assembly:/_glacier/ini/languages.ini].ini")
 				.as_u64_for(GamePlatform::PC)
 				.into();
@@ -543,14 +543,20 @@ pub fn load_game_files(
 			ini.get_option("Languages", "Languages")
 				.wrap_err("languages.ini has no Languages option")?
 		}
-		_ => language_map
+		_ => languages
 	};
 
-	let languages: Vec<LanguageCode> = language_map
+	let mut languages: Vec<LanguageCode> = language_map
 		.split(',')
 		.map(|l| l.trim().try_into())
 		.collect::<Result<_, _>>()
 		.wrap_err("Invalid language code in the game's language list")?;
+
+	// thumbs.dat can exclude the `xx` langauge, which is always first.
+	// languages.ini already contains the full list, so it can be used as-is.
+	if !used_languages_inif && !languages.iter().any(|l| *l == "xx") {
+		languages.insert(0, "xx".try_into()?);
+	}
 
 	(runtime_folder, package_definition, partition_manager, languages)
 }

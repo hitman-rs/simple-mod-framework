@@ -1,4 +1,5 @@
 {
+	"id": "community-patch",
 	"compareToExpected": "C:\\cache\\smf-tests\\community-patch",
 	"mods": [
 		{
@@ -9,7 +10,9 @@
 	"config": {
 		"gamePath": "C:\\hitman\\HITMAN3\\Retail",
 		"developerMode": true,
-		"deployOrder": ["GlacierOrganisation.CommunityPatches"],
+		"deployOrder": [
+			"GlacierOrganisation.CommunityPatches"
+		],
 		"modOptions": {
 			"GlacierOrganisation.CommunityPatches": {
 				"change-this-to-something-else-30c29cbb0d1ed833": {
@@ -59,7 +62,9 @@
 		"bootScene": null,
 		"gui": {
 			"firstTimeUser": false,
-			"knownMods": ["GlacierOrganisation.CommunityPatches"],
+			"knownMods": [
+				"GlacierOrganisation.CommunityPatches"
+			],
 			"knownModOptions": {}
 		}
 	}

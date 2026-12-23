@@ -88,7 +88,11 @@ pub(crate) fn with_sweet_context<R>(
 	f: impl FnOnce(&SweetContext) -> Result<R>
 ) -> Result<R> {
 	let warnings = Mutex::new(Vec::new());
-	let sink = |id: RuntimeID, w: SweetWarning| warnings.lock().push((id, w));
+	let sink = |id: RuntimeID, w: SweetWarning| {
+		if !matches!(w, SweetWarning::DuplicateLine { .. }) {
+			warnings.lock().push((id, w));
+		}
+	};
 	let cx = game.sweet_context(hash_list).with_warnings(&sink);
 
 	let result = f(&cx);

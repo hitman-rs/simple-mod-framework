@@ -21,6 +21,7 @@ static ALLOC: mimalloc::MiMalloc = mimalloc::MiMalloc;
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct TestConfig {
+	pub id: String,
 	pub compare_to_expected: Option<PathBuf>,
 	pub mods: Vec<ModConfig>,
 	pub config: Config

@@ -1,4 +1,5 @@
 {
+	"id": "sandbox-hantu",
 	"compareToExpected": "C:\\cache\\smf-tests\\sandbox-hantu",
 	"mods": [
 		{
@@ -8,7 +9,9 @@
 	"config": {
 		"gamePath": "C:\\hitman\\HITMAN3\\Retail",
 		"developerMode": true,
-		"deployOrder": ["KevinRudd.SandboxHantu"],
+		"deployOrder": [
+			"KevinRudd.SandboxHantu"
+		],
 		"modOptions": {},
 		"profiles": {},
 		"onlineServices": false,

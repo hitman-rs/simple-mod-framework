@@ -715,41 +715,37 @@ impl<W: World + Progress + Output> State<W> {
 			.filter_map(|(idx, p)| {
 				let resources = std::mem::take(&mut by_partition[idx]);
 
-				if !resources.is_empty() {
-					if let Some(partition) = self.game.game_files.find_partition(p.id.to_owned()) {
-						let mut removed = partition
-							.latest_resources()
-							.into_iter()
-							.map(|(res, _)| RuntimeID::try_from(res.rrid()).unwrap())
-							.filter(|r| !resources.contains(r))
-							.filter(|r| reachable.contains(nodes[r].index()))
-							.collect::<Vec<_>>();
+				if let Some(partition) = self.game.game_files.find_partition(p.id.to_owned()) {
+					let mut removed = partition
+						.latest_resources()
+						.into_iter()
+						.map(|(res, _)| RuntimeID::try_from(res.rrid()).unwrap())
+						.filter(|r| !resources.contains(r))
+						.filter(|r| reachable.contains(nodes[r].index()))
+						.collect::<Vec<_>>();
 
-						removed.sort_unstable();
+					removed.sort_unstable();
 
-						let added = resources
-							.into_iter()
-							.filter(|r| {
-								!partition.contains(&self.game.to_rrid(*r))
-									|| self.deployment.resource_states.contains_key(r)
-							})
-							.collect::<Vec<_>>();
+					let added = resources
+						.into_iter()
+						.filter(|r| {
+							!partition.contains(&self.game.to_rrid(*r))
+								|| self.deployment.resource_states.contains_key(r)
+						})
+						.collect::<Vec<_>>();
 
-						if removed.is_empty() && added.is_empty() {
-							None
-						} else {
-							Some((idx, p.name.as_ref().unwrap().into(), added, removed))
-						}
+					if removed.is_empty() && added.is_empty() {
+						None
 					} else {
-						Some((
-							idx,
-							p.name.as_ref().unwrap().into(),
-							resources.into_iter().collect(),
-							vec![]
-						))
+						Some((idx, p.name.as_ref().unwrap().into(), added, removed))
 					}
 				} else {
-					None
+					Some((
+						idx,
+						p.name.as_ref().unwrap().into(),
+						resources.into_iter().collect(),
+						vec![]
+					))
 				}
 			})
 			.collect_vec();

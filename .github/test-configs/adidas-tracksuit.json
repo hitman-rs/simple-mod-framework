@@ -1,4 +1,5 @@
 {
+	"id": "adidas-tracksuit",
 	"compareToExpected": "C:\\cache\\smf-tests\\adidas-tracksuit",
 	"mods": [
 		{
@@ -8,7 +9,9 @@
 	"config": {
 		"gamePath": "C:\\hitman\\HITMAN3\\Retail",
 		"developerMode": true,
-		"deployOrder": ["Jojje.AdidasTracksuit"],
+		"deployOrder": [
+			"Jojje.AdidasTracksuit"
+		],
 		"modOptions": {
 			"Jojje.AdidasTracksuit": {
 				"install-babyblue": {
