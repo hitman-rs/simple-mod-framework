@@ -69,7 +69,8 @@ impl<W: World + Progress + Output> State<W> {
 		}
 
 		let n_nodes = graph.node_count();
-		let mut vanilla_assignments = vec![None::<u8>; n_nodes];
+		let mut vanilla_partitions: Vec<FixedBitSet> =
+			vec![FixedBitSet::with_capacity(self.game.game_files.partitions.len()); n_nodes];
 
 		{
 			let pdef = match self.game.version {
@@ -104,21 +105,24 @@ impl<W: World + Progress + Output> State<W> {
 				let partition_idx = pdef
 					.iter()
 					.position(|x| x.id == partition.partition_info().id)
-					.expect("Invalid partition") as u8;
+					.expect("Invalid partition");
 
 				for (res, _) in partition.latest_resources() {
 					let this = RuntimeID::try_from(res.rrid())?;
 					if !self.deployment.resource_states.contains_key(&this) {
-						vanilla_assignments[nodes[&this].index()].get_or_insert(partition_idx);
-						for (ref_id, flags) in res.references() {
-							let ref_id = RuntimeID::try_from(ref_id)?;
-							if let Some(&ref_node) = nodes.get(&ref_id) {
-								graph.add_edge(
-									nodes[&this],
-									ref_node,
-									ReferenceFlags::from_rpkg_rs(*flags, &self.game.languages)
-										.ok_or_eyre("Unknown language for reference")?
-								);
+						let vanilla = &mut vanilla_partitions[nodes[&this].index()];
+						if !vanilla.put(partition_idx) {
+							// Only add references for first copy
+							for (ref_id, flags) in res.references() {
+								let ref_id = RuntimeID::try_from(ref_id)?;
+								if let Some(&ref_node) = nodes.get(&ref_id) {
+									graph.add_edge(
+										nodes[&this],
+										ref_node,
+										ReferenceFlags::from_rpkg_rs(*flags, &self.game.languages)
+											.ok_or_eyre("Unknown language for reference")?
+									);
+								}
 							}
 						}
 					}
@@ -578,6 +582,12 @@ impl<W: World + Progress + Output> State<W> {
 
 		let partition_tree = PartitionTree::new(&pdef);
 
+		let vanilla_lca = |idx: usize| -> Option<u8> {
+			let mut ones = vanilla_partitions[idx].ones();
+			let first = ones.next()?;
+			Some(ones.fold(first as u8, |acc, p| partition_tree.lca(acc, p as u8)))
+		};
+
 		let mut span_min = vec![u8::MAX; n_nodes];
 		let mut span_max = vec![0u8; n_nodes];
 		let mut discovery_order: Vec<NodeIndex> = Vec::new();
@@ -631,7 +641,7 @@ impl<W: World + Progress + Output> State<W> {
 					let ref_part = if moved.contains(si) {
 						assignments[si]
 					} else {
-						vanilla_assignments[si].or(assignments[si])
+						vanilla_lca(si).or(assignments[si])
 					};
 					let Some(ref_part) = ref_part else {
 						return true;
@@ -642,7 +652,7 @@ impl<W: World + Progress + Output> State<W> {
 
 		let mut try_move = |node: NodeIndex, queue: &mut Vec<NodeIndex>| {
 			let idx = node.index();
-			let Some(orig) = vanilla_assignments[idx] else {
+			let Some(orig) = vanilla_lca(idx) else {
 				return;
 			};
 			if orig == 0 || moved.contains(idx) || assignments[idx].is_none() {
@@ -657,7 +667,7 @@ impl<W: World + Progress + Output> State<W> {
 					continue;
 				}
 				let ti = edge.target().index();
-				if let Some(t_orig) = vanilla_assignments[ti]
+				if let Some(t_orig) = vanilla_lca(ti)
 					&& t_orig != 0
 					&& !moved.contains(ti)
 					&& assignments[ti].is_some()
@@ -683,7 +693,7 @@ impl<W: World + Progress + Output> State<W> {
 			let part = if moved.contains(idx) {
 				assignments[idx]
 			} else {
-				vanilla_assignments[idx].or(assignments[idx])
+				vanilla_lca(idx).or(assignments[idx])
 			};
 			let Some(part) = part else {
 				continue;
