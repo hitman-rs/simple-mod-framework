@@ -5,10 +5,7 @@ use std::{
 	sync::Arc
 };
 
-use color_eyre::{
-	Section,
-	eyre::{OptionExt, Result, WrapErr, bail, eyre}
-};
+use color_eyre::eyre::{OptionExt, Result, WrapErr, bail, eyre};
 use ecow::EcoString;
 use fn_wrap_err::wrap_err;
 use glacier_base::encryption::xtea::{Xtea, XteaConfig};
@@ -394,17 +391,6 @@ pub fn load_game_files(
 		.find(|joined_path| joined_path.exists())
 		.ok_or_eyre("Couldn't find valid runtime folder")?;
 
-	for file in fs::read_dir(&runtime_folder).wrap_err("Couldn't read runtime folder")? {
-		let file = file?;
-		if let Err(e) = fs::OpenOptions::new().read(true).write(true).open(&file.path()) {
-			intentional_halt!(format!(
-				"Couldn't access {}. Make sure the game is fully closed before applying mods. The error: {}",
-				file.path().trim_prefix(&runtime_folder).display(),
-				e
-			));
-		}
-	}
-
 	let package_definition = if game_version == GlacierGame::H3 {
 		CLEAN_PACKAGE_DEFINITION.to_owned()
 	} else {
@@ -483,8 +469,16 @@ pub fn load_game_files(
 			{
 				if patch > partition.patch_level {
 					if clear_mods {
-						fs::remove_file(rpkg.path())
-							.suggestion("make sure the game is fully closed before applying mods")?;
+						if let Err(e) = fs::OpenOptions::new().read(true).write(true).open(&rpkg.path()) {
+							intentional_halt!(format!(
+								"Couldn't access {}. Make sure the game is fully closed before applying mods. The \
+								 error: {}",
+								rpkg.path().trim_prefix(&runtime_folder).display(),
+								e
+							));
+						}
+
+						fs::remove_file(rpkg.path())?;
 					} else if !(patch == 100 || (game_version == GlacierGame::H1 && patch == partition.patch_level + 1))
 					{
 						world.emit_diagnostic(Diagnostic {
@@ -496,7 +490,15 @@ pub fn load_game_files(
 					}
 				}
 			} else if clear_mods {
-				fs::remove_file(rpkg.path()).suggestion("make sure the game is fully closed before applying mods")?;
+				if let Err(e) = fs::OpenOptions::new().read(true).write(true).open(&rpkg.path()) {
+					intentional_halt!(format!(
+						"Couldn't access {}. Make sure the game is fully closed before applying mods. The error: {}",
+						rpkg.path().trim_prefix(&runtime_folder).display(),
+						e
+					));
+				}
+
+				fs::remove_file(rpkg.path())?;
 			}
 		} else if regex_is_match!(r"^(chunk|dlc)([0-9]+)\.rpkg$", &rpkg.file_name().to_string_lossy())
 			&& !partitions
@@ -504,7 +506,15 @@ pub fn load_game_files(
 				.any(|p| p.filename(PatchId::Base) == rpkg.file_name().to_string_lossy())
 			&& clear_mods
 		{
-			fs::remove_file(rpkg.path()).suggestion("make sure the game is fully closed before applying mods")?;
+			if let Err(e) = fs::OpenOptions::new().read(true).write(true).open(&rpkg.path()) {
+				intentional_halt!(format!(
+					"Couldn't access {}. Make sure the game is fully closed before applying mods. The error: {}",
+					rpkg.path().trim_prefix(&runtime_folder).display(),
+					e
+				));
+			}
+
+			fs::remove_file(rpkg.path())?;
 		}
 	}
 

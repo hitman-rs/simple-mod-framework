@@ -1,18 +1,28 @@
 use std::sync::Arc;
 
-use color_eyre::eyre::{Result, WrapErr, eyre};
+use color_eyre::{
+	Help, SectionExt,
+	eyre::{Result, WrapErr, eyre}
+};
 use glacier_bin1::{deserialize, serialize};
 use glacier_commons::{game::GlacierGame, metadata::RuntimeID, rid};
+use itertools::Itertools;
 use lazy_regex::regex_replace;
+use petgraph::{
+	Direction, Graph,
+	algo::{is_cyclic_directed, tarjan_scc},
+	graph::NodeIndex,
+	visit::Dfs
+};
 use quickentity_rs::{
 	apply_patch,
-	entity::{Entity, SubType},
+	entity::{Entity, EntityID, SubType},
 	patch::Patch,
 	variant::Variant
 };
 use serde::{Deserialize, Serialize};
 use simple_mod_framework_core::{intentional_halt, utils::ResultExt};
-use simple_mod_framework_types::VersionPlatform;
+use simple_mod_framework_types::{HashMap, VersionPlatform};
 use xxhash_rust::xxh3::xxh3_64;
 
 use crate::{
@@ -30,6 +40,100 @@ const SHARED_BLUEPRINT_ENTITIES: [RuntimeID; 3] = [
 	rid!("[assembly:/templates/geometrytemplaterigidbody.template?/geomentity01.entitytemplate].pc_entityblueprint"),
 	rid!("[assembly:/templates/geometrytemplatestaticcoll.template?/geomentity01.entitytemplate].pc_entityblueprint")
 ];
+
+fn validate_entity(state: &State<impl World>, attribution: &Attribution, entity: &Entity) -> Result<()> {
+	if SHARED_BLUEPRINT_ENTITIES.contains(&entity.blueprint) && entity.sub_entities.len() != 1 {
+		intentional_halt!(
+			attribution.source,
+			if state.config.developer_mode {
+				"Altering a geomentity01 shared-blueprint entity in an incompatible fashion causes game crashes \
+				 immediately upon loading. Consider creating a new entity based on the shared-blueprint entity instead."
+			} else {
+				"Altering a geomentity01 shared-blueprint entity in an incompatible fashion causes game crashes \
+				 immediately upon loading. Contact the mod author to resolve this."
+			}
+		);
+	}
+
+	{
+		let mut graph: Graph<EntityID, _, _, _> = Graph::new();
+		let mut nodes: HashMap<EntityID, NodeIndex> = HashMap::default();
+
+		for (id, sub_entity) in &entity.sub_entities {
+			let node = graph.add_node(*id);
+			nodes.insert(*id, node);
+
+			if let Some(parent) = sub_entity.parent.as_ref()
+				&& let Some(parent) = parent.as_local()
+			{
+				let parent_node = *nodes.entry(parent).or_insert_with(|| graph.add_node(parent));
+				graph.add_edge(parent_node, node, ());
+			}
+		}
+
+		if is_cyclic_directed(&graph) {
+			let cycle = tarjan_scc(&graph)
+				.into_iter()
+				.find(|scc| scc.len() > 1 || graph.neighbors(scc[0]).contains(&scc[0]))
+				.unwrap();
+
+			// Sort the cycle
+			let mut dfs = Dfs::empty(&graph);
+			let mut order = vec![];
+			dfs.move_to(nodes[&entity.root_entity]);
+			while let Some(node) = dfs.next(&graph) {
+				if cycle.contains(&node) {
+					order.push(node);
+					if order.len() == cycle.len() {
+						break;
+					}
+				}
+			}
+
+			let incoming = graph
+				.neighbors_directed(order[0], Direction::Incoming)
+				.find(|n| !cycle.contains(n));
+
+			return Err(eyre!(
+				"A cycle in entity parents was detected; this would cause infinite loading screens if allowed"
+			))
+			.intentional()
+			.note(
+				"this occurs when a entity is the parent of another entity which is eventually the first entity's \
+				 parent, making it the child of itself"
+			)
+			.section({
+				let incoming = graph.node_weight(incoming.unwrap_or_else(|| order.remove(0))).unwrap();
+
+				let mut s = format!("{} ({})", incoming, entity.sub_entities[incoming].name);
+
+				for (depth, &node) in order.iter().enumerate() {
+					if depth == 0 {
+						s.push_str(&format!(
+							"\n    ├🠚 {} ({})",
+							entity.sub_entities[graph.node_weight(node).unwrap()].name,
+							graph.node_weight(node).unwrap()
+						));
+					} else {
+						s.push_str(&format!(
+							"\n    │   {}⤷ {}{}",
+							"    ".repeat(depth - 1),
+							entity.sub_entities[graph.node_weight(node).unwrap()].name,
+							graph.node_weight(node).unwrap()
+						));
+					}
+				}
+
+				let closing_dashes = if order.len() == 1 { 2 } else { 4 * order.len() - 3 };
+				s.push_str(&format!("\n    ╰{}↵", "─".repeat(closing_dashes)));
+
+				s.header("Detected cycle:")
+			});
+		}
+	}
+
+	Ok(())
+}
 
 #[derive(Serialize, Deserialize, Clone, Debug, better_rune_derive::Any)]
 #[rune(item = ::simple_mod_framework::graph)]
@@ -323,19 +427,7 @@ impl GraphOperation for ApplyQuickEntityPatch {
 					})?;
 				}
 
-				if SHARED_BLUEPRINT_ENTITIES.contains(&self.data.blueprint) && entity.sub_entities.len() != 1 {
-					intentional_halt!(
-						attribution.source,
-						if state.config.developer_mode {
-							"Altering a geomentity01 shared-blueprint entity in an incompatible fashion causes game crashes \
-							immediately upon loading. Consider creating a new entity based on the shared-blueprint entity \
-							instead."
-						} else {
-							"Altering a geomentity01 shared-blueprint entity in an incompatible fashion causes game crashes \
-							immediately upon loading. Contact the mod author to resolve this."
-						}
-					);
-				}
+				validate_entity(&state, &attribution, &entity)?;
 
 				for sub_entity in entity.sub_entities.values() {
 					if sub_entity.factory.id
@@ -489,19 +581,7 @@ impl GraphOperation for OverwriteEntity {
 	}
 
 	async fn evaluate(self, attribution: Attribution, state: Arc<State<impl World>>) -> Result<Vec<Mutation>> {
-		if SHARED_BLUEPRINT_ENTITIES.contains(&self.data.blueprint) && self.data.sub_entities.len() != 1 {
-			intentional_halt!(
-				attribution.source,
-				if state.config.developer_mode {
-					"Altering a geomentity01 shared-blueprint entity in an incompatible fashion causes game crashes \
-					 immediately upon loading. Consider creating a new entity based on the shared-blueprint entity \
-					 instead."
-				} else {
-					"Altering a geomentity01 shared-blueprint entity in an incompatible fashion causes game crashes \
-					 immediately upon loading. Contact the mod author to resolve this."
-				}
-			);
-		}
+		validate_entity(&state, &attribution, &self.data)?;
 
 		let mut mutations = Vec::with_capacity(2);
 
