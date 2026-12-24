@@ -2,8 +2,4 @@
 
 The format of mod IDs has always been capitalised reverse URI style - `AuthorName.ModName`. SMFv2 accepted a slightly wider range of formats than this; in SMFv3, this style is now strictly enforced for consistency. If your mod ID followed any of the following formats, **you should change it** in the next mod update to the correct format:
 
-| Original mod ID  | Automatically upgraded ID | Correct ID       |
-| ---------------- | ------------------------- | ---------------- |
-| `me.epicmod`     | `me.Epicmod`              | `Me.EpicMod`     |
-| `Author.woa-mod` | `Author.WoaMod`           | `Author.WOAMod`  |
-| `mod.name`       | `mod.Name`                | `Author.ModName` |
+<table><thead><tr><th width="155.39996337890625">Original mod ID</th><th width="203.4000244140625">Automatically upgraded ID</th><th width="186.20001220703125">Correct ID</th><th>Reason</th></tr></thead><tbody><tr><td><code>me.epicmod</code></td><td><code>me.Epicmod</code></td><td><code>Me.EpicMod</code></td><td>Mod and author names should be CamelCase</td></tr><tr><td><code>Author.woa-mod</code></td><td><code>Author.WoaMod</code></td><td><code>Author.WOAMod</code></td><td>Mod names should be CamelCase</td></tr><tr><td><code>mod.name</code></td><td><code>mod.Name</code></td><td><code>Author.ModName</code></td><td>The first component should be your username, not the first word of the mod name</td></tr><tr><td><code>author.ATAC</code></td><td><code>author.ATAC</code></td><td><code>Author.AbbreviatedTitlesAreConfusing</code></td><td>Mod IDs are seen by users, so they should be recognisable rather than a jumbled acronym</td></tr></tbody></table>

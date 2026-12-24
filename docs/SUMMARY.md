@@ -12,6 +12,7 @@
 * [Custom enum variants](custom-enum-variants.md)
 * [RPKG mods](rpkg-mods.md)
 * [Mod template](mod-template.md)
+* [Mod translation](mod-translation.md)
 
 ## Special file types
 
@@ -38,6 +39,7 @@
 * [Migration from SMFv2](migration-from-v2/migration-from-smfv2.md)
 * [Mod IDs](migration-from-v2/mod-ids.md)
 * [Option IDs](migration-from-v2/option-ids.md)
+* [New features](migration-from-v2/new-features.md)
 * [Update checking](migration-from-v2/update-checking.md)
 * [Dynamic resources](migration-from-v2/dynamic-resources.md)
 * [Dependencies](migration-from-v2/dependencies.md)
