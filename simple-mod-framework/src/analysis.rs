@@ -351,19 +351,40 @@ pub fn analyse(
 
 						ModOptionValue::String { value } => vec![(x.to_owned(), value.to_string(), false)],
 
-						// Selection option gets expanded to value ID, suboptions get expanded to true/false as whether they are selected
-						ModOptionValue::Selection { value } => [(x.to_owned(), value.to_string(), false)]
-							.into_iter()
-							.chain({
-								let ModOption { data: ModOptionData::Selection { options, .. }, .. } =
-									ModOption::get_option_by_id(&manifest.options, x).ok_or_eyre("No such option")?
-								else {
-									bail!("Option is not a selection option");
+						// Selection option gets expanded to suboption value, suboptions get expanded to true/false as whether they are selected
+						ModOptionValue::Selection { value } => {
+							let ModOption {
+								data: ModOptionData::Selection { options, .. },
+								..
+							} = ModOption::get_option_by_id(&manifest.options, x).ok_or_eyre("No such option")?
+							else {
+								bail!("Option is not a selection option");
+							};
+
+							let suboption = options
+								.iter()
+								.find(|x| x.id == *value)
+								.ok_or_eyre("No such suboption")?;
+
+							let (selection_value, remove_quotes) =
+								match suboption.value.to_owned().unwrap_or_else(|| value.to_string().into()) {
+									serde_json::Value::String(s) => (s, false),
+									serde_json::Value::Bool(b) => (b.to_string(), true),
+									serde_json::Value::Number(n) => (n.to_string(), true),
+									serde_json::Value::Array(a) => (serde_json::to_string(&a)?, true),
+									serde_json::Value::Object(o) => (serde_json::to_string(&o)?, true),
+									serde_json::Value::Null => ("null".into(), true)
 								};
 
-								options.iter().map(|x| (x.id.to_owned(), (*value == x.id).to_string(), true))
-							})
-							.collect()
+							[(x.to_owned(), selection_value, remove_quotes)]
+								.into_iter()
+								.chain(
+									options
+										.iter()
+										.map(|x| (x.id.to_owned(), (*value == x.id).to_string(), true))
+								)
+								.collect()
+						}
 					})
 				})
 				.collect::<Result<Vec<_>>>()?
@@ -372,50 +393,53 @@ pub fn analyse(
 				.collect_vec();
 
 			option_values.extend(
-				manifest.options.iter().map(|opt| {
-					let id = &opt.id;
-					match &opt.data {
-						ModOptionData::Conditional { condition, .. } => Ok(Some((
-							id.to_owned(),
-							eval_condition(
-								id.as_str(),
-								condition.as_str(),
-								enabled_mod_versions.clone(),
-								ConditionContext {
-									platform: game.deref().into(),
-									config: (**config).to_owned()
-								}
-							)
-							.wrap_err_with(|| eyre!("Couldn't check option {id}'s condition"))?
-							.to_string(),
-							true
-						))),
-
-						ModOptionData::OptionGroup { display_condition, .. } => Ok(Some((
-							id.to_owned(),
-							if let Some(display_condition) = display_condition {
+				manifest
+					.options
+					.iter()
+					.map(|opt| {
+						let id = &opt.id;
+						match &opt.data {
+							ModOptionData::Conditional { condition, .. } => Ok(Some((
+								id.to_owned(),
 								eval_condition(
 									id.as_str(),
-									display_condition.as_str(),
+									condition.as_str(),
 									enabled_mod_versions.clone(),
 									ConditionContext {
 										platform: game.deref().into(),
 										config: (**config).to_owned()
 									}
 								)
-								.wrap_err_with(|| eyre!("Couldn't check option {id}'s display condition"))?
-								.to_string()
-							} else {
-								"true".into()
-							},
-							true
-						))),
+								.wrap_err_with(|| eyre!("Couldn't check option {id}'s condition"))?
+								.to_string(),
+								true
+							))),
 
-						_ => Ok(None)
-					}
-				})
-				.flat_map(Result::transpose)
-				.collect::<Result<Vec<_>>>()?
+							ModOptionData::OptionGroup { display_condition, .. } => Ok(Some((
+								id.to_owned(),
+								if let Some(display_condition) = display_condition {
+									eval_condition(
+										id.as_str(),
+										display_condition.as_str(),
+										enabled_mod_versions.clone(),
+										ConditionContext {
+											platform: game.deref().into(),
+											config: (**config).to_owned()
+										}
+									)
+									.wrap_err_with(|| eyre!("Couldn't check option {id}'s display condition"))?
+									.to_string()
+								} else {
+									"true".into()
+								},
+								true
+							))),
+
+							_ => Ok(None)
+						}
+					})
+					.flat_map(Result::transpose)
+					.collect::<Result<Vec<_>>>()?
 			);
 
 			let mut searchers = option_values
@@ -431,15 +455,17 @@ pub fn analyse(
 
 			let mut replacers = option_values
 				.iter()
-				.flat_map(|(_, y, remove_quotes)| [
-					y.to_owned(),
-					if *remove_quotes {
+				.flat_map(|(_, y, remove_quotes)| {
+					[
+						y.to_owned(),
+						if *remove_quotes {
+							y.to_owned()
+						} else {
+							format!(r#""{y}""#)
+						},
 						y.to_owned()
-					} else {
-						format!(r#""{y}""#)
-					},
-					y.to_owned()
-				])
+					]
+				})
 				.collect::<Vec<_>>();
 
 			for (from, to) in substitutions {
@@ -506,10 +532,9 @@ pub fn analyse(
 				hasher.finish()
 			};
 
-			let searcher =
-				AhoCorasickBuilder::new()
-					.match_kind(MatchKind::LeftmostFirst)
-					.build(searchers)?;
+			let searcher = AhoCorasickBuilder::new()
+				.match_kind(MatchKind::LeftmostFirst)
+				.build(searchers)?;
 
 			let script_manifest_data = manifest.data.to_owned();
 
@@ -596,12 +621,14 @@ pub fn analyse(
 				// Identify and read changed files
 				let mut changed_files = files
 					.par_iter()
-					.map(|attr| Ok((attr.to_owned(), {
-						let mut hasher = Xxh3Default::new();
-						attr.unit_hash(world)?.unwrap_or_else(rand::random).hash(&mut hasher);
-						substitutions_hash.hash(&mut hasher);
-						hasher.finish()
-					})))
+					.map(|attr| {
+						Ok((attr.to_owned(), {
+							let mut hasher = Xxh3Default::new();
+							attr.unit_hash(world)?.unwrap_or_else(rand::random).hash(&mut hasher);
+							substitutions_hash.hash(&mut hasher);
+							hasher.finish()
+						}))
+					})
 					.collect::<Result<Vec<_>>>()?
 					.into_par_iter()
 					.filter(|(attr, hash)| cache.unit_invalidated(&attr.unit(), *hash))
@@ -695,35 +722,47 @@ pub fn analyse(
 								x if x.ends_with(".png") || x.ends_with(".jpeg") || x.ends_with(".jpg") => {
 									RuntimeID::from_path(&format!(
 										"[assembly:/{}/online/default/cloudstorage/resources/{blob_path}].{}gfx",
-										if game.version == GlacierGame::FL { "_knt" } else { "_pro" },
+										if game.version == GlacierGame::FL {
+											"_knt"
+										} else {
+											"_pro"
+										},
 										if game.version != GlacierGame::FL { "pc_" } else { "" }
 									))
 								}
 
 								x if x.ends_with(".json") => RuntimeID::from_path(&format!(
 									"[assembly:/{}/online/default/cloudstorage/resources/{}].{}json",
-									if game.version == GlacierGame::FL { "_knt" } else { "_pro" },
+									if game.version == GlacierGame::FL {
+										"_knt"
+									} else {
+										"_pro"
+									},
 									blob_path,
 									if game.version != GlacierGame::FL { "pc_" } else { "" }
 								)),
 
-								x if x.ends_with(".xml") => {
-									RuntimeID::from_path(&format!(
-										"[assembly:/{}/online/default/cloudstorage/resources/{}].{}bechaml",
-										if game.version == GlacierGame::FL { "_knt" } else { "_pro" },
-										blob_path,
-										if game.version != GlacierGame::FL { "pc_" } else { "" }
-									))
-								}
+								x if x.ends_with(".xml") => RuntimeID::from_path(&format!(
+									"[assembly:/{}/online/default/cloudstorage/resources/{}].{}bechaml",
+									if game.version == GlacierGame::FL {
+										"_knt"
+									} else {
+										"_pro"
+									},
+									blob_path,
+									if game.version != GlacierGame::FL { "pc_" } else { "" }
+								)),
 
-								x if x.ends_with(".usm") => {
-									RuntimeID::from_path(&format!(
-										"[assembly:/{}/online/default/cloudstorage/resources/{}].{}gfxv",
-										if game.version == GlacierGame::FL { "_knt" } else { "_pro" },
-										blob_path,
-										if game.version != GlacierGame::FL { "pc_" } else { "" }
-									))
-								}
+								x if x.ends_with(".usm") => RuntimeID::from_path(&format!(
+									"[assembly:/{}/online/default/cloudstorage/resources/{}].{}gfxv",
+									if game.version == GlacierGame::FL {
+										"_knt"
+									} else {
+										"_pro"
+									},
+									blob_path,
+									if game.version != GlacierGame::FL { "pc_" } else { "" }
+								)),
 
 								x => {
 									Err(eyre!(
@@ -735,7 +774,10 @@ pub fn analyse(
 									))
 									.intentional()
 									.note("blob file extensions should be lowercase, e.g. .png or .json")
-									.suggestion("if this file is not intended for the game, store it outside of the blob folder")?;
+									.suggestion(
+										"if this file is not intended for the game, store it outside of the blob \
+										 folder"
+									)?;
 									unreachable!();
 								}
 							};
@@ -745,13 +787,9 @@ pub fn analyse(
 									"GFXI".into()
 								}
 
-								x if x.ends_with(".xml") => {
-									"XMLB".into()
-								}
+								x if x.ends_with(".xml") => "XMLB".into(),
 
-								x if x.ends_with(".usm") => {
-									"GFXV".into()
-								}
+								x if x.ends_with(".usm") => "GFXV".into(),
 
 								x => x
 									.split('.')

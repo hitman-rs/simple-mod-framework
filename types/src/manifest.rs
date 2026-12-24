@@ -1117,6 +1117,13 @@ pub struct SelectionOption {
 	#[serde(skip_serializing_if = "Option::is_none")]
 	pub image: Option<SafeRelativePath>,
 
+	/// A value associated with this option.
+	/// This will be used as the value of the parent `selection` option for substitution in content files, and can be any JSON value.
+	/// For example, a selection option could have a value of `true`, `"some string"`, or `{"some": "object"}`.
+	/// Defaults to the sub-option's ID as a string if not specified.
+	#[serde(skip_serializing_if = "Option::is_none")]
+	pub value: Option<Value>,
+
 	/// Conditions which must be met for this option to be selectable.
 	#[serde(default)]
 	#[serde(skip_serializing_if = "is_default")]

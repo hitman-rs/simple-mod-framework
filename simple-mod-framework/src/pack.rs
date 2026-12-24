@@ -69,71 +69,69 @@ impl<W: World + Progress + Output> State<W> {
 		}
 
 		let n_nodes = graph.node_count();
-		let mut vanilla_partitions: Vec<FixedBitSet> =
-			vec![FixedBitSet::with_capacity(self.game.game_files.partitions.len()); n_nodes];
 
-		{
-			let pdef = match self.game.version {
-				GlacierGame::H1 => H2016Parser::parse(self.deployment.package_definition.lock().as_bytes()),
-				GlacierGame::H2 => HM2Parser::parse(self.deployment.package_definition.lock().as_bytes()),
-				GlacierGame::H3 => HM3Parser::parse(self.deployment.package_definition.lock().as_bytes()),
-				GlacierGame::FL => BondParser::parse(self.deployment.package_definition.lock().as_bytes())
-			}
-			.wrap_err("Couldn't read packagedefinition")?;
+		let pdef = match self.game.version {
+			GlacierGame::H1 => H2016Parser::parse(self.deployment.package_definition.lock().as_bytes()),
+			GlacierGame::H2 => HM2Parser::parse(self.deployment.package_definition.lock().as_bytes()),
+			GlacierGame::H3 => HM3Parser::parse(self.deployment.package_definition.lock().as_bytes()),
+			GlacierGame::FL => BondParser::parse(self.deployment.package_definition.lock().as_bytes())
+		}
+		.wrap_err("Couldn't read packagedefinition")?;
 
-			for &res in self.deployment.restore_resources.keys() {
-				if let Some((partition, patch_id)) = self.game.deleted_resources.get(&res)
-					&& let Some(partition) = self.game.get_partition(partition)
-					&& let Some(res_info) = partition.packages[patch_id].resources().get(&self.game.to_rrid(res))
-				{
-					for (ref_id, flags) in res_info.references() {
-						let ref_id = RuntimeID::try_from(ref_id)?;
-						if let Some(&ref_node) = nodes.get(&ref_id) {
-							graph.add_edge(
-								nodes[&res],
-								ref_node,
-								ReferenceFlags::from_rpkg_rs(*flags, &self.game.languages)
-									.ok_or_eyre("Unknown language for reference")?
-							);
-						}
+		let mut vanilla_partitions: Vec<FixedBitSet> = vec![FixedBitSet::with_capacity(pdef.len()); n_nodes];
+
+		for &res in self.deployment.restore_resources.keys() {
+			if let Some((partition, patch_id)) = self.game.deleted_resources.get(&res)
+				&& let Some(partition) = self.game.get_partition(partition)
+				&& let Some(res_info) = partition.packages[patch_id].resources().get(&self.game.to_rrid(res))
+			{
+				for (ref_id, flags) in res_info.references() {
+					let ref_id = RuntimeID::try_from(ref_id)?;
+					if let Some(&ref_node) = nodes.get(&ref_id) {
+						graph.add_edge(
+							nodes[&res],
+							ref_node,
+							ReferenceFlags::from_rpkg_rs(*flags, &self.game.languages)
+								.ok_or_eyre("Unknown language for reference")?
+						);
 					}
 				}
 			}
+		}
 
-			for partition in &self.game.game_files.partitions {
-				// The index in pdef can differ from game files if a partition is not physically present (e.g. DLC not installed)
-				let partition_idx = pdef
-					.iter()
-					.position(|x| x.id == partition.partition_info().id)
-					.expect("Invalid partition");
+		for partition in &self.game.game_files.partitions {
+			// The index in pdef can differ from game files if a partition is not physically present (e.g. DLC not installed)
+			let partition_idx = pdef
+				.iter()
+				.position(|x| x.id == partition.partition_info().id)
+				.expect("Invalid partition");
 
-				for (res, _) in partition.latest_resources() {
-					let this = RuntimeID::try_from(res.rrid())?;
-					if !self.deployment.resource_states.contains_key(&this) {
-						// Only add references for first copy
-						if !vanilla_partitions[nodes[&this].index()].put(partition_idx) {
-							for (ref_id, flags) in res.references() {
-								let ref_id = RuntimeID::try_from(ref_id)?;
-								if let Some(&ref_node) = nodes.get(&ref_id) {
-									graph.add_edge(
-										nodes[&this],
-										ref_node,
-										ReferenceFlags::from_rpkg_rs(*flags, &self.game.languages)
-											.ok_or_eyre("Unknown language for reference")?
-									);
-								}
+			for (res, _) in partition.latest_resources() {
+				let this = RuntimeID::try_from(res.rrid())?;
+				if !self.deployment.resource_states.contains_key(&this) {
+					// Only add references for first copy
+					if !vanilla_partitions[nodes[&this].index()].put(partition_idx) {
+						for (ref_id, flags) in res.references() {
+							let ref_id = RuntimeID::try_from(ref_id)?;
+							if let Some(&ref_node) = nodes.get(&ref_id) {
+								graph.add_edge(
+									nodes[&this],
+									ref_node,
+									ReferenceFlags::from_rpkg_rs(*flags, &self.game.languages)
+										.ok_or_eyre("Unknown language for reference")?
+								);
 							}
 						}
 					}
 				}
 			}
+		}
 
-			for (res, states) in &self.deployment.resource_states {
-				if let Some((_, state)) = states.lock().await.back() {
-					for reference in &state.metadata.references {
-						if let Some(&ref_node) = nodes.get(&reference.id) {
-							graph.add_edge(nodes[res], ref_node, reference.flags.to_owned());
-						}
+		for (res, states) in &self.deployment.resource_states {
+			if let Some((_, state)) = states.lock().await.back() {
+				for reference in &state.metadata.references {
+					if let Some(&ref_node) = nodes.get(&reference.id) {
+						graph.add_edge(nodes[res], ref_node, reference.flags.to_owned());
 					}
 				}
 			}

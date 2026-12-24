@@ -1027,6 +1027,25 @@ export type SelectionOption_Deserialize = {
 	description: UIText_Deserialize | null
 	// An image representing the option. Should usually be a gameplay image showing the option in use.
 	image: string | null
+	/**
+	 *  A value associated with this option.
+	 *  This will be used as the value of the parent `selection` option for substitution in content files, and can be any JSON value.
+	 *  For example, a selection option could have a value of `true`, `"some string"`, or `{"some": "object"}`.
+	 *  Defaults to the sub-option's ID as a string if not specified.
+	 */
+	value:
+		| "Null"
+		| ({ Bool: boolean } & { Array?: never; Number?: never; Object?: never; String?: never })
+		| ({ Number: ({ f64: number } & { i64?: never; u64?: never }) | ({ i64: number } & { f64?: never; u64?: never }) | ({ u64: number } & { f64?: never; i64?: never }) } & {
+				Array?: never
+				Bool?: never
+				Object?: never
+				String?: never
+		  })
+		| ({ String: string } & { Array?: never; Bool?: never; Number?: never; Object?: never })
+		| ({ Array: Value[] } & { Bool?: never; Number?: never; Object?: never; String?: never })
+		| ({ Object: { [key in string]: Value } } & { Array?: never; Bool?: never; Number?: never; String?: never })
+		| null
 	// Conditions which must be met for this option to be selectable.
 	conditions?: ManifestConditions_Deserialize
 	data?: ManifestData_Deserialize
@@ -1041,6 +1060,25 @@ export type SelectionOption_Serialize = {
 	description?: UIText_Serialize | null
 	// An image representing the option. Should usually be a gameplay image showing the option in use.
 	image?: string | null
+	/**
+	 *  A value associated with this option.
+	 *  This will be used as the value of the parent `selection` option for substitution in content files, and can be any JSON value.
+	 *  For example, a selection option could have a value of `true`, `"some string"`, or `{"some": "object"}`.
+	 *  Defaults to the sub-option's ID as a string if not specified.
+	 */
+	value?:
+		| "Null"
+		| ({ Bool: boolean } & { Array?: never; Number?: never; Object?: never; String?: never })
+		| ({ Number: ({ f64: number } & { i64?: never; u64?: never }) | ({ i64: number } & { f64?: never; u64?: never }) | ({ u64: number } & { f64?: never; i64?: never }) } & {
+				Array?: never
+				Bool?: never
+				Object?: never
+				String?: never
+		  })
+		| ({ String: string } & { Array?: never; Bool?: never; Number?: never; Object?: never })
+		| ({ Array: Value[] } & { Bool?: never; Number?: never; Object?: never; String?: never })
+		| ({ Object: { [key in string]: Value } } & { Array?: never; Bool?: never; Number?: never; String?: never })
+		| null
 	// Conditions which must be met for this option to be selectable.
 	conditions?: ManifestConditions_Serialize
 	data?: ManifestData_Serialize

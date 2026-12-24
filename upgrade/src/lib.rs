@@ -617,6 +617,7 @@ pub fn upgrade_v2_mod(
 								.map_err(|e: &str| eyre!(e))
 						})
 						.transpose()?,
+					value: None,
 					conditions,
 					data
 				};

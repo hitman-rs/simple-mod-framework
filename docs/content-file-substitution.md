@@ -29,7 +29,7 @@ will become (assuming the value of `some-option` is 5):
 Each of the option types has some associated value for substitution:
 
 * **Boolean, number, color, string**: the option value
-* **Selection**: the selection group itself is substituted as the selected ID, while each sub-option is substituted as `true` or `false` for whether that sub-option is selected
+* **Selection**: the selection group itself is substituted as the selected option's `value`, while each sub-option is substituted as `true` or `false` for whether that sub-option is selected
 * **Conditional, option group**: `true` or `false` for whether the condition is met
 
 ## Scripts

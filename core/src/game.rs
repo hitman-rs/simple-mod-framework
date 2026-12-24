@@ -469,7 +469,7 @@ pub fn load_game_files(
 			{
 				if patch > partition.patch_level {
 					if clear_mods {
-						if let Err(e) = fs::OpenOptions::new().read(true).write(true).open(&rpkg.path()) {
+						if let Err(e) = fs::OpenOptions::new().read(true).write(true).open(rpkg.path()) {
 							intentional_halt!(format!(
 								"Couldn't access {}. Make sure the game is fully closed before applying mods. The \
 								 error: {}",
@@ -490,7 +490,7 @@ pub fn load_game_files(
 					}
 				}
 			} else if clear_mods {
-				if let Err(e) = fs::OpenOptions::new().read(true).write(true).open(&rpkg.path()) {
+				if let Err(e) = fs::OpenOptions::new().read(true).write(true).open(rpkg.path()) {
 					intentional_halt!(format!(
 						"Couldn't access {}. Make sure the game is fully closed before applying mods. The error: {}",
 						rpkg.path().trim_prefix(&runtime_folder).display(),
@@ -506,7 +506,7 @@ pub fn load_game_files(
 				.any(|p| p.filename(PatchId::Base) == rpkg.file_name().to_string_lossy())
 			&& clear_mods
 		{
-			if let Err(e) = fs::OpenOptions::new().read(true).write(true).open(&rpkg.path()) {
+			if let Err(e) = fs::OpenOptions::new().read(true).write(true).open(rpkg.path()) {
 				intentional_halt!(format!(
 					"Couldn't access {}. Make sure the game is fully closed before applying mods. The error: {}",
 					rpkg.path().trim_prefix(&runtime_folder).display(),

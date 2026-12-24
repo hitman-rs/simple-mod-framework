@@ -251,6 +251,10 @@ _A selection group, where the user selects only one option to enable from a list
       * A description of the option. Can contain multiple sentences.
     * `image` (Path, optional)
       * An image representing the option. Should usually be a gameplay image showing the option in use.
+    * `value` (any, optional)
+      * A value associated with this option.
+      * This will be used as the value of the parent `selection` option for substitution in content files, and can be any JSON value. For example, a selection option could have a value of `true`, `"some string"`, or `{"some": "object"}`.
+      * Defaults to the sub-option's ID as a string if not specified.
     * `conditions` (ManifestConditions, optional)
       * Conditions which must be met for this option to be selectable.
     * `data` (ManifestData, optional)
