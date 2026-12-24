@@ -46,5 +46,6 @@ export const localeNames = {
 	"pt-BR": "Português (Brasil)",
 	ru: "Русский",
 	tr: "Türkçe",
-	ko: "한국어"
+	ko: "한국어",
+	uk: "Українська"
 }

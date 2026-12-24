@@ -1,4 +1,5 @@
 {
+	"id": "pgo-config",
 	"mods": [
 		{
 			"url": "https://github.com/glacier-modding/H3-Unofficial-Community-Patch/releases/latest/download/mod.framework.zip",

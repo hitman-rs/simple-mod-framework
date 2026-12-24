@@ -459,7 +459,7 @@ pub fn validate_mod_folder(mod_root: impl AsRef<Path>, lenient: bool) -> Result<
 				return fail!("Author cannot be RPKGMod");
 			}
 
-			if manifest.version.to_string() == H3_VERSION || manifest.version.to_string() == FL_VERSION {
+			if manifest.version.to_string() == H3_VERSION {
 				return fail!("Manifest should contain mod version, not game version");
 			}
 
