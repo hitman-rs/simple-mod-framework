@@ -189,8 +189,8 @@
 						</ul>
 
 						<!-- So that the layout doesn't shift when the rightmost item is bolded -->
-						<div class="opacity-0 font-bold select-none" aria-hidden={true} style="padding-left: {Math.max(...sections.map((a) => a.depth)) + 0.5}rem"
-							>{sections.filter((a) => a.depth === Math.max(...sections.map((a) => a.depth))).sort((a, b) => b.name.length - a.name.length)[0]}</div
+						<div class="opacity-0 font-bold select-none" aria-hidden={true} style="padding-left: {Math.max(...sections.map((a) => a.depth)) + 0.25}rem"
+							>{sections.filter((a) => a.depth === Math.max(...sections.map((a) => a.depth))).sort((a, b) => b.name.length - a.name.length)[0].name}</div
 						>
 					</div>
 				{/if}

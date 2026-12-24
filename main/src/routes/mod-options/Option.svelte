@@ -204,7 +204,7 @@
 												}
 											})}
 									>
-										<div class="xl:max-w-[12vw]">
+										<div>
 											<div class="mt-[3px] mb-2">
 												<h3 class="text-lg font-bold leading-tight">
 													{loc(subOption.name)}
@@ -239,6 +239,10 @@
 									if (config.modOptions[manifest.id]![option.id]!.value !== evt.target.value) {
 										config.modOptions[manifest.id]![option.id]!.value = evt.target.value
 									}
+
+									setTimeout(() => {
+										evt.target.shadowRoot.querySelector("input").scrollLeft = 0
+									}, 50)
 								}}
 								{@attach (el) =>
 									checkConditions(option.conditions || {}, clonedConfig, reqCache.enabledMods, reqCache.install).then((problem) => {
