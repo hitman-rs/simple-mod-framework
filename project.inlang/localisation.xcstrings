@@ -8419,6 +8419,195 @@
         }
       }
     },
+    "InstalledToGameFolder" : {
+      "comment" : "Modal heading",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "SMF has been installed inside a game folder"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SMF has been installed inside a game folder"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "SMF has been installed inside a game folder"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "SMF has been installed inside a game folder"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "SMF has been installed inside a game folder"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "SMF has been installed inside a game folder"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "SMF has been installed inside a game folder"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "SMF has been installed inside a game folder"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "SMF has been installed inside a game folder"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "SMF has been installed inside a game folder"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "SMF has been installed inside a game folder"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "SMF has been installed inside a game folder"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "SMF has been installed inside a game folder"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "SMF has been installed inside a game folder"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "SMF has been installed inside a game folder"
+          }
+        }
+      }
+    },
+    "InstalledToGameFolderDesc" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "SMF appears to have been installed inside a game folder. One instance of SMF works with all copies of HITMAN and 007 First Light on your PC, so SMF should be installed in a neutral location, like a folder in Documents. Running SMF from inside your game folder can cause issues with launchers and the framework itself."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SMF appears to have been installed inside a game folder. One instance of SMF works with all copies of HITMAN and 007 First Light on your PC, so SMF should be installed in a neutral location, like a folder in Documents. Running SMF from inside your game folder can cause issues with launchers and the framework itself."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "SMF appears to have been installed inside a game folder. One instance of SMF works with all copies of HITMAN and 007 First Light on your PC, so SMF should be installed in a neutral location, like a folder in Documents. Running SMF from inside your game folder can cause issues with launchers and the framework itself."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "SMF appears to have been installed inside a game folder. One instance of SMF works with all copies of HITMAN and 007 First Light on your PC, so SMF should be installed in a neutral location, like a folder in Documents. Running SMF from inside your game folder can cause issues with launchers and the framework itself."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "SMF appears to have been installed inside a game folder. One instance of SMF works with all copies of HITMAN and 007 First Light on your PC, so SMF should be installed in a neutral location, like a folder in Documents. Running SMF from inside your game folder can cause issues with launchers and the framework itself."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "SMF appears to have been installed inside a game folder. One instance of SMF works with all copies of HITMAN and 007 First Light on your PC, so SMF should be installed in a neutral location, like a folder in Documents. Running SMF from inside your game folder can cause issues with launchers and the framework itself."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "SMF appears to have been installed inside a game folder. One instance of SMF works with all copies of HITMAN and 007 First Light on your PC, so SMF should be installed in a neutral location, like a folder in Documents. Running SMF from inside your game folder can cause issues with launchers and the framework itself."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "SMF appears to have been installed inside a game folder. One instance of SMF works with all copies of HITMAN and 007 First Light on your PC, so SMF should be installed in a neutral location, like a folder in Documents. Running SMF from inside your game folder can cause issues with launchers and the framework itself."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "SMF appears to have been installed inside a game folder. One instance of SMF works with all copies of HITMAN and 007 First Light on your PC, so SMF should be installed in a neutral location, like a folder in Documents. Running SMF from inside your game folder can cause issues with launchers and the framework itself."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "SMF appears to have been installed inside a game folder. One instance of SMF works with all copies of HITMAN and 007 First Light on your PC, so SMF should be installed in a neutral location, like a folder in Documents. Running SMF from inside your game folder can cause issues with launchers and the framework itself."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "SMF appears to have been installed inside a game folder. One instance of SMF works with all copies of HITMAN and 007 First Light on your PC, so SMF should be installed in a neutral location, like a folder in Documents. Running SMF from inside your game folder can cause issues with launchers and the framework itself."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "SMF appears to have been installed inside a game folder. One instance of SMF works with all copies of HITMAN and 007 First Light on your PC, so SMF should be installed in a neutral location, like a folder in Documents. Running SMF from inside your game folder can cause issues with launchers and the framework itself."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "SMF appears to have been installed inside a game folder. One instance of SMF works with all copies of HITMAN and 007 First Light on your PC, so SMF should be installed in a neutral location, like a folder in Documents. Running SMF from inside your game folder can cause issues with launchers and the framework itself."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "SMF appears to have been installed inside a game folder. One instance of SMF works with all copies of HITMAN and 007 First Light on your PC, so SMF should be installed in a neutral location, like a folder in Documents. Running SMF from inside your game folder can cause issues with launchers and the framework itself."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "SMF appears to have been installed inside a game folder. One instance of SMF works with all copies of HITMAN and 007 First Light on your PC, so SMF should be installed in a neutral location, like a folder in Documents. Running SMF from inside your game folder can cause issues with launchers and the framework itself."
+          }
+        }
+      }
+    },
     "InvalidMod" : {
       "comment" : "Heading",
       "localizations" : {

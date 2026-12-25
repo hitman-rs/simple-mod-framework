@@ -23,6 +23,7 @@
 
 	let developerModeDialog: any = $state()
 	let installedIncorrectlyDialog: any = $state()
+	let installedToGameFolderDialog: any = $state()
 
 	async function updateFramework() {
 		try {
@@ -220,6 +221,14 @@
 							return b.version.localeCompare(a.version)
 						})[0]?.path || null
 
+					const workingDir = await commands.rsCanonicalizePath(await commands.rsGetWorkingDir())
+					for (const install of await gameInstalls) {
+						if (workingDir.startsWith(await commands.rsCanonicalizePath(install.path))) {
+							installedToGameFolderDialog.show()
+							return
+						}
+					}
+
 					developerModeDialog.show()
 				}
 
@@ -371,6 +380,10 @@
 
 <sl-dialog label={m.FrameworkInstalledIncorrectly()} bind:this={installedIncorrectlyDialog} class="noClose" onsl-request-close={(e) => e.preventDefault()}>
 	{m.FrameworkInstalledIncorrectlyDesc()}
+</sl-dialog>
+
+<sl-dialog label={m.InstalledToGameFolder()} bind:this={installedToGameFolderDialog} class="noClose" onsl-request-close={(e) => e.preventDefault()}>
+	{m.InstalledToGameFolderDesc()}
 </sl-dialog>
 
 <h1 class="text-4xl 2xl:text-5xl font-bold mb-2 2xl:mb-4">{m.WelcomeToSMF()} <span class="bg-clip-text bg-gradient-to-r text-transparent from-primary-300 to-teal-300">Simple Mod Framework</span>!</h1>

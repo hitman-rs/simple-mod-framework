@@ -61,7 +61,8 @@ export const commands = {
 	rsCanonicalizePath: (path: string) => __TAURI_INVOKE<string>("rs_canonicalize_path", { path }),
 	rsGetLatestSdkArtifact: (version: GlacierGame) => __TAURI_INVOKE<string>("rs_get_latest_sdk_artifact", { version }),
 	rsParseProfile: (profile: string) => __TAURI_INVOKE<ModProfile>("rs_parse_profile", { profile }),
-	rsSendDeployMessage: (message: DeployIncomingMessage) => __TAURI_INVOKE<null>("rs_send_deploy_message", { message })
+	rsSendDeployMessage: (message: DeployIncomingMessage) => __TAURI_INVOKE<null>("rs_send_deploy_message", { message }),
+	rsGetWorkingDir: () => __TAURI_INVOKE<string>("rs_get_working_dir")
 }
 
 /** Events */

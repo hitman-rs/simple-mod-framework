@@ -609,3 +609,9 @@ pub async fn rs_canonicalize_path(path: PathBuf) -> Result<PathBuf, String> {
 pub fn rs_parse_profile(profile: String) -> Result<ModProfile, String> {
 	serde_json::from_str(&profile).map_err(|x| x.to_string())
 }
+
+#[tauri::command]
+#[specta::specta]
+pub fn rs_get_working_dir() -> Result<PathBuf, String> {
+	std::env::current_dir().map_err(|x| x.to_string())
+}
