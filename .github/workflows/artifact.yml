@@ -89,12 +89,6 @@ jobs:
               with:
                   cache-on-failure: true
 
-            - name: Install cargo-sift
-              run: cargo install cargo-sift
-
-            - name: Install cargo-prune-superseded
-              run: cargo install cargo-prune-superseded
-
             - name: Install Protoc
               uses: arduino/setup-protoc@c65c819552d16ad3c9b72d9dfd5ba5237b9c906b
               with:
@@ -150,6 +144,13 @@ jobs:
                   field: version
                   value: ${{ steps.get-crate-version.outputs.value }}
 
+            - name: Disable x86 optimisations
+              uses: ciiiii/toml-editor@be93ba67ac8637efa031d6c6ae2ff7cf72254d92
+              with:
+                  file: ".cargo/config.toml"
+                  key: "target.x86_64-pc-windows-msvc.rustflags"
+                  value: ["-Zshare-generics=y"]
+
             - name: Build (Unix)
               if: matrix.platform != 'windows-latest'
               env:
@@ -170,11 +171,6 @@ jobs:
                   cd main
                   yarn tauri build
                   cp src-tauri/qnjs-x86_64-pc-windows-msvc.exe ../target/release/qnjs.exe
-
-            - name: Clean up build artifacts
-              run: |
-                  cargo sift
-                  cargo prune-superseded --keep-within 24h
 
             - name: Create ZIP (Unix)
               if: matrix.platform != 'windows-latest'

@@ -299,7 +299,7 @@ jobs:
                       Note: DO NOT install or use the Simple Mod Framework with Vortex. SMF should be installed once system-wide and Vortex is not a supported method.
                   update_mod_version: true
                   mod_id: ${{ vars.NEXUS_MOD_ID }}
-                  changelog: ${{ needs.check-release.outputs.changelog }}
+                  changelog: ${{ matrix.platform == 'ptlm-runner' && needs.check-release.outputs.changelog || '' }}
                   archive_existing_version: true
                   allow_mod_manager_download: false
 
