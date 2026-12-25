@@ -68,7 +68,11 @@ impl PanicMessage for PanicReporter {
 			.or_else(|| pi.payload().downcast_ref::<&str>().cloned())
 			.unwrap_or("<non string panic payload>");
 
-		if !(payload.contains("RecvError") || payload.contains("SendError")) {
+		if !(payload.contains("RecvError")
+			|| payload.contains("SendError")
+			|| payload.contains("Error performing stderr logging after error occurred during regular logging")
+			|| payload.contains("failed printing to stderr"))
+		{
 			let _: Result<_> = try_block! {
 				let config: Config = from_slice(&fs::read("config.json").wrap_err("Couldn't read config.json file")?)
 					.wrap_err("Couldn't parse config.json file")?;
@@ -960,6 +964,9 @@ pub async fn main() -> Result<ExitCode, color_eyre::Report> {
 
 				if let Some(game) = game.as_ref()
 					&& config.online_services
+					// pipe is being closed
+					&& !format!("{e:?}").contains("-2147024664")
+					&& !format!("{e:?}").contains("Ipc Disconnected")
 				{
 					let _ = (AnalyticsSubmission {
 						config: AnalyticsConfig {

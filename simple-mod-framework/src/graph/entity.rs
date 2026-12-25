@@ -89,6 +89,9 @@ fn validate_entity(state: &State<impl World>, attribution: &Attribution, entity:
 					}
 				}
 			}
+			if order.is_empty() {
+				order = cycle.to_owned();
+			}
 
 			let incoming = graph
 				.neighbors_directed(order[0], Direction::Incoming)
@@ -535,12 +538,25 @@ impl GraphOperation for ApplyQuickEntityPatch {
 #[linkme::distributed_slice(ANALYSERS)]
 static ANALYSE_PATCH: Analyser = Analyser {
 	file_type: "entity.patch.json",
-	analyse: |_, _, _, _, _, file_contents| {
-		let data: Patch = serde_json::from_slice(&file_contents)
-			.wrap_err("Patch JSON was not valid QN patch")
-			.intentional()?;
-
-		Ok(vec![ApplyQuickEntityPatch { data }.into()])
+	analyse: |_, _, _, attribution, _, file_contents| match serde_json::from_slice(&file_contents)
+		.wrap_err("Patch JSON was not valid QN patch")
+		.intentional()
+	{
+		Ok(data) => Ok(vec![ApplyQuickEntityPatch { data }.into()]),
+		Err(e) => {
+			if [
+				"variant `SubEntityOperation`",
+				"integer `6`, expected version 7",
+				"variant `RemoveEntityByID`"
+			]
+			.iter()
+			.any(|x| format!("{e:?}").contains(x))
+			{
+				intentional_halt!(attribution, "This file appears to be a QuickEntity 3.1 file from SMFv2, which is not compatible with SMFv3. You cannot use old tools or old mods directly with SMFv3. If you are trying to upgrade a mod from SMFv2, use the Add a Mod button instead of attempting it manually. Consult the documentation at https://simple-mod-framework.gitbook.io for further information.");
+			} else {
+				Err(e)
+			}
+		}
 	}
 };
 
@@ -671,11 +687,26 @@ impl GraphOperation for OverwriteEntity {
 #[linkme::distributed_slice(ANALYSERS)]
 static ANALYSE_ENTITY: Analyser = Analyser {
 	file_type: "entity.json",
-	analyse: |_, _, _, _, _, file_contents| {
-		let data: Entity = serde_json::from_slice(&file_contents)
-			.wrap_err("Entity JSON was not valid entity")
-			.intentional()?;
-
-		Ok(vec![OverwriteEntity { data }.into()])
+	analyse: |_, _, _, attribution, _, file_contents| match serde_json::from_slice(&file_contents)
+		.wrap_err("Entity JSON was not valid entity")
+		.intentional()
+	{
+		Ok(data) => Ok(vec![OverwriteEntity { data }.into()]),
+		Err(e) => {
+			if [
+				"missing field `factory`",
+				"missing field `blueprint`",
+				"missing field `subEntities`",
+				"missing field `extraFactoryReferences`",
+				"version `3.1`"
+			]
+			.iter()
+			.any(|x| format!("{e:?}").contains(x))
+			{
+				intentional_halt!(attribution, "This file appears to be a QuickEntity 3.1 file from SMFv2, which is not compatible with SMFv3. You cannot use old tools or old mods directly with SMFv3. If you are trying to upgrade a mod from SMFv2, use the Add a Mod button instead of attempting it manually. Consult the documentation at https://simple-mod-framework.gitbook.io for further information.");
+			} else {
+				Err(e)
+			}
+		}
 	}
 };

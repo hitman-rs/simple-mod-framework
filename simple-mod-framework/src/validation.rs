@@ -10,7 +10,7 @@ use lazy_regex::regex_is_match;
 use quickentity_rs::{entity::Entity, patch::Patch};
 use relative_path::{PathExt, RelativePath};
 use serde_json::{Deserializer, from_value, json};
-use simple_mod_framework_core::{FL_VERSION, H3_VERSION};
+use simple_mod_framework_core::H3_VERSION;
 use simple_mod_framework_types::{
 	HashSet, Manifest, ManifestData, ModOption, ModOptionData, ModOptionID, ModOptionValue, ValidationResult
 };
@@ -457,6 +457,20 @@ pub fn validate_mod_folder(mod_root: impl AsRef<Path>, lenient: bool) -> Result<
 
 			if !lenient && manifest.id.split_once('.').unwrap().0 == "RPKGMod" {
 				return fail!("Author cannot be RPKGMod");
+			}
+
+			if let Some(url) = &*manifest.url {
+				if url.scheme() != "https" {
+					return fail!("Manifest URL must use HTTPS");
+				}
+
+				if let Some(path) = url.path().split('/').last() {
+					if path.ends_with(".json") || path.ends_with(".zip") || path.ends_with(".7z") {
+						return fail!(
+							"Manifest URL must be a link to the mod homepage (e.g. GitHub, ModWorkshop, Nexus)"
+						);
+					}
+				}
 			}
 
 			if manifest.version.to_string() == H3_VERSION {

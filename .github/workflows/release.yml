@@ -286,7 +286,7 @@ jobs:
                   files: target/release/${{ matrix.platform == 'ptlm-runner' && 'Windows' || 'Linux' }}.zip
 
             - name: Upload to Nexus
-              uses: Nexus-Mods/upload-action@98532f7670c27cbecc78fae03fa3e278147827e2
+              uses: Nexus-Mods/upload-action@63b8e77630af2d367f4c5bb27a5f5f926485d427
               with:
                   api_key: ${{ secrets.NEXUS_API_KEY }}
                   file_id: ${{ matrix.platform == 'ptlm-runner' && vars.NEXUS_FILE_ID_WINDOWS || vars.NEXUS_FILE_ID_LINUX }}
@@ -301,6 +301,7 @@ jobs:
                   mod_id: ${{ vars.NEXUS_MOD_ID }}
                   changelog: ${{ needs.check-release.outputs.changelog }}
                   archive_existing_version: true
+                  allow_mod_manager_download: false
 
             - name: Remove unnecessary artifacts
               run: rm target/release/${{ matrix.platform == 'ptlm-runner' && 'Windows' || 'Linux' }}.zip

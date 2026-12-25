@@ -71,13 +71,13 @@ impl OperationContext {
 
 	#[try_fn]
 	#[rune::function(instance, path = Self::get_resource)]
-	fn get_resource(&self, required: RuntimeID) -> Result<ResourceState, ScriptError> {
-		if !self.required.contains(&required) {
+	fn get_resource(&self, required: &mut RuntimeID) -> Result<ResourceState, ScriptError> {
+		if !self.required.contains(required) {
 			return Err(eyre!("Cannot get resource {required} which is not marked as required").into());
 		}
 
 		let states = tokio::task::block_in_place(|| {
-			Handle::current().block_on(self.state.deployment.resource_states.get(&required).unwrap().lock())
+			Handle::current().block_on(self.state.deployment.resource_states.get(required).unwrap().lock())
 		});
 
 		let res = (!states.is_empty())
@@ -93,14 +93,14 @@ impl OperationContext {
 	#[rune::function(instance, path = Self::get_resource_history)]
 	fn get_resource_history(
 		&self,
-		required: RuntimeID
+		required: &mut RuntimeID
 	) -> Result<Vec<(Option<Attribution>, ResourceState)>, ScriptError> {
-		if !self.required.contains(&required) {
+		if !self.required.contains(required) {
 			return Err(eyre!("Cannot get resource {required} which is not marked as required").into());
 		}
 
 		let states = tokio::task::block_in_place(|| {
-			Handle::current().block_on(self.state.deployment.resource_states.get(&required).unwrap().lock())
+			Handle::current().block_on(self.state.deployment.resource_states.get(required).unwrap().lock())
 		});
 
 		let res = (!states.is_empty())
