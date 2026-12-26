@@ -53,7 +53,7 @@ jobs:
             matrix:
                 include:
                     - platform: "ubicloud-standard-8-ubuntu-2404"
-                    - platform: "ptlm-runner"
+                    - platform: "windows-latest"
 
         runs-on: ${{ matrix.platform }}
 
@@ -66,7 +66,7 @@ jobs:
                   fetch-depth: 0
 
             - name: Install Git for Windows and Zstd (Windows)
-              if: matrix.platform == 'ptlm-runner'
+              if: matrix.platform != 'ubicloud-standard-8-ubuntu-2404'
               run: |
                   Invoke-WebRequest -Uri "https://github.com/git-for-windows/git/releases/download/v2.51.0.windows.2/Git-2.51.0.2-64-bit.exe" -OutFile "$env:TEMP\Git.exe"
                   Start-Process -FilePath "$env:TEMP\Git.exe" -ArgumentList "/VERYSILENT", "/NOCANCEL", "/NORESTART", "/SP-", "/SUPPRESSMSGBOXES", "/CLOSEAPPLICATIONS", "/FORCECLOSEAPPLICATIONS", "/NOICONS", "/COMPONENTS=assoc_sh" -Wait
@@ -76,7 +76,7 @@ jobs:
                   echo "$env:TEMP\zstd" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
 
             - name: Add FXC to PATH
-              if: matrix.platform == 'ptlm-runner'
+              if: matrix.platform != 'ubicloud-standard-8-ubuntu-2404'
               run: echo "C:\Program Files (x86)\Windows Kits\10\bin\10.0.26100.0\x64" >> $env:GITHUB_PATH
               shell: pwsh
 
@@ -107,7 +107,7 @@ jobs:
 
             - name: Set up Rust (Windows)
               uses: actions-rs/toolchain@b2417cde72dcf67f306c0ae8e0828a81bf0b189f
-              if: matrix.platform == 'ptlm-runner'
+              if: matrix.platform != 'ubicloud-standard-8-ubuntu-2404'
               with:
                   profile: minimal
                   toolchain: nightly-2026-12-10
@@ -116,13 +116,13 @@ jobs:
                   default: true
 
             - name: Rust cache (Linux)
-              if: matrix.platform != 'ptlm-runner'
+              if: matrix.platform == 'ubicloud-standard-8-ubuntu-2404'
               uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
               with:
                   cache-on-failure: true
 
             - name: Rust binary cache (Windows)
-              if: matrix.platform == 'ptlm-runner'
+              if: matrix.platform != 'ubicloud-standard-8-ubuntu-2404'
               uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
               with:
                   cache-targets: false
@@ -145,7 +145,7 @@ jobs:
                   execute_install_scripts: true
 
             - name: Install vcpkg dependencies (Windows)
-              if: matrix.platform == 'ptlm-runner'
+              if: matrix.platform != 'ubicloud-standard-8-ubuntu-2404'
               uses: johnwason/vcpkg-action@04c68c847bf5196ecaa72331ecf51208583916ef
               with:
                   pkgs: libarchive
@@ -153,15 +153,15 @@ jobs:
                   revision: 120deac3062162151622ca4860575a33844ba10b
                   token: ${{ github.token }}
 
-            - name: Compile qnjs (Unix)
-              if: matrix.platform != 'ptlm-runner'
+            - name: Compile qnjs (Linux)
+              if: matrix.platform == 'ubicloud-standard-8-ubuntu-2404'
               run: |
                   cd qn-js
                   bun install
                   bun compile --trim --disallow-code-generation-from-strings --no-compile-function-source --outfile ../main/src-tauri/qnjs-x86_64-unknown-linux-gnu
 
             - name: Compile qnjs (Windows)
-              if: matrix.platform == 'ptlm-runner'
+              if: matrix.platform != 'ubicloud-standard-8-ubuntu-2404'
               run: |
                   cd qn-js
                   bun install
@@ -186,8 +186,8 @@ jobs:
                   field: version
                   value: ${{ steps.get-crate-version.outputs.value }}
 
-            - name: Build (Unix)
-              if: matrix.platform != 'ptlm-runner'
+            - name: Build (Linux)
+              if: matrix.platform == 'ubicloud-standard-8-ubuntu-2404'
               env:
                   NODE_OPTIONS: "--max-old-space-size=4096"
                   SMF_RELEASE_BUILD: 1
@@ -196,7 +196,18 @@ jobs:
                   yarn tauri build
                   cp src-tauri/qnjs-x86_64-unknown-linux-gnu ../target/release/qnjs
 
-            - name: Build (Windows)
+            - name: Build (Windows, unoptimised)
+              if: matrix.platform == 'windows-latest'
+              env:
+                  NODE_OPTIONS: "--max-old-space-size=4096"
+                  SMF_RELEASE_BUILD: 1
+                  VCPKG_ROOT: "${{ github.workspace }}/vcpkg"
+              run: |
+                  cd main
+                  yarn tauri build
+                  cp src-tauri/qnjs-x86_64-pc-windows-msvc.exe ../target/release/qnjs.exe
+
+            - name: Build (Windows, optimised)
               if: matrix.platform == 'ptlm-runner'
               env:
                   NODE_OPTIONS: "--max-old-space-size=4096"
@@ -209,7 +220,7 @@ jobs:
                   cp src-tauri/qnjs-x86_64-pc-windows-msvc.exe ../target/release/qnjs.exe
 
             # - name: Create ZIP (Windows)
-            #   if: matrix.platform == 'ptlm-runner'
+            #   if: matrix.platform != 'ubicloud-standard-8-ubuntu-2404'
             #   uses: thedoctor0/zip-release@b57d897cb5d60cb78b51a507f63fa184cfe35554
             #   with:
             #     type: "zip"
@@ -218,17 +229,17 @@ jobs:
             #     exclusions: "build deps examples incremental .fingerprint bundle nsis resources wix .cargo-* *.d *.pdb *.so"
 
             # - name: Upload unoptimised artifact (Windows)
-            #   if: matrix.platform == 'ptlm-runner'
+            #   if: matrix.platform != 'ubicloud-standard-8-ubuntu-2404'
             #   uses: actions/upload-artifact@v4
             #   with:
             #     name: Windows (Unoptimised)
             #     path: target/release/build.zip
 
             # - name: Remove unnecessary artifacts
-            #   if: matrix.platform == 'ptlm-runner'
+            #   if: matrix.platform != 'ubicloud-standard-8-ubuntu-2404'
             #   run: rm target/release/build.zip
 
-            - name: Build and optimise (Windows)
+            - name: Build and optimise (Windows, optimised)
               if: matrix.platform == 'ptlm-runner'
               env:
                   SMF_RELEASE_BUILD: 1
@@ -261,13 +272,13 @@ jobs:
                   rm ".\target\release\Simple Mod Framework.exe"
                   move .\target\x86_64-pc-windows-msvc\release\simple-mod-framework-main.exe ".\target\release\Simple Mod Framework.exe"
 
-            - name: Create ZIP (Unix)
-              if: matrix.platform != 'ptlm-runner'
+            - name: Create ZIP (Linux)
+              if: matrix.platform == 'ubicloud-standard-8-ubuntu-2404'
               run: zip -r Linux.zip . -x "build/*" -x "deps/*" -x "examples/*" -x "incremental/*" -x ".fingerprint/*" -x "bundle/*" -x "nsis/*" -x "resources/*" -x "wix/*" -x ".cargo-*" -x "*.d" -x "*.pdb" -x "*.dll"
               working-directory: target/release
 
             - name: Create ZIP (Windows)
-              if: matrix.platform == 'ptlm-runner'
+              if: matrix.platform != 'ubicloud-standard-8-ubuntu-2404'
               uses: thedoctor0/zip-release@b57d897cb5d60cb78b51a507f63fa184cfe35554
               with:
                   type: "zip"
@@ -283,28 +294,28 @@ jobs:
                   body: ${{ needs.check-release.outputs.changelog }}
                   tag_name: ${{ steps.get-crate-version.outputs.value }}
                   draft: true
-                  files: target/release/${{ matrix.platform == 'ptlm-runner' && 'Windows' || 'Linux' }}.zip
+                  files: target/release/${{ matrix.platform != 'ubicloud-standard-8-ubuntu-2404' && 'Windows' || 'Linux' }}.zip
 
             - name: Upload to Nexus
               uses: Nexus-Mods/upload-action@63b8e77630af2d367f4c5bb27a5f5f926485d427
               with:
                   api_key: ${{ secrets.NEXUS_API_KEY }}
-                  file_id: ${{ matrix.platform == 'ptlm-runner' && vars.NEXUS_FILE_ID_WINDOWS || vars.NEXUS_FILE_ID_LINUX }}
-                  filename: target/release/${{ matrix.platform == 'ptlm-runner' && 'Windows' || 'Linux' }}.zip
+                  file_id: ${{ matrix.platform != 'ubicloud-standard-8-ubuntu-2404' && vars.NEXUS_FILE_ID_WINDOWS || vars.NEXUS_FILE_ID_LINUX }}
+                  filename: target/release/${{ matrix.platform != 'ubicloud-standard-8-ubuntu-2404' && 'Windows' || 'Linux' }}.zip
                   version: ${{ steps.get-crate-version.outputs.value }}
-                  display_name: ${{ matrix.platform == 'ptlm-runner' && 'Windows' || 'Linux' }}
+                  display_name: ${{ matrix.platform != 'ubicloud-standard-8-ubuntu-2404' && 'Windows' || 'Linux' }}
                   description: |
-                      The ${{ matrix.platform == 'ptlm-runner' && 'Windows' || 'Linux' }} version of the Simple Mod Framework. Extract the ZIP anywhere on your PC and run the ${{ matrix.platform == 'ptlm-runner' && 'EXE' || 'binary' }} inside!
+                      The ${{ matrix.platform != 'ubicloud-standard-8-ubuntu-2404' && 'Windows' || 'Linux' }} version of the Simple Mod Framework. Extract the ZIP anywhere on your PC and run the ${{ matrix.platform != 'ubicloud-standard-8-ubuntu-2404' && 'EXE' || 'binary' }} inside!
 
                       Note: DO NOT install or use the Simple Mod Framework with Vortex. SMF should be installed once system-wide and Vortex is not a supported method.
                   update_mod_version: true
                   mod_id: ${{ vars.NEXUS_MOD_ID }}
-                  changelog: ${{ matrix.platform == 'ptlm-runner' && needs.check-release.outputs.changelog || '' }}
+                  changelog: ${{ matrix.platform != 'ubicloud-standard-8-ubuntu-2404' && needs.check-release.outputs.changelog || '' }}
                   archive_existing_version: true
                   allow_mod_manager_download: false
 
             - name: Remove unnecessary artifacts
-              run: rm target/release/${{ matrix.platform == 'ptlm-runner' && 'Windows' || 'Linux' }}.zip
+              run: rm target/release/${{ matrix.platform != 'ubicloud-standard-8-ubuntu-2404' && 'Windows' || 'Linux' }}.zip
 
     publish-release:
         runs-on: ubuntu-latest
