@@ -54,8 +54,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Adding mod"
+            "state" : "translated",
+            "value" : "Dodawanie moda"
           }
         },
         "pt-BR" : {
@@ -149,8 +149,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Add a Mod"
+            "state" : "translated",
+            "value" : "Dodaj mod"
           }
         },
         "pt-BR" : {
@@ -244,8 +244,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "I'm a mod developer"
+            "state" : "translated",
+            "value" : "Tworzę mody"
           }
         },
         "pt-BR" : {
@@ -339,8 +339,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "I'm a mod user"
+            "state" : "translated",
+            "value" : "Używam modów"
           }
         },
         "pt-BR" : {
@@ -434,8 +434,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Applying your mods"
+            "state" : "translated",
+            "value" : "Wdrażanie modów"
           }
         },
         "pt-BR" : {
@@ -528,8 +528,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "This might take a while, depending on your system and the mods you've enabled."
+            "state" : "translated",
+            "value" : "Może to chwilę potrwać, zależnie od konfiguracji komputera i włączonych modów."
           }
         },
         "pt-BR" : {
@@ -623,8 +623,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Apply Mods"
+            "state" : "translated",
+            "value" : "Zastosuj mody"
           }
         },
         "pt-BR" : {
@@ -718,8 +718,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Approve"
+            "state" : "translated",
+            "value" : "Zatwierdź"
           }
         },
         "pt-BR" : {
@@ -813,8 +813,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Available Mods"
+            "state" : "translated",
+            "value" : "Dostępne mody"
           }
         },
         "pt-BR" : {
@@ -908,8 +908,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Read Before Continuing"
+            "state" : "translated",
+            "value" : "Przeczytaj, zanim przejdziesz dalej"
           }
         },
         "pt-BR" : {
@@ -1003,8 +1003,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Cancel"
+            "state" : "translated",
+            "value" : "Anuluj"
           }
         },
         "pt-BR" : {
@@ -1097,8 +1097,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Cannot check for updates"
+            "state" : "translated",
+            "value" : "Nie można sprawdzić dostępności aktualizacji"
           }
         },
         "pt-BR" : {
@@ -1191,8 +1191,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "The source of this mod is unknown. The framework will not be able to inform you of updates."
+            "state" : "translated",
+            "value" : "Program nie zna źródła tego moda, więc nie będzie mógł powiadamiać cię o jego aktualizacjach."
           }
         },
         "pt-BR" : {
@@ -1286,8 +1286,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "can't check for updates"
+            "state" : "translated",
+            "value" : "nie można sprawdzić dostępności aktualizacji"
           }
         },
         "pt-BR" : {
@@ -1380,8 +1380,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Checking for framework updates..."
+            "state" : "translated",
+            "value" : "Wyszukiwanie aktualizacji programu..."
           }
         },
         "pt-BR" : {
@@ -1475,8 +1475,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "checking for updates..."
+            "state" : "translated",
+            "value" : "wyszukiwanie aktualizacji..."
           }
         },
         "pt-BR" : {
@@ -1570,8 +1570,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Checking for hash list updates"
+            "state" : "translated",
+            "value" : "Wyszukiwanie aktualizacji list skrótów"
           }
         },
         "pt-BR" : {
@@ -1664,8 +1664,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Checking for updates to the hash lists..."
+            "state" : "translated",
+            "value" : "Wyszukiwanie aktualizacji list skrótów..."
           }
         },
         "pt-BR" : {
@@ -1758,8 +1758,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Checking for updates to {mod}..."
+            "state" : "translated",
+            "value" : "Wyszukiwanie aktualizacji moda {mod}..."
           }
         },
         "pt-BR" : {
@@ -1853,8 +1853,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Checking for mod updates"
+            "state" : "translated",
+            "value" : "Wyszukiwanie aktualizacji modów"
           }
         },
         "pt-BR" : {
@@ -1948,8 +1948,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Continue"
+            "state" : "translated",
+            "value" : "Kontynuuj"
           }
         },
         "pt-BR" : {
@@ -2043,8 +2043,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Couldn't check for framework updates"
+            "state" : "translated",
+            "value" : "Nie udało się sprawdzić dostępności aktualizacji programu"
           }
         },
         "pt-BR" : {
@@ -2137,8 +2137,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Couldn't check for updates to {mod}"
+            "state" : "translated",
+            "value" : "Nie udało się sprawdzić dostępności aktualizacji moda {mod}"
           }
         },
         "pt-BR" : {
@@ -2231,8 +2231,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Couldn't download the mod! Check your internet connection, or contact the mod author for help."
+            "state" : "translated",
+            "value" : "Nie udało się pobrać moda! Sprawdź połączenie z internetem lub poproś autora moda o pomoc."
           }
         },
         "pt-BR" : {
@@ -2326,8 +2326,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Couldn't start deployment"
+            "state" : "translated",
+            "value" : "Nie udało się rozpocząć wdrażania modów"
           }
         },
         "pt-BR" : {
@@ -2420,8 +2420,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Your mods couldn't be applied."
+            "state" : "translated",
+            "value" : "Nie udało się wdrożyć modów."
           }
         },
         "pt-BR" : {
@@ -2515,8 +2515,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Couldn't update mod"
+            "state" : "translated",
+            "value" : "Nie udało się zaktualizować moda"
           }
         },
         "pt-BR" : {
@@ -2609,8 +2609,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "The update to the mod is invalid!"
+            "state" : "translated",
+            "value" : "Aktualizacja moda jest nieprawidłowa!"
           }
         },
         "pt-BR" : {
@@ -2704,8 +2704,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Couldn't upgrade mod"
+            "state" : "translated",
+            "value" : "Nie udało się dostosować moda do nowej wersji programu"
           }
         },
         "pt-BR" : {
@@ -2798,8 +2798,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "The mod you're trying to install is a mod for an older version of the Simple Mod Framework, but it couldn't be automatically upgraded."
+            "state" : "translated",
+            "value" : "Ten mod jest przeznaczony do starszej wersji Simple Mod Framework. Nie udało się go automatycznie dostosować do nowej wersji."
           }
         },
         "pt-BR" : {
@@ -2893,8 +2893,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Credits"
+            "state" : "translated",
+            "value" : "Twórcy"
           }
         },
         "pt-BR" : {
@@ -2987,8 +2987,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "The Simple Mod Framework directly uses the rpkg-rs library by Dafitius and the ResourceLib library by OrfeasZ for much of its functionality. The framework itself is licensed LGPLv3."
+            "state" : "translated",
+            "value" : "Simple Mod Framework korzysta bezpośrednio z bibliotek rpkg-rs i ResourceLib w wielu swoich funkcjach. Autorami tych bibliotek są odpowiednio Dafitius i OrfeasZ. Sam program jest dostępny na licencji LGPLv3."
           }
         },
         "pt-BR" : {
@@ -3081,8 +3081,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "You can help translate SMF into your language by contributing to the translation project on Crowdin."
+            "state" : "translated",
+            "value" : "Możesz pomóc w tłumaczeniu SMF na swój język, dołączając do projektu w serwisie Crowdin."
           }
         },
         "pt-BR" : {
@@ -3175,8 +3175,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "If you see any errors or untranslated text, help out by submitting your own translations!"
+            "state" : "translated",
+            "value" : "Jeśli zauważysz błędy lub nieprzetłumaczone teksty, pomóż nam i zaproponuj własne tłumaczenia!"
           }
         },
         "pt-BR" : {
@@ -3270,8 +3270,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Current settings"
+            "state" : "translated",
+            "value" : "Bieżące ustawienia"
           }
         },
         "pt-BR" : {
@@ -3365,8 +3365,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Custom boot scene"
+            "state" : "translated",
+            "value" : "Niestandardowa scena początkowa"
           }
         },
         "pt-BR" : {
@@ -3459,8 +3459,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Overrides the scene path that the game launches to. Should be a bare scene path, without the .pc_entitytype suffix."
+            "state" : "translated",
+            "value" : "Ta opcja zmienia ścieżkę do sceny ładowanej przy uruchamianiu gry. Podaj samą ścieżkę do sceny, bez końcówki .pc_entitytype."
           }
         },
         "pt-BR" : {
@@ -3554,8 +3554,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "(default)"
+            "state" : "translated",
+            "value" : "(domyślnie)"
           }
         },
         "pt-BR" : {
@@ -3649,8 +3649,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Default value:"
+            "state" : "translated",
+            "value" : "Wartość domyślna:"
           }
         },
         "pt-BR" : {
@@ -3744,8 +3744,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Delete"
+            "state" : "translated",
+            "value" : "Usuń"
           }
         },
         "pt-BR" : {
@@ -3839,8 +3839,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Deployment started"
+            "state" : "translated",
+            "value" : "Rozpoczęto wdrażanie modów"
           }
         },
         "pt-BR" : {
@@ -3933,8 +3933,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Your mods are being applied."
+            "state" : "translated",
+            "value" : "Trwa wdrażanie modów."
           }
         },
         "pt-BR" : {
@@ -4028,8 +4028,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Deployment successful"
+            "state" : "translated",
+            "value" : "Pomyślnie wdrożono mody"
           }
         },
         "pt-BR" : {
@@ -4122,8 +4122,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Your mods were applied successfully."
+            "state" : "translated",
+            "value" : "Wybrane mody zostały wdrożone."
           }
         },
         "pt-BR" : {
@@ -4217,8 +4217,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Deployment unsuccessful"
+            "state" : "translated",
+            "value" : "Nie udało się wdrożyć modów"
           }
         },
         "pt-BR" : {
@@ -4312,8 +4312,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Developer mode"
+            "state" : "translated",
+            "value" : "Tryb twórcy modów"
           }
         },
         "pt-BR" : {
@@ -4406,8 +4406,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "If you're a mod developer, you should enable developer mode, which gives you a few extra tools for developing mods."
+            "state" : "translated",
+            "value" : "Jeśli tworzysz mody, włącz tryb twórcy modów, aby uzyskać dostęp do dodatkowych narzędzi."
           }
         },
         "pt-BR" : {
@@ -4501,8 +4501,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Development version"
+            "state" : "translated",
+            "value" : "Wersja rozwojowa"
           }
         },
         "pt-BR" : {
@@ -4595,8 +4595,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "You're using a development version of {mod} (version {ver})."
+            "state" : "translated",
+            "value" : "Korzystasz z wersji rozwojowej moda {mod} ({ver})."
           }
         },
         "pt-BR" : {
@@ -4690,8 +4690,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Disable"
+            "state" : "translated",
+            "value" : "Wyłącz"
           }
         },
         "pt-BR" : {
@@ -4784,8 +4784,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Disabled by default"
+            "state" : "translated",
+            "value" : "Domyślnie wyłączone"
           }
         },
         "pt-BR" : {
@@ -4879,8 +4879,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Downloading"
+            "state" : "translated",
+            "value" : "Pobieranie"
           }
         },
         "pt-BR" : {
@@ -4973,8 +4973,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Drop to install"
+            "state" : "translated",
+            "value" : "Upuść, aby zainstalować"
           }
         },
         "pt-BR" : {
@@ -5068,8 +5068,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Enable"
+            "state" : "translated",
+            "value" : "Włącz"
           }
         },
         "pt-BR" : {
@@ -5163,8 +5163,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Enabled"
+            "state" : "translated",
+            "value" : "Włączone"
           }
         },
         "pt-BR" : {
@@ -5257,8 +5257,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Enabled by default"
+            "state" : "translated",
+            "value" : "Domyślnie włączone"
           }
         },
         "pt-BR" : {
@@ -5352,8 +5352,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Enable mod developer mode"
+            "state" : "translated",
+            "value" : "Włącz tryb twórcy modów"
           }
         },
         "pt-BR" : {
@@ -5447,8 +5447,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Enabled Mods"
+            "state" : "translated",
+            "value" : "Włączone mody"
           }
         },
         "pt-BR" : {
@@ -5542,8 +5542,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Enable SMF analytics and server features"
+            "state" : "translated",
+            "value" : "Włącz analitykę i funkcje serwerowe SMF"
           }
         },
         "pt-BR" : {
@@ -5636,8 +5636,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "This feature enables completely anonymous reporting of mod lists and basic settings, which allows for statistics around mod usage and conflict detection. It also makes mod update checking more reliable, avoiding rate-limiting for mods hosted on GitHub. A ping with no other information will still be sent if this is disabled, to allow determining how representative the sample is."
+            "state" : "translated",
+            "value" : "Po włączeniu tej funkcji program przesyła listy modów i podstawowe ustawienia w sposób całkowicie anonimowy. Dane te służą do tworzenia statystyk użycia modów i wykrywania konfliktów. Funkcja pozwala też uniknąć limitów zapytań w serwisie GitHub i skuteczniej sprawdzać dostępność aktualizacji przechowywanych tam modów. Po jej wyłączeniu program nadal wysyła sygnał bez dodatkowych danych, aby można było ocenić reprezentatywność próby."
           }
         },
         "pt-BR" : {
@@ -5730,8 +5730,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Please enter a name for the mod"
+            "state" : "translated",
+            "value" : "Podaj nazwę moda"
           }
         },
         "pt-BR" : {
@@ -5825,8 +5825,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Please enter a name for the profile"
+            "state" : "translated",
+            "value" : "Podaj nazwę profilu"
           }
         },
         "pt-BR" : {
@@ -5920,8 +5920,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Error"
+            "state" : "translated",
+            "value" : "Błąd"
           }
         },
         "pt-BR" : {
@@ -6015,8 +6015,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "An error occurred"
+            "state" : "translated",
+            "value" : "Wystąpił błąd"
           }
         },
         "pt-BR" : {
@@ -6109,8 +6109,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Error getting mods"
+            "state" : "translated",
+            "value" : "Błąd pobierania listy modów"
           }
         },
         "pt-BR" : {
@@ -6203,8 +6203,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Error updating mod"
+            "state" : "translated",
+            "value" : "Błąd aktualizacji moda"
           }
         },
         "pt-BR" : {
@@ -6297,8 +6297,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "There was an error updating the mod. Check your internet connection."
+            "state" : "translated",
+            "value" : "Wystąpił błąd podczas aktualizacji moda. Sprawdź połączenie z internetem."
           }
         },
         "pt-BR" : {
@@ -6391,8 +6391,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Error updating framework"
+            "state" : "translated",
+            "value" : "Błąd aktualizacji programu"
           }
         },
         "pt-BR" : {
@@ -6485,8 +6485,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "There was an error updating the framework. Check your internet connection."
+            "state" : "translated",
+            "value" : "Wystąpił błąd podczas aktualizacji programu. Sprawdź połączenie z internetem."
           }
         },
         "pt-BR" : {
@@ -6580,8 +6580,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Experimental version"
+            "state" : "translated",
+            "value" : "Wersja eksperymentalna"
           }
         },
         "pt-BR" : {
@@ -6674,8 +6674,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "You're currently running an experimental version of the framework"
+            "state" : "translated",
+            "value" : "Korzystasz z eksperymentalnej wersji programu"
           }
         },
         "pt-BR" : {
@@ -6769,8 +6769,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Export Profile"
+            "state" : "translated",
+            "value" : "Eksportuj profil"
           }
         },
         "pt-BR" : {
@@ -6864,8 +6864,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Filter available mods"
+            "state" : "translated",
+            "value" : "Filtruj dostępne mody"
           }
         },
         "pt-BR" : {
@@ -6959,8 +6959,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Filter enabled mods"
+            "state" : "translated",
+            "value" : "Filtruj włączone mody"
           }
         },
         "pt-BR" : {
@@ -7054,8 +7054,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Framework installed incorrectly"
+            "state" : "translated",
+            "value" : "Nieprawidłowa instalacja programu"
           }
         },
         "pt-BR" : {
@@ -7148,8 +7148,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "The framework has not been installed correctly. You need to extract the ZIP file into a folder somewhere on your computer to use SMF. It does not have to be inside the game folder."
+            "state" : "translated",
+            "value" : "Program nie został poprawnie zainstalowany. Aby korzystać z SMF, rozpakuj archiwum ZIP do dowolnego folderu na komputerze. Folder ten nie musi się znajdować w folderze gry."
           }
         },
         "pt-BR" : {
@@ -7243,8 +7243,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Game install"
+            "state" : "translated",
+            "value" : "Ścieżka do gry"
           }
         },
         "pt-BR" : {
@@ -7338,8 +7338,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Go to Nexus"
+            "state" : "translated",
+            "value" : "Przejdź do Nexus Mods"
           }
         },
         "pt-BR" : {
@@ -7433,8 +7433,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Go to Settings"
+            "state" : "translated",
+            "value" : "Przejdź do ustawień"
           }
         },
         "pt-BR" : {
@@ -7527,8 +7527,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Help translate this mod into your language"
+            "state" : "translated",
+            "value" : "Pomóż przetłumaczyć ten mod na swój język"
           }
         },
         "pt-BR" : {
@@ -7621,8 +7621,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Open this mod's home page"
+            "state" : "translated",
+            "value" : "Otwórz stronę główną moda"
           }
         },
         "pt-BR" : {
@@ -7716,8 +7716,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Home"
+            "state" : "translated",
+            "value" : "Strona główna"
           }
         },
         "pt-BR" : {
@@ -7811,8 +7811,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Import Profile"
+            "state" : "translated",
+            "value" : "Importuj profil"
           }
         },
         "pt-BR" : {
@@ -7905,8 +7905,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Improperly installed mod"
+            "state" : "translated",
+            "value" : "Nieprawidłowo zainstalowany mod"
           }
         },
         "pt-BR" : {
@@ -7999,8 +7999,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "A mod has been placed directly into the Mods folder. It's easy to break the framework by doing this. You should ALWAYS use the Add a Mod button when adding mods to SMF to avoid issues."
+            "state" : "translated",
+            "value" : "Mod został umieszczony bezpośrednio w folderze Mods. Może to spowodować awarię SMF. Aby uniknąć problemów, ZAWSZE dodawaj mody za pomocą przycisku „Dodaj mod”."
           }
         },
         "pt-BR" : {
@@ -8093,8 +8093,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "A mod has been placed directly into the Mods folder. You should ALWAYS use the Add a Mod button when adding mods to SMF to avoid issues. If you are trying to create a new mod, you should use GlacierKit to create the mod."
+            "state" : "translated",
+            "value" : "Mod został umieszczony bezpośrednio w folderze Mods. Aby uniknąć problemów, ZAWSZE dodawaj mody za pomocą przycisku „Dodaj mod”. Jeśli chcesz utworzyć nowy mod, użyj programu GlacierKit."
           }
         },
         "pt-BR" : {
@@ -8187,8 +8187,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Incompatible with {mod}"
+            "state" : "translated",
+            "value" : "Niezgodny z modem {mod}"
           }
         },
         "pt-BR" : {
@@ -8282,8 +8282,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "More information about this mod"
+            "state" : "translated",
+            "value" : "Więcej informacji o tym modzie"
           }
         },
         "pt-BR" : {
@@ -8377,8 +8377,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Install"
+            "state" : "translated",
+            "value" : "Zainstaluj"
           }
         },
         "pt-BR" : {
@@ -8471,8 +8471,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Installed"
+            "state" : "translated",
+            "value" : "Zainstalowano"
           }
         },
         "pt-BR" : {
@@ -8566,8 +8566,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "SMF has been installed inside a game folder"
+            "state" : "translated",
+            "value" : "Program SMF zainstalowano w folderze gry"
           }
         },
         "pt-BR" : {
@@ -8660,8 +8660,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "SMF appears to have been installed inside a game folder. One instance of SMF works with all copies of HITMAN and 007 First Light on your PC, so SMF should be installed in a neutral location, like a folder in Documents. Running SMF from inside your game folder can cause issues with launchers and the framework itself."
+            "state" : "translated",
+            "value" : "Wygląda na to, że program SMF zainstalowano w folderze gry. Jedna instalacja SMF obsługuje wszystkie kopie gier HITMAN i 007 First Light na komputerze. Zainstaluj SMF poza folderami gier, na przykład w osobnym folderze w Dokumentach. Uruchamianie SMF z folderu gry może powodować problemy zarówno z aplikacjami do uruchamiania gier, jak i z samym SMF."
           }
         },
         "pt-BR" : {
@@ -8755,8 +8755,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Invalid mod"
+            "state" : "translated",
+            "value" : "Nieprawidłowy mod"
           }
         },
         "pt-BR" : {
@@ -8850,8 +8850,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Invalid Mod"
+            "state" : "translated",
+            "value" : "Nieprawidłowy mod"
           }
         },
         "pt-BR" : {
@@ -8944,8 +8944,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Use VS Code or GlacierKit to see manifest errors."
+            "state" : "translated",
+            "value" : "Aby zobaczyć błędy w manifeście, użyj VS Code lub GlacierKit."
           }
         },
         "pt-BR" : {
@@ -9038,8 +9038,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "The mod you're trying to install is invalid!"
+            "state" : "translated",
+            "value" : "Mod, który próbujesz zainstalować, jest nieprawidłowy!"
           }
         },
         "pt-BR" : {
@@ -9133,8 +9133,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Invalid profile"
+            "state" : "translated",
+            "value" : "Nieprawidłowy profil"
           }
         },
         "pt-BR" : {
@@ -9227,8 +9227,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "The selected file is invalid. Please make sure it is a valid profile JSON file and try again."
+            "state" : "translated",
+            "value" : "Wybrany plik jest nieprawidłowy. Sprawdź, czy plik zawiera prawidłowy profil w formacie JSON, i spróbuj ponownie."
           }
         },
         "pt-BR" : {
@@ -9322,8 +9322,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Potential issues in deployment"
+            "state" : "translated",
+            "value" : "Możliwe problemy podczas wdrażania modów"
           }
         },
         "pt-BR" : {
@@ -9417,8 +9417,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Report an issue with this mod"
+            "state" : "translated",
+            "value" : "Zgłoś problem z tym modem"
           }
         },
         "pt-BR" : {
@@ -9512,8 +9512,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Language"
+            "state" : "translated",
+            "value" : "Język"
           }
         },
         "pt-BR" : {
@@ -9607,8 +9607,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "This software uses libarchive"
+            "state" : "translated",
+            "value" : "Ten program korzysta z biblioteki libarchive"
           }
         },
         "pt-BR" : {
@@ -9702,8 +9702,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Major framework update available"
+            "state" : "translated",
+            "value" : "Dostępna jest duża aktualizacja programu"
           }
         },
         "pt-BR" : {
@@ -9797,8 +9797,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Major update available for {mod}"
+            "state" : "translated",
+            "value" : "Dostępna jest duża aktualizacja moda {mod}"
           }
         },
         "pt-BR" : {
@@ -9891,8 +9891,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Mark as no translation required"
+            "state" : "translated",
+            "value" : "Oznacz jako „Nie wymaga tłumaczenia”"
           }
         },
         "pt-BR" : {
@@ -9986,8 +9986,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Framework update available"
+            "state" : "translated",
+            "value" : "Dostępna jest aktualizacja programu"
           }
         },
         "pt-BR" : {
@@ -10081,8 +10081,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Update available for {mod}"
+            "state" : "translated",
+            "value" : "Dostępna jest aktualizacja moda {mod}"
           }
         },
         "pt-BR" : {
@@ -10175,8 +10175,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "The mod is being extracted and added to the framework. Please wait."
+            "state" : "translated",
+            "value" : "Trwa rozpakowywanie moda i dodawanie go do programu. Poczekaj."
           }
         },
         "pt-BR" : {
@@ -10269,8 +10269,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "The mod is being upgraded to the latest framework version. Please wait."
+            "state" : "translated",
+            "value" : "Trwa dostosowywanie moda do najnowszej wersji programu. Poczekaj."
           }
         },
         "pt-BR" : {
@@ -10363,8 +10363,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "The mod is being downloaded. Please wait."
+            "state" : "translated",
+            "value" : "Trwa pobieranie moda. Poczekaj."
           }
         },
         "pt-BR" : {
@@ -10457,8 +10457,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "The mod is being extracted. Please wait."
+            "state" : "translated",
+            "value" : "Trwa rozpakowywanie moda. Poczekaj."
           }
         },
         "pt-BR" : {
@@ -10551,8 +10551,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "This mod is not compatible with the selected game."
+            "state" : "translated",
+            "value" : "Ten mod jest niezgodny z wybraną grą."
           }
         },
         "pt-BR" : {
@@ -10646,8 +10646,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Mod name"
+            "state" : "translated",
+            "value" : "Nazwa moda"
           }
         },
         "pt-BR" : {
@@ -10741,8 +10741,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Mods"
+            "state" : "translated",
+            "value" : "Mody"
           }
         },
         "pt-BR" : {
@@ -10836,8 +10836,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Mods up-to-date"
+            "state" : "translated",
+            "value" : "Mody są aktualne"
           }
         },
         "pt-BR" : {
@@ -10930,8 +10930,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "All your mods are fully updated!"
+            "state" : "translated",
+            "value" : "Wszystkie twoje mody są aktualne!"
           }
         },
         "pt-BR" : {
@@ -11025,8 +11025,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Rate limit hit"
+            "state" : "translated",
+            "value" : "Osiągnięto limit zapytań"
           }
         },
         "pt-BR" : {
@@ -11119,8 +11119,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "{skipped} mods couldn't be checked for updates due to Nexus Mods or GitHub rate limiting. Consider enabling analytics and server features to avoid this."
+            "state" : "translated",
+            "value" : "Osiągnięto limit zapytań w serwisie Nexus Mods lub GitHub. Liczba modów, dla których nie udało się sprawdzić dostępności aktualizacji: {skipped}. Aby uniknąć tego problemu, rozważ włączenie analityki i funkcji serwerowych."
           }
         },
         "pt-BR" : {
@@ -11214,8 +11214,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "{updates} mod updates available"
+            "state" : "translated",
+            "value" : "Dostępne aktualizacje modów: {updates}"
           }
         },
         "pt-BR" : {
@@ -11309,8 +11309,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "{updates} mods can be automatically updated to the latest version."
+            "state" : "translated",
+            "value" : "Liczba modów, które można automatycznie zaktualizować do najnowszej wersji: {updates}."
           }
         },
         "pt-BR" : {
@@ -11404,8 +11404,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "No"
+            "state" : "translated",
+            "value" : "Nie"
           }
         },
         "pt-BR" : {
@@ -11499,8 +11499,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "No game selected"
+            "state" : "translated",
+            "value" : "Nie wybrano gry"
           }
         },
         "pt-BR" : {
@@ -11594,8 +11594,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "This mod has no options."
+            "state" : "translated",
+            "value" : "Ten mod nie ma opcji do skonfigurowania."
           }
         },
         "pt-BR" : {
@@ -11689,8 +11689,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Not installed"
+            "state" : "translated",
+            "value" : "Nie zainstalowano"
           }
         },
         "pt-BR" : {
@@ -11784,8 +11784,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Disable dynamic resources when necessary"
+            "state" : "translated",
+            "value" : "W razie potrzeby wyłączaj zasoby dynamiczne"
           }
         },
         "pt-BR" : {
@@ -11878,8 +11878,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Makes it possible to use certain changes in online mode. You should leave this on unless you have a specific reason not to."
+            "state" : "translated",
+            "value" : "Pozwala korzystać z niektórych zmian w trybie online. Pozostaw tę opcję włączoną, chyba że masz konkretny powód, by ją wyłączyć."
           }
         },
         "pt-BR" : {
@@ -11973,7 +11973,7 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "OK"
           }
         },
@@ -12067,8 +12067,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Analytics and server features are disabled"
+            "state" : "translated",
+            "value" : "Analityka i funkcje serwerowe są wyłączone"
           }
         },
         "pt-BR" : {
@@ -12161,8 +12161,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Analytics, and features powered by them, are currently disabled. Analytics are completely anonymous, and enabling them allows for mod conflict detection, more reliable mod update checking and other useful features."
+            "state" : "translated",
+            "value" : "Analityka i powiązane z nią funkcje są obecnie wyłączone. Dane analityczne są całkowicie anonimowe. Włączenie analityki pozwala wykrywać konflikty między modami, skuteczniej sprawdzać dostępność aktualizacji modów i korzystać z innych przydatnych funkcji."
           }
         },
         "pt-BR" : {
@@ -12255,8 +12255,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Only supports {supported}"
+            "state" : "translated",
+            "value" : "Obsługuje tylko {supported}"
           }
         },
         "pt-BR" : {
@@ -12350,8 +12350,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Framework patch available"
+            "state" : "translated",
+            "value" : "Dostępna jest poprawka do programu"
           }
         },
         "pt-BR" : {
@@ -12445,8 +12445,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Patch available for {mod}"
+            "state" : "translated",
+            "value" : "Dostępna jest poprawka do moda {mod}"
           }
         },
         "pt-BR" : {
@@ -12539,8 +12539,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Mod requests to install a Peacock plugin"
+            "state" : "translated",
+            "value" : "Mod prosi o zgodę na instalację wtyczki do emulatora Peacock"
           }
         },
         "pt-BR" : {
@@ -12633,8 +12633,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "A mod is requesting to install a Peacock plugin. If you approve this, and use the Peacock server emulator afterwards, the mod's plugins will be able to run their own code, giving the mod's author complete control over your PC. Make sure you trust whoever developed this mod, and wherever you downloaded it from. The plugin is located at:"
+            "state" : "translated",
+            "value" : "Mod prosi o zgodę na instalację wtyczki do emulatora serwera Peacock. Jeśli wyrazisz zgodę, a następnie użyjesz emulatora, wtyczki moda będą mogły wykonywać własny kod. Da to autorowi moda pełną kontrolę nad twoim komputerem. Upewnij się, że ufasz zarówno autorowi moda, jak i źródłu, z którego pochodzi mod. Lokalizacja wtyczki:"
           }
         },
         "pt-BR" : {
@@ -12728,8 +12728,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Profile name"
+            "state" : "translated",
+            "value" : "Nazwa profilu"
           }
         },
         "pt-BR" : {
@@ -12823,8 +12823,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Profiles"
+            "state" : "translated",
+            "value" : "Profile"
           }
         },
         "pt-BR" : {
@@ -12918,8 +12918,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "You can save lists of mods, with their settings, as profiles to easily switch between them."
+            "state" : "translated",
+            "value" : "Możesz zapisywać listy modów wraz z ustawieniami jako profile i łatwo przełączać się między nimi."
           }
         },
         "pt-BR" : {
@@ -13013,8 +13013,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Read Aloud"
+            "state" : "translated",
+            "value" : "Czytaj na głos"
           }
         },
         "pt-BR" : {
@@ -13107,8 +13107,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "You can update this mod by re-downloading it from the Nexus."
+            "state" : "translated",
+            "value" : "Aby zaktualizować ten mod, pobierz go ponownie z serwisu Nexus Mods."
           }
         },
         "pt-BR" : {
@@ -13202,8 +13202,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Reject"
+            "state" : "translated",
+            "value" : "Odrzuć"
           }
         },
         "pt-BR" : {
@@ -13297,8 +13297,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Remove"
+            "state" : "translated",
+            "value" : "Usuń"
           }
         },
         "pt-BR" : {
@@ -13392,8 +13392,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Remove Unavailable Mods"
+            "state" : "translated",
+            "value" : "Usuń niedostępne mody"
           }
         },
         "pt-BR" : {
@@ -13486,8 +13486,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Requires {mod}"
+            "state" : "translated",
+            "value" : "Wymaga moda {mod}"
           }
         },
         "pt-BR" : {
@@ -13581,8 +13581,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Reset to Defaults"
+            "state" : "translated",
+            "value" : "Przywróć ustawienia domyślne"
           }
         },
         "pt-BR" : {
@@ -13676,8 +13676,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "RPKG mod"
+            "state" : "translated",
+            "value" : "Mod w formacie RPKG"
           }
         },
         "pt-BR" : {
@@ -13770,8 +13770,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "This mod is in the older RPKG format, which means that it might be incompatible with other mods, or cause issues in newer game versions. It also won't support SMF features like automatic updating. Are you sure you want to add it? There may be a newer version of the mod, or another mod that does the same thing, available."
+            "state" : "translated",
+            "value" : "Ten mod korzysta ze starszego formatu RPKG, więc może być niezgodny z innymi modami lub powodować problemy w nowszych wersjach gry. Nie obsługuje też takich funkcji SMF jak automatyczne aktualizacje. Czy na pewno chcesz go dodać? Być może jest już dostępna nowsza wersja tego moda lub inny mod o takim samym działaniu."
           }
         },
         "pt-BR" : {
@@ -13865,8 +13865,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Save as Profile"
+            "state" : "translated",
+            "value" : "Zapisz jako profil"
           }
         },
         "pt-BR" : {
@@ -13960,8 +13960,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Save Debugging Information"
+            "state" : "translated",
+            "value" : "Zapisz informacje diagnostyczne"
           }
         },
         "pt-BR" : {
@@ -14054,8 +14054,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "{mods} mods enabled, plus mod settings"
+            "state" : "translated",
+            "value" : "Liczba włączonych modów zapisywanych wraz z ustawieniami: {mods}"
           }
         },
         "pt-BR" : {
@@ -14149,8 +14149,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Save Translations"
+            "state" : "translated",
+            "value" : "Zapisz tłumaczenia"
           }
         },
         "pt-BR" : {
@@ -14243,8 +14243,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "The SDK is installed on the currently selected game."
+            "state" : "translated",
+            "value" : "Pakiet SDK jest zainstalowany dla wybranej gry."
           }
         },
         "pt-BR" : {
@@ -14337,8 +14337,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Mod requests to install an SDK mod"
+            "state" : "translated",
+            "value" : "Prośba o zgodę na instalację moda korzystającego z SDK"
           }
         },
         "pt-BR" : {
@@ -14431,8 +14431,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "A mod is requesting to install a ZHMModSDK mod. If you approve this, when you run the game, the mod's DLLs will be able to run their own code, giving the mod's author complete control over your PC. You should only approve this if the SDK mod's source code is public and you trust the author. The SDK mod is located at:"
+            "state" : "translated",
+            "value" : "Ten mod prosi o zgodę na instalację dodatkowego moda korzystającego z ZHMModSDK. Jeśli wyrazisz zgodę, po uruchomieniu gry biblioteki DLL dodatkowego moda będą mogły wykonywać własny kod. Da to jego autorowi pełną kontrolę nad twoim komputerem. Wyraź zgodę tylko wtedy, gdy kod źródłowy tego moda jest publicznie dostępny i ufasz jego autorowi. Lokalizacja moda korzystającego z SDK:"
           }
         },
         "pt-BR" : {
@@ -14525,8 +14525,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "The SDK is not installed on the currently selected game."
+            "state" : "translated",
+            "value" : "Pakiet SDK nie jest zainstalowany dla wybranej gry."
           }
         },
         "pt-BR" : {
@@ -14619,8 +14619,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Select a game path in the Mods page to configure the SDK."
+            "state" : "translated",
+            "value" : "Aby skonfigurować pakiet SDK, wybierz ścieżkę do gry na stronie „Mody”."
           }
         },
         "pt-BR" : {
@@ -14713,8 +14713,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "The currently selected game version doesn't have a mod SDK available."
+            "state" : "translated",
+            "value" : "Dla wybranej wersji gry nie jest dostępny pakiet SDK do tworzenia modów."
           }
         },
         "pt-BR" : {
@@ -14808,8 +14808,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Select"
+            "state" : "translated",
+            "value" : "Wybierz"
           }
         },
         "pt-BR" : {
@@ -14903,8 +14903,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Selected"
+            "state" : "translated",
+            "value" : "Wybrano"
           }
         },
         "pt-BR" : {
@@ -14998,8 +14998,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Settings"
+            "state" : "translated",
+            "value" : "Ustawienia"
           }
         },
         "pt-BR" : {
@@ -15093,8 +15093,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Settings"
+            "state" : "translated",
+            "value" : "Ustawienia"
           }
         },
         "pt-BR" : {
@@ -15188,8 +15188,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Skip game intro video"
+            "state" : "translated",
+            "value" : "Pomiń film wprowadzający do gry"
           }
         },
         "pt-BR" : {
@@ -15282,8 +15282,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "The framework is being downloaded. Please wait."
+            "state" : "translated",
+            "value" : "Trwa pobieranie programu. Poczekaj."
           }
         },
         "pt-BR" : {
@@ -15376,8 +15376,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "The framework is being extracted. Please wait."
+            "state" : "translated",
+            "value" : "Trwa rozpakowywanie programu. Poczekaj."
           }
         },
         "pt-BR" : {
@@ -15471,8 +15471,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Framework up-to-date"
+            "state" : "translated",
+            "value" : "Program jest aktualny"
           }
         },
         "pt-BR" : {
@@ -15565,8 +15565,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "You're running the latest version of the framework (version {ver})."
+            "state" : "translated",
+            "value" : "Korzystasz z najnowszej wersji programu ({ver})."
           }
         },
         "pt-BR" : {
@@ -15660,8 +15660,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Source languages"
+            "state" : "translated",
+            "value" : "Języki źródłowe"
           }
         },
         "pt-BR" : {
@@ -15755,8 +15755,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Support the mod author"
+            "state" : "translated",
+            "value" : "Wesprzyj autora moda"
           }
         },
         "pt-BR" : {
@@ -15850,8 +15850,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Switch to Stable"
+            "state" : "translated",
+            "value" : "Przełącz na wersję stabilną"
           }
         },
         "pt-BR" : {
@@ -15945,8 +15945,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Switch to Unstable"
+            "state" : "translated",
+            "value" : "Przełącz na wersję niestabilną"
           }
         },
         "pt-BR" : {
@@ -16040,8 +16040,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Target language"
+            "state" : "translated",
+            "value" : "Język docelowy"
           }
         },
         "pt-BR" : {
@@ -16135,8 +16135,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "total"
+            "state" : "translated",
+            "value" : "łącznie"
           }
         },
         "pt-BR" : {
@@ -16230,8 +16230,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Translations saved"
+            "state" : "translated",
+            "value" : "Zapisano tłumaczenia"
           }
         },
         "pt-BR" : {
@@ -16324,8 +16324,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Send the created translation file to the mod author to get your translations included in the mod!"
+            "state" : "translated",
+            "value" : "Wyślij utworzony plik autorowi moda, aby mógł uwzględnić twoje tłumaczenia w modzie!"
           }
         },
         "pt-BR" : {
@@ -16418,8 +16418,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Unable to check installed SDK status."
+            "state" : "translated",
+            "value" : "Nie można sprawdzić stanu instalacji pakietu SDK."
           }
         },
         "pt-BR" : {
@@ -16512,8 +16512,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Unmark as no translation required"
+            "state" : "translated",
+            "value" : "Usuń oznaczenie „Nie wymaga tłumaczenia”"
           }
         },
         "pt-BR" : {
@@ -16607,8 +16607,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Unrecognised game version"
+            "state" : "translated",
+            "value" : "Nierozpoznana wersja gry"
           }
         },
         "pt-BR" : {
@@ -16701,8 +16701,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "If the game has recently updated, the framework will need to be patched by its developers."
+            "state" : "translated",
+            "value" : "Jeśli niedawno ukazała się aktualizacja gry, twórcy programu będą musieli wydać do niego poprawkę."
           }
         },
         "pt-BR" : {
@@ -16795,8 +16795,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "If you're using a pirated or cracked version of the game, that's the problem."
+            "state" : "translated",
+            "value" : "Jeśli używasz pirackiej wersji gry lub wersji z usuniętymi zabezpieczeniami, to właśnie jest przyczyną problemu."
           }
         },
         "pt-BR" : {
@@ -16889,8 +16889,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Verify your game files and ensure you are on the latest version of the game, using the Steam, Epic or Microsoft/Xbox app. You can search \"how do I verify my game files\" on Google for more information."
+            "state" : "translated",
+            "value" : "Sprawdź spójność plików gry i upewnij się, że masz najnowszą wersję gry. Skorzystaj z aplikacji Steam, Epic lub Microsoft/Xbox. Aby dowiedzieć się więcej, wpisz w Google „jak sprawdzić spójność plików gry”."
           }
         },
         "pt-BR" : {
@@ -16983,8 +16983,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "READ the following before asking for support with this issue."
+            "state" : "translated",
+            "value" : "Zanim poprosisz o pomoc w rozwiązaniu tego problemu, PRZECZYTAJ poniższe informacje."
           }
         },
         "pt-BR" : {
@@ -17077,8 +17077,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Wait for the Simple Mod Framework to be updated by its developers. You will see the update when it is released on the Home page. Do not post a comment on Nexus about this."
+            "state" : "translated",
+            "value" : "Poczekaj, aż twórcy Simple Mod Framework wydadzą aktualizację. Gdy będzie dostępna, zobaczysz ją na stronie głównej programu. Nie zamieszczaj komentarza w tej sprawie w serwisie Nexus Mods."
           }
         },
         "pt-BR" : {
@@ -17171,8 +17171,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Has a game update recently been released?"
+            "state" : "translated",
+            "value" : "Czy niedawno ukazała się aktualizacja gry?"
           }
         },
         "pt-BR" : {
@@ -17266,8 +17266,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Update All"
+            "state" : "translated",
+            "value" : "Aktualizuj wszystkie"
           }
         },
         "pt-BR" : {
@@ -17361,8 +17361,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "update available to {version}"
+            "state" : "translated",
+            "value" : "dostępna aktualizacja do wersji {version}"
           }
         },
         "pt-BR" : {
@@ -17456,8 +17456,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Update"
+            "state" : "translated",
+            "value" : "Aktualizuj"
           }
         },
         "pt-BR" : {
@@ -17551,8 +17551,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Update from version {from} to version {to}"
+            "state" : "translated",
+            "value" : "Aktualizacja z wersji {from} do wersji {to}"
           }
         },
         "pt-BR" : {
@@ -17646,8 +17646,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Updating framework"
+            "state" : "translated",
+            "value" : "Aktualizowanie programu"
           }
         },
         "pt-BR" : {
@@ -17741,8 +17741,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Updating mod"
+            "state" : "translated",
+            "value" : "Aktualizowanie moda"
           }
         },
         "pt-BR" : {
@@ -17836,8 +17836,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "up to date"
+            "state" : "translated",
+            "value" : "brak nowszej wersji"
           }
         },
         "pt-BR" : {
@@ -17931,8 +17931,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Value"
+            "state" : "translated",
+            "value" : "Wartość"
           }
         },
         "pt-BR" : {
@@ -18026,8 +18026,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "version {version}"
+            "state" : "translated",
+            "value" : "wersja {version}"
           }
         },
         "pt-BR" : {
@@ -18120,8 +18120,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "You can view the changelog for this update online."
+            "state" : "translated",
+            "value" : "Listę zmian w tej aktualizacji znajdziesz w internecie."
           }
         },
         "pt-BR" : {
@@ -18215,8 +18215,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Warning"
+            "state" : "translated",
+            "value" : "Ostrzeżenie"
           }
         },
         "pt-BR" : {
@@ -18310,8 +18310,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Welcome to the"
+            "state" : "translated",
+            "value" : "Witamy w programie"
           }
         },
         "pt-BR" : {
@@ -18405,8 +18405,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Yes"
+            "state" : "translated",
+            "value" : "Tak"
           }
         },
         "pt-BR" : {
@@ -18499,8 +18499,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "The ZHMModSDK allows mods to hook into the game's behaviour while it is running, enabling new kinds of mods."
+            "state" : "translated",
+            "value" : "Pakiet ZHMModSDK pozwala modom wpływać na działanie uruchomionej gry. Dzięki temu można tworzyć nowe rodzaje modów."
           }
         },
         "pt-BR" : {
@@ -18593,8 +18593,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "While the SDK itself is safe for your computer, mods might not be, so SMF will warn you when you add a new mod that uses it."
+            "state" : "translated",
+            "value" : "Sam pakiet SDK jest bezpieczny dla komputera, ale mody mogą stanowić zagrożenie. Dlatego SMF wyświetli ostrzeżenie, gdy dodasz nowy mod korzystający z SDK."
           }
         },
         "pt-BR" : {
@@ -18688,8 +18688,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "ZHMModSDK update available"
+            "state" : "translated",
+            "value" : "Dostępna jest aktualizacja ZHMModSDK"
           }
         },
         "pt-BR" : {
@@ -18782,8 +18782,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "An update to the ZHMModSDK is available from version {oldVersion} to {newVersion}. You can update from the Settings page."
+            "state" : "translated",
+            "value" : "Dostępna jest aktualizacja ZHMModSDK z wersji {oldVersion} do {newVersion}. Możesz ją zainstalować w ustawieniach."
           }
         },
         "pt-BR" : {
