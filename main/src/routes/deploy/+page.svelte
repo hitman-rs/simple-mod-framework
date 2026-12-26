@@ -154,7 +154,8 @@
 								sdkModContinueDisabled = true
 								setTimeout(() => {
 									sdkModContinueDisabled = false
-								}, 10000)
+									sdkModWarningTimeout = 1000
+								}, sdkModWarningTimeout)
 								break
 							case "askPeacockPluginApproval":
 								peacockPluginToApprove = message.data.path
@@ -162,7 +163,8 @@
 								peacockPluginContinueDisabled = true
 								setTimeout(() => {
 									peacockPluginContinueDisabled = false
-								}, 10000)
+									peacockPluginWarningTimeout = 1000
+								}, peacockPluginWarningTimeout)
 								break
 						}
 					}
@@ -183,6 +185,9 @@
 			deployProcError = String(e)
 		}
 	})
+
+	let peacockPluginWarningTimeout = $state(10000)
+	let sdkModWarningTimeout = $state(10000)
 
 	let diagnostics: { id: string; target: string; message: string }[] = $state([])
 

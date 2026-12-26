@@ -439,7 +439,7 @@ pub fn load_game_files(
 		.filter_map(|x| x.name.as_ref().map(|name| (x.id.index, name.to_owned())))
 		.collect::<HashMap<_, _>>();
 
-	// Give names to unnamed language partitions (fixes H1)
+	// Give names to unnamed partitions
 	for partition in &mut partitions {
 		if partition.name.is_none() {
 			match &partition.id.part_type {
@@ -453,9 +453,18 @@ pub fn load_game_files(
 					));
 				}
 
-				_ => {}
+				_ => {
+					partition.name = Some(format!("partition{}", partition.id.index));
+				}
 			}
 		}
+	}
+
+	// Check for duplicate partition names
+	if partitions.iter().map(|x| x.name.as_ref().unwrap()).unique().count() != partitions.len() {
+		intentional_halt!(
+			"Duplicate partition names found in packagedefinition.txt. Verify your game files and try again."
+		);
 	}
 
 	for rpkg in fs::read_dir(&runtime_folder).wrap_err("Couldn't read runtime folder")? {
@@ -723,9 +732,23 @@ impl Filesystem {
 		let mods: Vec<ModID> = fs::read_dir(&mods_folder)?
 			.collect::<Result<Vec<_>, _>>()?
 			.into_iter()
-			.filter(|x| x.path().is_dir())
 			.sorted_by_key(|x| x.file_name())
 			.map(|x| {
+				if !x.path().is_dir()
+					&& ![
+						"DO NOT TOUCH THIS FOLDER",
+						"USE THE ADD A MOD BUTTON TO ADD MODS",
+						"desktop.ini"
+					]
+					.iter()
+					.any(|y| x.file_name().to_string_lossy() == y)
+				{
+					intentional_halt!(
+						"There are unrecognised files in your Mods folder. You should ALWAYS use the Add a Mod button \
+						 to add mods - it's easy to break the framework by tampering with the Mods folder."
+					);
+				}
+
 				ModID::try_from(EcoString::from(x.file_name().to_string_lossy()))
 					.map_err(|e| eyre!("Invalid mod ID {}: {}", x.file_name().to_string_lossy(), e))
 			})
