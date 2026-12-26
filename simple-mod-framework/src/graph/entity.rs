@@ -546,13 +546,13 @@ static ANALYSE_PATCH: Analyser = Analyser {
 		Err(e) => {
 			if [
 				"variant `SubEntityOperation`",
-				"integer `6`, expected version 7",
-				"variant `RemoveEntityByID`"
+				"variant `RemoveEntityByID`",
+				"expected version 7"
 			]
 			.iter()
 			.any(|x| format!("{e:?}").contains(x))
 			{
-				intentional_halt!(attribution, "This file appears to be a QuickEntity 3.1 file from SMFv2, which is not compatible with SMFv3. You cannot use old tools or old mods directly with SMFv3. If you are trying to upgrade a mod from SMFv2, use the Add a Mod button instead of attempting it manually. Consult the documentation at https://simple-mod-framework.gitbook.io for further information.");
+				intentional_halt!(attribution, "This file appears to be a QuickEntity 3.1 file from SMFv2, which is not compatible with SMFv3. You cannot use old tools or old mods directly with SMFv3. Always use the Add a Mod button instead of attempting to add mods manually. Consult the documentation at https://simple-mod-framework.gitbook.io for further information.");
 			} else {
 				Err(e)
 			}
@@ -703,7 +703,7 @@ static ANALYSE_ENTITY: Analyser = Analyser {
 			.iter()
 			.any(|x| format!("{e:?}").contains(x))
 			{
-				intentional_halt!(attribution, "This file appears to be a QuickEntity 3.1 file from SMFv2, which is not compatible with SMFv3. You cannot use old tools or old mods directly with SMFv3. If you are trying to upgrade a mod from SMFv2, use the Add a Mod button instead of attempting it manually. Consult the documentation at https://simple-mod-framework.gitbook.io for further information.");
+				intentional_halt!(attribution, "This file appears to be a QuickEntity 3.1 file from SMFv2, which is not compatible with SMFv3. You cannot use old tools or old mods directly with SMFv3. Always use the Add a Mod button instead of attempting to add mods manually. Consult the documentation at https://simple-mod-framework.gitbook.io for further information.");
 			} else {
 				Err(e)
 			}

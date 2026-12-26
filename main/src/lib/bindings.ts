@@ -22,6 +22,7 @@ export const commands = {
 		__TAURI_INVOKE<boolean>("rs_evaluate_condition", { attribution, condition, enabledModVersions, platform, config }),
 	rsValidateModFolder: (folder: string, lenient: boolean) => __TAURI_INVOKE<ValidationResult>("rs_validate_mod_folder", { folder, lenient }),
 	rsCopyFolder: (from: string, to: string) => __TAURI_INVOKE<null>("rs_copy_folder", { from, to }),
+	rsMoveFolder: (from: string, to: string) => __TAURI_INVOKE<null>("rs_move_folder", { from, to }),
 	rsGetManifestSchema: () =>
 		__TAURI_INVOKE<
 			| "Null"
@@ -62,7 +63,8 @@ export const commands = {
 	rsGetLatestSdkArtifact: (version: GlacierGame) => __TAURI_INVOKE<string>("rs_get_latest_sdk_artifact", { version }),
 	rsParseProfile: (profile: string) => __TAURI_INVOKE<ModProfile>("rs_parse_profile", { profile }),
 	rsSendDeployMessage: (message: DeployIncomingMessage) => __TAURI_INVOKE<null>("rs_send_deploy_message", { message }),
-	rsGetWorkingDir: () => __TAURI_INVOKE<string>("rs_get_working_dir")
+	rsGetWorkingDir: () => __TAURI_INVOKE<string>("rs_get_working_dir"),
+	rsIsGitRepo: (path: string) => __TAURI_INVOKE<boolean>("rs_is_git_repo", { path })
 }
 
 /** Events */

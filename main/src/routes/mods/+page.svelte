@@ -271,8 +271,6 @@
 
 	let incorrectlyInstalledModDialog: any = $state()
 
-	const modValidations: Record<string, boolean> = $state({})
-
 	let doneInitialCheck = $state(false)
 	$effect(() => {
 		if (!doneInitialCheck && !config["PLACEHOLDER"]) {
@@ -305,15 +303,13 @@
 				)
 
 				for (const mod of allMods) {
-					if (!gui(config).knownMods.includes(mod)) {
-						modValidations[mod] = await commands.rsValidateModFolder(await join("Mods", mod), true).then((a) => a.result === "pass")
-
-						if (modValidations[mod]) {
+					if (!gui(config).knownMods.includes(mod) && (await exists(await join("Mods", mod)))) {
+						const modValid = await commands.rsValidateModFolder(await join("Mods", mod), true).then((a) => a.result === "pass")
+						if (modValid && config.developerMode && (await commands.rsIsGitRepo(await join("Mods", mod)))) {
 							gui(config).knownMods = [...gui(config).knownMods, mod]
-							if (!config.developerMode) {
-								incorrectlyInstalledModDialog.show()
-							}
 						} else {
+							await mkdir(await join("Mods-invalid", mod), { recursive: true })
+							await commands.rsMoveFolder(await join("Mods", mod), await join("Mods-invalid", mod))
 							incorrectlyInstalledModDialog.show()
 						}
 					}
@@ -392,7 +388,7 @@
 </sl-dialog>
 
 <sl-dialog label={m.ImproperInstalledMod()} bind:this={incorrectlyInstalledModDialog}>
-	{m.ImproperInstalledModDesc()}
+	{config.developerMode ? m.ImproperInstalledModDescDev() : m.ImproperInstalledModDesc()}
 </sl-dialog>
 
 <sl-dialog label={m.RpkgMod()} bind:this={rpkgConfirmDialog}>
@@ -445,7 +441,6 @@
 						style="justify-content: start"
 						items={[
 							...manifests
-								.filter((a) => a.frameworkVersion.startsWith("3.") && modValidations[a.id] !== false)
 								.filter((a) => !config.deployOrder.includes(a.id))
 								.filter((a) => (disabledModsFilter ? (loc(a.name) + loc(a.description)).toLowerCase().includes(disabledModsFilter.toLowerCase()) : true))
 								.sort((a, b) => {

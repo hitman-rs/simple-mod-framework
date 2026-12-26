@@ -1,9 +1,6 @@
 use std::{
 	fs::{self, File},
-	io::{BufRead, BufReader},
-	path::{Path, PathBuf},
-	process::Command,
-	sync::Mutex
+	path::{Path, PathBuf}
 };
 
 use base64::Engine;
@@ -14,17 +11,12 @@ use glacier_commons::{
 	game_detection::{GameInstall, detect_installs},
 	metadata::ResourceMetadata
 };
-use ipc_channel::{
-	IpcError, TryRecvError,
-	ipc::{IpcOneShotServer, IpcSender}
-};
 use rpkg_rs::resource::resource_package::ResourcePackage;
 use schemars::schema_for;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, to_value};
 use simple_mod_framework::{
 	APP_VERSION, EXPERIMENT,
-	run::{DeployIncomingMessage, DeployMessage},
 	scripts::{ConditionContext, eval_condition},
 	update_checking::{
 		get_github_changelog, get_github_download_url, get_github_version, get_latest_smf_version,
@@ -43,164 +35,13 @@ use simple_mod_framework_types::{
 };
 use simple_mod_framework_upgrade::{ModInfo, upgrade_mod};
 use specta::Type;
-use tauri::{AppHandle, Manager, async_runtime};
+use tauri::{AppHandle, async_runtime};
 use tauri_specta::Event;
 use tonytools::sweet::hashlist::SweetHashList;
 use tryvial::{try_block, try_fn};
 use zip_archive::Archiver;
 
-#[derive(Serialize, Deserialize, Debug, Clone, Type, Event)]
-pub struct DeployIPCMessages(Vec<DeployMessage>);
-
-#[derive(Serialize, Deserialize, Debug, Clone, Type, Event)]
-pub struct DeployError(String);
-
-#[derive(Serialize, Deserialize, Debug, Clone, Type, Event)]
-pub struct DeployOutput(String);
-
-#[derive(Serialize, Deserialize, Debug, Clone, Type, Event)]
-pub struct DeployExitCode(i32);
-
-fn no_window(command: &mut Command) -> &mut Command {
-	#[cfg(windows)]
-	{
-		use std::os::windows::process::CommandExt;
-		command.creation_flags(windows_sys::Win32::System::Threading::CREATE_NO_WINDOW)
-	}
-	#[cfg(not(windows))]
-	{
-		command
-	}
-}
-
-struct DeployIPCSender {
-	tx: Mutex<Option<ipc_channel::ipc::IpcSender<Vec<u8>>>>
-}
-
-#[try_fn]
-#[tauri::command]
-#[specta::specta]
-pub fn rs_deploy(app: AppHandle) -> Result<(), String> {
-	app.manage(DeployIPCSender { tx: None.into() });
-
-	let (ipc, ipc_name) = IpcOneShotServer::<Vec<u8>>::new().map_err(|x| format!("{x:?}"))?;
-
-	let reader = duct::cmd!(
-		std::env::current_exe().map_err(|x| format!("{x:?}"))?,
-		"deploy",
-		"--non-interactive",
-		"--ipc",
-		ipc_name
-	)
-	.before_spawn(|cmd| {
-		no_window(cmd);
-		Ok(())
-	})
-	.stderr_to_stdout()
-	.unchecked()
-	.reader()
-	.map_err(|x| format!("{x:?}"))?;
-
-	async_runtime::spawn_blocking({
-		let app = app.clone();
-		move || {
-			let x: Result<_> = try_block! {
-				let (rx, msg) = ipc.accept()?;
-
-				let msg = serde_brief::from_slice(&msg)?;
-				if let DeployMessage::ReverseIpc { name } = &msg {
-					let sender = IpcSender::connect(name.to_owned())?;
-					sender.send(serde_brief::to_vec(&DeployIncomingMessage::Hello)?)?;
-					app.state::<DeployIPCSender>().tx.lock().unwrap().replace(sender);
-				}
-				DeployIPCMessages(vec![msg]).emit(&app)?;
-
-				let mut received: Vec<DeployMessage> = vec![];
-				let mut last_emit = std::time::Instant::now();
-				loop {
-					match rx.try_recv_timeout(std::time::Duration::from_millis(10)) {
-						Ok(msg) => {
-							let msg = serde_brief::from_slice(&msg)?;
-							if let DeployMessage::ReverseIpc { name } = &msg {
-								let sender = IpcSender::connect(name.to_owned())?;
-								sender.send(serde_brief::to_vec(&DeployIncomingMessage::Hello)?)?;
-								app.state::<DeployIPCSender>().tx.lock().unwrap().replace(sender);
-							}
-							received.push(msg);
-
-							if last_emit.elapsed() > std::time::Duration::from_millis(20) {
-								DeployIPCMessages(std::mem::take(&mut received)).emit(&app)?;
-								last_emit = std::time::Instant::now();
-							}
-						}
-
-						Err(TryRecvError::Empty) => {
-							if !received.is_empty() && last_emit.elapsed() > std::time::Duration::from_millis(20) {
-								DeployIPCMessages(std::mem::take(&mut received)).emit(&app)?;
-								last_emit = std::time::Instant::now();
-							}
-						}
-
-						Err(TryRecvError::IpcError(IpcError::Disconnected)) => {
-							DeployIPCMessages(std::mem::take(&mut received)).emit(&app)?;
-							break
-						},
-
-						Err(TryRecvError::IpcError(e)) => Err(eyre!("IPC error: {e:?}"))?
-					}
-				}
-			};
-
-			app.state::<DeployIPCSender>().tx.lock().unwrap().take();
-
-			if let Err(e) = x
-				&& e.downcast_ref::<IpcError>()
-					.is_none_or(|x| !matches!(x, IpcError::Disconnected))
-			{
-				DeployError(format!("{e:?}")).emit(&app).unwrap();
-			}
-		}
-	});
-
-	async_runtime::spawn_blocking(move || {
-		let x: Result<_> = try_block! {
-			for line in BufReader::new(&reader).lines() {
-				DeployOutput(line?).emit(&app)?;
-			}
-
-			DeployExitCode(
-				reader
-					.try_wait()?
-					.ok_or_eyre("No output")?
-					.status
-					.code()
-					.unwrap_or(-100)
-			)
-			.emit(&app)?;
-		};
-
-		app.state::<DeployIPCSender>().tx.lock().unwrap().take();
-
-		if let Err(e) = x {
-			DeployError(format!("{e:?}")).emit(&app).unwrap();
-		}
-	});
-}
-
-#[tauri::command]
-#[specta::specta]
-pub async fn rs_send_deploy_message(app: AppHandle, message: DeployIncomingMessage) -> Result<(), String> {
-	app.state::<DeployIPCSender>()
-		.tx
-		.lock()
-		.unwrap()
-		.as_ref()
-		.ok_or_else(|| "No IPC sender available".into())
-		.and_then(|tx| {
-			tx.send(serde_brief::to_vec(&message).map_err(|x| format!("{x:?}"))?)
-				.map_err(|x| format!("{x:?}"))
-		})
-}
+pub mod deploy;
 
 #[tauri::command]
 #[specta::specta]
@@ -466,6 +307,22 @@ pub async fn rs_copy_folder(from: PathBuf, to: PathBuf) -> Result<(), String> {
 #[tauri::command]
 #[specta::specta]
 #[try_fn]
+pub async fn rs_move_folder(from: PathBuf, to: PathBuf) -> Result<(), String> {
+	fs_extra::dir::move_dir(
+		from,
+		to,
+		&CopyOptions {
+			overwrite: true,
+			content_only: true,
+			..Default::default()
+		}
+	)
+	.map_err(|x| x.to_string())?;
+}
+
+#[tauri::command]
+#[specta::specta]
+#[try_fn]
 pub fn rs_get_manifest_schema() -> Result<Value, String> {
 	to_value(schema_for!(Manifest)).map_err(|x| x.to_string())?
 }
@@ -614,4 +471,10 @@ pub fn rs_parse_profile(profile: String) -> Result<ModProfile, String> {
 #[specta::specta]
 pub fn rs_get_working_dir() -> Result<PathBuf, String> {
 	std::env::current_dir().map_err(|x| x.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn rs_is_git_repo(path: PathBuf) -> bool {
+	gix::open(path).is_ok()
 }

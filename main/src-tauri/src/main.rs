@@ -10,15 +10,16 @@ use std::{
 
 use clap::Parser;
 use commands::{
-	DeployError, DeployExitCode, DeployIPCMessages, DeployOutput, ModUpgradeProgress, rs_canonicalize_path,
-	rs_copy_folder, rs_deploy, rs_detect_game, rs_detect_game_installs, rs_evaluate_condition, rs_extract_archive,
-	rs_extract_rpkg, rs_get_experiment, rs_get_framework_version, rs_get_github_changelog, rs_get_github_download_url,
-	rs_get_github_version, rs_get_installed_sdk_version, rs_get_latest_sdk_artifact, rs_get_latest_sdk_download_url,
-	rs_get_latest_sdk_release, rs_get_latest_smf_version, rs_get_manifest_schema, rs_get_modworkshop_download_url,
-	rs_get_modworkshop_version, rs_get_nexus_version, rs_get_proxied_mod_version, rs_get_smf_changelog,
-	rs_get_sweet_hash_list_version, rs_get_working_dir, rs_parse_profile, rs_resolve_mod_relative_path,
-	rs_save_debug_profile, rs_send_deploy_message, rs_update_framework, rs_upgrade_mod, rs_validate_mod_folder,
-	rs_validate_number_option, rs_validate_string_option
+	ModUpgradeProgress,
+	deploy::{DeployError, DeployExitCode, DeployIPCMessages, DeployOutput, rs_deploy, rs_send_deploy_message},
+	rs_canonicalize_path, rs_copy_folder, rs_detect_game, rs_detect_game_installs, rs_evaluate_condition,
+	rs_extract_archive, rs_extract_rpkg, rs_get_experiment, rs_get_framework_version, rs_get_github_changelog,
+	rs_get_github_download_url, rs_get_github_version, rs_get_installed_sdk_version, rs_get_latest_sdk_artifact,
+	rs_get_latest_sdk_download_url, rs_get_latest_sdk_release, rs_get_latest_smf_version, rs_get_manifest_schema,
+	rs_get_modworkshop_download_url, rs_get_modworkshop_version, rs_get_nexus_version, rs_get_proxied_mod_version,
+	rs_get_smf_changelog, rs_get_sweet_hash_list_version, rs_get_working_dir, rs_is_git_repo, rs_move_folder,
+	rs_parse_profile, rs_resolve_mod_relative_path, rs_save_debug_profile, rs_update_framework, rs_upgrade_mod,
+	rs_validate_mod_folder, rs_validate_number_option, rs_validate_string_option
 };
 use glacier_commons::hash_list::HASH_LIST;
 use serde::{Deserialize, Serialize};
@@ -121,12 +122,46 @@ fn main() -> ExitCode {
 			 folder unless you know what you are doing."
 		)
 		.unwrap();
+
+		fs::write(
+			Path::new("Mods").join("USE THE ADD A MOD BUTTON TO ADD MODS"),
+			"This folder is managed by SMF. Copying files/folders into it can break the framework. Do not modify this \
+			 folder unless you know what you are doing."
+		)
+		.unwrap();
 	}
 
-	if !Path::new("config.json").exists()
-		|| serde_json::from_slice::<Config>(&fs::read("config.json").unwrap()).is_err()
-	{
+	if Path::new("Mods-invalid").exists() && fs::read_dir("Mods-invalid").unwrap().next().is_none() {
+		fs::remove_dir_all("Mods-invalid").unwrap();
+	}
+
+	if !Path::new("config.json").exists() {
 		fs::write("config.json", serde_json::to_string(&Config::default()).unwrap()).unwrap();
+	}
+
+	match serde_json::from_slice::<Config>(&fs::read("config.json").unwrap()) {
+		Ok(config) => {
+			if config.developer_mode {
+				#[cfg(windows)]
+				if hf::is_hidden("Mods") {
+					let _ = hf::show("Mods");
+				}
+			} else {
+				#[cfg(windows)]
+				if !hf::is_hidden("Mods") {
+					let _ = hf::hide("Mods");
+				}
+			}
+		}
+
+		Err(_) => {
+			fs::write("config.json", serde_json::to_string(&Config::default()).unwrap()).unwrap();
+
+			#[cfg(windows)]
+			if !hf::is_hidden("Mods") {
+				let _ = hf::hide("Mods");
+			}
+		}
 	}
 
 	if Path::new("Simple Mod Framework-old.exe").exists() {
@@ -219,6 +254,7 @@ fn main() -> ExitCode {
 					rs_evaluate_condition,
 					rs_validate_mod_folder,
 					rs_copy_folder,
+					rs_move_folder,
 					rs_get_manifest_schema,
 					rs_get_experiment,
 					rs_get_proxied_mod_version,
@@ -238,7 +274,8 @@ fn main() -> ExitCode {
 					rs_get_latest_sdk_artifact,
 					rs_parse_profile,
 					rs_send_deploy_message,
-					rs_get_working_dir
+					rs_get_working_dir,
+					rs_is_git_repo
 				])
 				.events(tauri_specta::collect_events![
 					DeployIPCMessages,

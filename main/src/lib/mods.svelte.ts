@@ -15,7 +15,9 @@ let pendingModListUpdate: Promise<void> | null = null
 const modManifests: Record<string, Manifest> = $state({})
 
 export async function updateModList() {
-	const newMods = (await readDir("Mods")).map((a) => a.name).filter((a) => a && !a.startsWith(".") && !["DO NOT TOUCH THIS FOLDER", "desktop.ini"].includes(a)) as string[]
+	const newMods = (await readDir("Mods"))
+		.map((a) => a.name)
+		.filter((a) => a && !a.startsWith(".") && !["DO NOT TOUCH THIS FOLDER", "USE THE ADD A MOD BUTTON TO ADD MODS", "desktop.ini"].includes(a)) as string[]
 
 	for (const mod of (allMods || []).filter((a) => !newMods.includes(a))) {
 		delete modManifests[mod]
