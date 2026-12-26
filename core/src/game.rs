@@ -741,7 +741,7 @@ impl Filesystem {
 						"desktop.ini"
 					]
 					.iter()
-					.any(|y| x.file_name().to_string_lossy() == y)
+					.any(|y| x.file_name().to_string_lossy() == *y)
 				{
 					intentional_halt!(
 						"There are unrecognised files in your Mods folder. You should ALWAYS use the Add a Mod button \
