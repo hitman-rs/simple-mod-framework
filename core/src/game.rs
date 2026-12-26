@@ -749,8 +749,15 @@ impl Filesystem {
 					);
 				}
 
-				ModID::try_from(EcoString::from(x.file_name().to_string_lossy()))
-					.map_err(|e| eyre!("Invalid mod ID {}: {}", x.file_name().to_string_lossy(), e))
+				match ModID::try_from(EcoString::from(x.file_name().to_string_lossy())) {
+					Ok(id) => Ok(id),
+					Err(e) => {
+						intentional_halt!(
+							"There are unrecognised files in your Mods folder. You should ALWAYS use the Add a Mod \
+							 button to add mods - it's easy to break the framework by tampering with the Mods folder."
+						);
+					}
+				}
 			})
 			.collect::<Result<_>>()?;
 

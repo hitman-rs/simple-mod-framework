@@ -136,6 +136,8 @@
 		try {
 			await remove(await join("Mods", modId), { recursive: true })
 
+			await updateModList()
+
 			// Just in case the mod ID has changed
 			const newManifest = JSON.parse(await readTextFile(await join("extraction", "manifest.json")))
 			const newId = newManifest.id

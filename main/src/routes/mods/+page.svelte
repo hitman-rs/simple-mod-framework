@@ -172,6 +172,8 @@
 				await remove(await join("Mods", manifest.id), { recursive: true })
 			}
 
+			await updateModList()
+
 			await commands.rsCopyFolder(modFolder, await join("Mods", manifest.id))
 			gui(config).knownMods = [...gui(config).knownMods, manifest.id]
 
