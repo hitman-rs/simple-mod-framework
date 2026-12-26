@@ -53,7 +53,7 @@ jobs:
             matrix:
                 include:
                     - platform: "ubicloud-standard-8-ubuntu-2404"
-                    - platform: "windows-latest"
+                    - platform: "ptlm-runner"
 
         runs-on: ${{ matrix.platform }}
 
