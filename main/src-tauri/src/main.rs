@@ -143,12 +143,12 @@ fn main() -> ExitCode {
 		Ok(config) => {
 			if config.developer_mode {
 				#[cfg(windows)]
-				if hf::is_hidden("Mods") {
+				if hf::is_hidden("Mods").unwrap() {
 					let _ = hf::show("Mods");
 				}
 			} else {
 				#[cfg(windows)]
-				if !hf::is_hidden("Mods") {
+				if !hf::is_hidden("Mods").unwrap() {
 					let _ = hf::hide("Mods");
 				}
 			}
@@ -158,7 +158,7 @@ fn main() -> ExitCode {
 			fs::write("config.json", serde_json::to_string(&Config::default()).unwrap()).unwrap();
 
 			#[cfg(windows)]
-			if !hf::is_hidden("Mods") {
+			if !hf::is_hidden("Mods").unwrap() {
 				let _ = hf::hide("Mods");
 			}
 		}
