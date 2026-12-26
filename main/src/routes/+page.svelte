@@ -3,7 +3,7 @@
 	import { marked } from "marked"
 	import { sanitise } from "$lib/utils"
 	import { commands } from "$lib/bindings"
-	import { exists, mkdir, readDir, readTextFile, remove } from "@tauri-apps/plugin-fs"
+	import { exists, mkdir, readDir, readTextFile, remove, rename } from "@tauri-apps/plugin-fs"
 	import { join } from "@tauri-apps/api/path"
 	import { type } from "@tauri-apps/plugin-os"
 	import { download } from "@tauri-apps/plugin-upload"
@@ -93,12 +93,14 @@
 						return
 					}
 
-					const validation = await commands.rsValidateModFolder("extraction-2", false)
+					await rename("extraction-2", "extraction")
+
+					const validation = await commands.rsValidateModFolder("extraction", false)
 
 					if (validation.result === "pass") {
 						await finaliseModUpdate(update.modId)
 					} else {
-						await remove("extraction-2", { recursive: true })
+						await remove("extraction", { recursive: true })
 
 						modExtractDialog.hide()
 

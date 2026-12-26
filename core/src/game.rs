@@ -732,17 +732,18 @@ impl Filesystem {
 		let mods: Vec<ModID> = fs::read_dir(&mods_folder)?
 			.collect::<Result<Vec<_>, _>>()?
 			.into_iter()
+			.filter(|x| {
+				![
+					"DO NOT TOUCH THIS FOLDER",
+					"USE THE ADD A MOD BUTTON TO ADD MODS",
+					"desktop.ini"
+				]
+				.iter()
+				.any(|y| x.file_name().to_string_lossy() == *y)
+			})
 			.sorted_by_key(|x| x.file_name())
 			.map(|x| {
-				if !x.path().is_dir()
-					&& ![
-						"DO NOT TOUCH THIS FOLDER",
-						"USE THE ADD A MOD BUTTON TO ADD MODS",
-						"desktop.ini"
-					]
-					.iter()
-					.any(|y| x.file_name().to_string_lossy() == *y)
-				{
+				if !x.path().is_dir() {
 					intentional_halt!(
 						"There are unrecognised files in your Mods folder. You should ALWAYS use the Add a Mod button \
 						 to add mods - it's easy to break the framework by tampering with the Mods folder."
