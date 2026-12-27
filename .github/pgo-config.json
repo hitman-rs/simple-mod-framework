@@ -4,13 +4,17 @@
 		{
 			"url": "https://github.com/glacier-modding/H3-Unofficial-Community-Patch/releases/latest/download/mod.framework.zip",
 			"needsUpgrade": true
+		},
+		{
+			"url": "https://github.com/kercyx/Tradition-of-the-Trade/releases/download/1.1.0/mod.framework.7z"
 		}
 	],
 	"config": {
 		"gamePath": "C:\\hitman\\HITMAN3\\Retail",
 		"developerMode": false,
 		"deployOrder": [
-			"GlacierOrganisation.CommunityPatches"
+			"GlacierOrganisation.CommunityPatches",
+			"TeamTraditions.TraditionsOfTheTrade"
 		],
 		"modOptions": {
 			"GlacierOrganisation.CommunityPatches": {
@@ -49,6 +53,16 @@
 				"change-this-to-something-else-ff7fe706254ab97e": {
 					"type": "boolean",
 					"value": true
+				}
+			},
+			"TeamTraditions.TraditionsOfTheTrade": {
+				"play-offline": {
+					"type": "boolean",
+					"value": true
+				},
+				"music-selection": {
+					"type": "selection",
+					"value": "music-default"
 				}
 			}
 		},
