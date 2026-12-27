@@ -14,7 +14,7 @@ pub mod world;
 
 pub const H3_VERSION: &str = "3.300.1";
 
-pub const FL_VERSION: &str = "1.4.0";
+pub const FL_VERSION: &str = "1.4.1";
 
 pub static GAME_HASHES: LazyLock<HashMap<&'static str, VersionPlatform>> = LazyLock::new(|| {
 	velcro::map_iter! {
@@ -26,7 +26,7 @@ pub static GAME_HASHES: LazyLock<HashMap<&'static str, VersionPlatform>> = LazyL
 		// Gamepass/store protects the EXE from reading so we can't hash it, instead we hash the game config
 		"52bce2e92012649190be408d51380492": VersionPlatform { version: GlacierGame::H3, platform: Platform::Microsoft },
 
-		"73bbe1c0e60c4d03c9f5067ffd04059c": VersionPlatform { version: GlacierGame::FL, platform: Platform::Steam },
+		"2e898b13f3512d9e7bd9020d585a0437": VersionPlatform { version: GlacierGame::FL, platform: Platform::Steam },
 	}
 	.collect()
 });
