@@ -2,8 +2,7 @@
 	"id": "pgo-config",
 	"mods": [
 		{
-			"url": "https://github.com/glacier-modding/H3-Unofficial-Community-Patch/releases/latest/download/mod.framework.zip",
-			"needsUpgrade": true
+			"url": "https://github.com/glacier-modding/H3-Unofficial-Community-Patch/releases/latest/download/mod.framework.7z"
 		},
 		{
 			"url": "https://github.com/kercyx/Tradition-of-the-Trade/releases/download/1.1.0/mod.framework.7z"
@@ -18,39 +17,39 @@
 		],
 		"modOptions": {
 			"GlacierOrganisation.CommunityPatches": {
-				"change-this-to-something-else-30c29cbb0d1ed833": {
+				"no-insult-accidents": {
 					"type": "boolean",
 					"value": true
 				},
-				"change-this-to-something-else-18f80450ffa483ef": {
+				"et-voice-fix": {
 					"type": "boolean",
 					"value": true
 				},
-				"change-this-to-something-else-97cc966cb36613ca": {
+				"futo-ninja-dialogue": {
 					"type": "boolean",
 					"value": true
 				},
-				"change-this-to-something-else-314ca1f3faf5443": {
+				"dubai-illegal-snipers": {
 					"type": "boolean",
 					"value": true
 				},
-				"change-this-to-something-else-602fa9994cd85dd8": {
+				"outfit-filter-removal": {
 					"type": "boolean",
 					"value": false
 				},
-				"change-this-to-something-else-7c29c6b659a5ad91": {
-					"type": "boolean",
-					"value": true
-				},
-				"change-this-to-something-else-1602a2f52c8c5396": {
-					"type": "boolean",
-					"value": true
-				},
-				"change-this-to-something-else-7c936a59b86eaf4f": {
+				"optimize-grapes": {
 					"type": "boolean",
 					"value": false
 				},
-				"change-this-to-something-else-ff7fe706254ab97e": {
+				"snow-globe-spelling": {
+					"type": "boolean",
+					"value": true
+				},
+				"superfan-localization": {
+					"type": "boolean",
+					"value": true
+				},
+				"repo-edits": {
 					"type": "boolean",
 					"value": true
 				}

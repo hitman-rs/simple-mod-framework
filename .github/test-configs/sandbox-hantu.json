@@ -3,6 +3,9 @@
 	"compareToExpected": "C:\\cache\\smf-tests\\sandbox-hantu",
 	"mods": [
 		{
+			"url": "https://github.com/Kevin-Rudd/AOMUpdate/releases/download/1.10.0/Accent.Overhaul.1.10.0.zip"
+		},
+		{
 			"url": "https://github.com/Kevin-Rudd/Sandbox-Hantu-Port/releases/download/1.2.1/Sandbox.Hantu.Port.1.2.1.zip"
 		}
 	],
@@ -10,6 +13,7 @@
 		"gamePath": "C:\\hitman\\HITMAN3\\Retail",
 		"developerMode": true,
 		"deployOrder": [
+			"KevinRudd.AccentOverhaul",
 			"KevinRudd.SandboxHantu"
 		],
 		"modOptions": {},
