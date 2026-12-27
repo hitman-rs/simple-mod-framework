@@ -752,7 +752,7 @@ impl Filesystem {
 
 				match ModID::try_from(EcoString::from(x.file_name().to_string_lossy())) {
 					Ok(id) => Ok(id),
-					Err(e) => {
+					Err(_) => {
 						intentional_halt!(
 							"There are unrecognised files in your Mods folder. You should ALWAYS use the Add a Mod \
 							 button to add mods - it's easy to break the framework by tampering with the Mods folder."

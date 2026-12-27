@@ -90,6 +90,10 @@ export async function getAllMods() {
 }
 
 export async function getModManifest(id: string): Promise<Manifest> {
+	if (id === "Managed by SMF, do not touch") {
+		throw new Error("You cannot copy SMFv2 mods into SMFv3. Reinstall the framework and this time do not touch the Mods folder. Use the Add a Mod button to add mods")
+	}
+
 	if (!modManifests[id]) {
 		try {
 			modManifests[id] = JSON.parse(await readTextFile(await join("Mods", id, "manifest.json")))

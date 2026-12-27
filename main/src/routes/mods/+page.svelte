@@ -197,7 +197,7 @@
 			const id = reformatModID(
 				`RPKGMod.${rpkgModName
 					.split("")
-					.filter((a) => /[a-zA-Z]/.test(a))
+					.filter((a) => /[a-zA-Z ]/.test(a))
 					.join("")
 					.replaceAll(" ", "-")}`
 			)
@@ -305,6 +305,11 @@
 				)
 
 				for (const mod of allMods) {
+					if (typeof gui(config)?.knownMods === "undefined") {
+						// In case the user has so badly screwed up their config that there is nothing to check
+						return
+					}
+
 					if (!gui(config).knownMods.includes(mod) && (await exists(await join("Mods", mod)))) {
 						const modValid = await commands.rsValidateModFolder(await join("Mods", mod), true).then((a) => a.result === "pass")
 						if (modValid && config.developerMode && (await commands.rsIsGitRepo(await join("Mods", mod)))) {
@@ -365,6 +370,7 @@
 	<br />
 	<sl-button
 		variant="primary"
+		disabled={rpkgModName.trim().length === 0}
 		onclick={async () => {
 			rpkgModNameDialog.hide()
 			await continueRPKGModInstallation()

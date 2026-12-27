@@ -732,11 +732,14 @@ impl<W: World> State<W> {
 				&& let Some((_, res)) = res.lock().await.front()
 			{
 				let scene = serde_json::from_slice::<serde_json::Value>(&res.data)
-					.wrap_err("World map metadata file was invalid JSON")?
+					.wrap_err("World map metadata file was invalid JSON")
+					.intentional()?
 					.get("scene")
-					.ok_or_eyre("World map metadata file had no scene property")?
+					.ok_or_eyre("World map metadata file had no scene property")
+					.intentional()?
 					.as_str()
-					.ok_or_eyre("World map metadata file scene property was not string")?
+					.ok_or_eyre("World map metadata file scene property was not string")
+					.intentional()?
 					.to_owned();
 
 				let asset_id = Uuid::new_v4();

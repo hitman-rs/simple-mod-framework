@@ -576,6 +576,14 @@ pub fn validate_mod_folder(mod_root: impl AsRef<Path>, lenient: bool) -> Result<
 				}
 			}
 
+			if !lenient
+				&& let Some(id) = option_ids
+					.iter()
+					.find(|x| x.starts_with("change-this-to-something-else"))
+			{
+				return fail!("Mod ID {id} should be replaced with an actual ID");
+			}
+
 			if option_ids.len() != option_ids.iter().collect::<HashSet<_>>().len() {
 				return fail!("Mod contains duplicate option IDs");
 			}
