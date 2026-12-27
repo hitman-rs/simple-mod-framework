@@ -13,6 +13,16 @@ jobs:
 
         steps:
             - uses: queengooborg/invalid-issue-closer@a76c4a636b1346d4554befcadd45eb0f23283580
+              id: check-1
+              with:
+                  repo-token: ${{ secrets.GITHUB_TOKEN }}
+                  labels: "invalid"
+                  comment: "This issue has been automatically closed because you did not provide any explanation. Please try again, filling one of the issue templates. Thank you for helping to keep things organised!"
+                  normalize-newlines: true
+                  body-is-blank: true
+            - uses: queengooborg/invalid-issue-closer@a76c4a636b1346d4554befcadd45eb0f23283580
+              id: check-2
+              if: steps.check-1.outputs.was-closed != 'true'
               with:
                   repo-token: ${{ secrets.GITHUB_TOKEN }}
                   labels: "invalid"
@@ -20,6 +30,8 @@ jobs:
                   normalize-newlines: true
                   body-contains: "> Fill out"
             - uses: queengooborg/invalid-issue-closer@a76c4a636b1346d4554befcadd45eb0f23283580
+              id: check-3
+              if: steps.check-1.outputs.was-closed != 'true' && steps.check-2.outputs.was-closed != 'true'
               with:
                   repo-token: ${{ secrets.GITHUB_TOKEN }}
                   labels: "invalid"
@@ -27,6 +39,8 @@ jobs:
                   normalize-newlines: true
                   body-contains: "> Ask your question here."
             - uses: queengooborg/invalid-issue-closer@a76c4a636b1346d4554befcadd45eb0f23283580
+              id: check-4
+              if: steps.check-1.outputs.was-closed != 'true' && steps.check-2.outputs.was-closed != 'true' && steps.check-3.outputs.was-closed != 'true'
               with:
                   repo-token: ${{ secrets.GITHUB_TOKEN }}
                   labels: "invalid"
@@ -34,6 +48,8 @@ jobs:
                   normalize-newlines: true
                   body-contains: "> Steps to reproduce the behaviour - for example:"
             - uses: queengooborg/invalid-issue-closer@a76c4a636b1346d4554befcadd45eb0f23283580
+              id: check-5
+              if: steps.check-1.outputs.was-closed != 'true' && steps.check-2.outputs.was-closed != 'true' && steps.check-3.outputs.was-closed != 'true' && steps.check-4.outputs.was-closed != 'true'
               with:
                   repo-token: ${{ secrets.GITHUB_TOKEN }}
                   labels: "invalid"
@@ -41,6 +57,8 @@ jobs:
                   normalize-newlines: true
                   body-contains: "> Give exact examples"
             - uses: queengooborg/invalid-issue-closer@a76c4a636b1346d4554befcadd45eb0f23283580
+              id: check-6
+              if: steps.check-1.outputs.was-closed != 'true' && steps.check-2.outputs.was-closed != 'true' && steps.check-3.outputs.was-closed != 'true' && steps.check-4.outputs.was-closed != 'true' && steps.check-5.outputs.was-closed != 'true'
               with:
                   repo-token: ${{ secrets.GITHUB_TOKEN }}
                   labels: "invalid"
@@ -48,6 +66,8 @@ jobs:
                   normalize-newlines: true
                   body-contains: "> A clear and concise"
             - uses: queengooborg/invalid-issue-closer@a76c4a636b1346d4554befcadd45eb0f23283580
+              id: check-7
+              if: steps.check-1.outputs.was-closed != 'true' && steps.check-2.outputs.was-closed != 'true' && steps.check-3.outputs.was-closed != 'true' && steps.check-4.outputs.was-closed != 'true' && steps.check-5.outputs.was-closed != 'true' && steps.check-6.outputs.was-closed != 'true'
               with:
                   repo-token: ${{ secrets.GITHUB_TOKEN }}
                   labels: "invalid"
@@ -55,6 +75,8 @@ jobs:
                   normalize-newlines: true
                   body-contains: "> What actually happened"
             - uses: queengooborg/invalid-issue-closer@a76c4a636b1346d4554befcadd45eb0f23283580
+              id: check-8
+              if: steps.check-1.outputs.was-closed != 'true' && steps.check-2.outputs.was-closed != 'true' && steps.check-3.outputs.was-closed != 'true' && steps.check-4.outputs.was-closed != 'true' && steps.check-5.outputs.was-closed != 'true' && steps.check-6.outputs.was-closed != 'true' && steps.check-7.outputs.was-closed != 'true'
               with:
                   repo-token: ${{ secrets.GITHUB_TOKEN }}
                   labels: "invalid"
@@ -62,6 +84,8 @@ jobs:
                   normalize-newlines: true
                   body-contains: "> If applicable"
             - uses: queengooborg/invalid-issue-closer@a76c4a636b1346d4554befcadd45eb0f23283580
+              id: check-9
+              if: steps.check-1.outputs.was-closed != 'true' && steps.check-2.outputs.was-closed != 'true' && steps.check-3.outputs.was-closed != 'true' && steps.check-4.outputs.was-closed != 'true' && steps.check-5.outputs.was-closed != 'true' && steps.check-6.outputs.was-closed != 'true' && steps.check-7.outputs.was-closed != 'true' && steps.check-8.outputs.was-closed != 'true'
               with:
                   repo-token: ${{ secrets.GITHUB_TOKEN }}
                   labels: "invalid"
@@ -69,6 +93,8 @@ jobs:
                   normalize-newlines: true
                   body-contains: "> If there is a deployment error"
             - uses: queengooborg/invalid-issue-closer@a76c4a636b1346d4554befcadd45eb0f23283580
+              id: check-10
+              if: steps.check-1.outputs.was-closed != 'true' && steps.check-2.outputs.was-closed != 'true' && steps.check-3.outputs.was-closed != 'true' && steps.check-4.outputs.was-closed != 'true' && steps.check-5.outputs.was-closed != 'true' && steps.check-6.outputs.was-closed != 'true' && steps.check-7.outputs.was-closed != 'true' && steps.check-8.outputs.was-closed != 'true' && steps.check-9.outputs.was-closed != 'true'
               with:
                   repo-token: ${{ secrets.GITHUB_TOKEN }}
                   labels: "invalid"
