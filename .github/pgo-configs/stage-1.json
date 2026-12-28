@@ -1,0 +1,35 @@
+{
+	"id": "pgo-stage-1",
+	"mods": [
+		{
+			"url": "https://github.com/kercyx/Tradition-of-the-Trade/releases/download/1.1.0/mod.framework.7z"
+		}
+	],
+	"config": {
+		"gamePath": "C:\\hitman\\HITMAN3\\Retail",
+		"developerMode": false,
+		"deployOrder": [
+			"TeamTraditions.TraditionsOfTheTrade"
+		],
+		"modOptions": {
+			"TeamTraditions.TraditionsOfTheTrade": {
+				"play-offline": {
+					"type": "boolean",
+					"value": true
+				},
+				"music-selection": {
+					"type": "selection",
+					"value": "music-default"
+				}
+			}
+		},
+		"profiles": {},
+		"onlineServices": false,
+		"skipIntro": true,
+		"useAlternativeOutputDirectory": "Output",
+		"autoDisableDynres": true,
+		"uiLocale": "en",
+		"bootScene": null,
+		"gui": {}
+	}
+}
