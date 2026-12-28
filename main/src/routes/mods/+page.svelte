@@ -304,6 +304,12 @@
 					})
 				)
 
+				for (const [idx, knownMod] of gui(config).knownMods.entries().toArray().reverse()) {
+					if (!allMods.includes(knownMod)) {
+						gui(config).knownMods.splice(idx, 1)
+					}
+				}
+
 				for (const mod of allMods) {
 					if (typeof gui(config)?.knownMods === "undefined") {
 						// In case the user has so badly screwed up their config that there is nothing to check

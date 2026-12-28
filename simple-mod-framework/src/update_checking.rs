@@ -213,7 +213,7 @@ fn process_changelogs(changelogs: Vec<String>) -> String {
 		for line in changelog.lines() {
 			let line = line.trim();
 
-			if !line.is_empty() && !line.contains("hitman-resources.netlify.app/smf-install-link") {
+			if !line.is_empty() && !line.contains("hitman-resources.atampy25.workers.dev/smf-install-link") {
 				if line.starts_with("##") {
 					current_section = sections.entry(line.to_owned()).or_default();
 				} else {

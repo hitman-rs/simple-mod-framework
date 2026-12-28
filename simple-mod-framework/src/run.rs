@@ -162,8 +162,8 @@ impl PanicMessage for PanicReporter {
 
 			writeln!(
 				f,
-				"Please report this issue at https://hitman-resources.netlify.app/issue-report - this should never \
-				 happen."
+				"Please report this issue at https://hitman-resources.atampy25.workers.dev/issue-report - this should \
+				 never happen."
 			)?;
 
 			writeln!(f)?;
@@ -399,7 +399,7 @@ async fn initialise(
 
 	tokio::task::spawn(
 		reqwest::Client::new()
-			.post("https://hitman-resources.netlify.app/smf-api/deploy")
+			.post("https://hitman-resources.atampy25.workers.dev/smf-api/deploy")
 			.send()
 	);
 
@@ -1062,7 +1062,7 @@ pub async fn main() -> Result<ExitCode, color_eyre::Report> {
 					eprintln!();
 					eprintln!("{}", "Deployment has failed due to an error.".red());
 					eprintln!("This could be caused by a mod, by something you've done, or by SMF itself.");
-					eprintln!("If you can't fix this, and you think it's a bug with SMF, you may want to report it at https://hitman-resources.netlify.app/issue-report");
+					eprintln!("If you can't fix this, and you think it's a bug with SMF, you may want to report it at https://hitman-resources.atampy25.workers.dev/issue-report");
 					eprintln!();
 				}
 

@@ -194,7 +194,7 @@ fn main() -> ExitCode {
 				.unwrap(),
 				&load_sweet_hash_list().expect("Couldn't load the Sweet hash list"),
 				&reqwest::blocking::Client::new()
-					.get("https://hitman-resources.netlify.app/smf-api/v2-mods")
+					.get("https://hitman-resources.atampy25.workers.dev/smf-api/v2-mods")
 					.send()
 					.unwrap()
 					.json()

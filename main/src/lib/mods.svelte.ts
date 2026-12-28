@@ -178,7 +178,7 @@ export async function getV2ModInfo() {
 		return v2Mods
 	} else {
 		try {
-			v2Mods = await (await fetch("https://hitman-resources.netlify.app/smf-api/v2-mods")).json()
+			v2Mods = await (await fetch("https://hitman-resources.atampy25.workers.dev/smf-api/v2-mods")).json()
 			return v2Mods!
 		} catch (e) {
 			throw new Error(`Failed to fetch mod info, check your internet connection: ${e}`)
@@ -333,6 +333,7 @@ export async function checkModUpdate(mod: string) {
 			if (url.hostname === "nexusmods.com" || url.hostname === "www.nexusmods.com") {
 				if (modUpdateData.nexusRateLimit) {
 					modUpdateData.updates[manifest.id] = { type: "skipped", modName: loc(manifest.name) }
+					modUpdateData.modBeingChecked = null
 					return
 				}
 
@@ -367,6 +368,7 @@ export async function checkModUpdate(mod: string) {
 			} else if (url.hostname === "github.com") {
 				if (modUpdateData.githubRateLimit) {
 					modUpdateData.updates[manifest.id] = { type: "skipped", modName: loc(manifest.name) }
+					modUpdateData.modBeingChecked = null
 					return
 				}
 
@@ -430,7 +432,11 @@ export async function checkModUpdate(mod: string) {
 				} else {
 					modUpdateData.updates[manifest.id] = { type: "upToDate", modName: loc(manifest.name) }
 				}
+			} else {
+				modUpdateData.updates[manifest.id] = { type: "upToDate", modName: loc(manifest.name) }
 			}
+		} else {
+			modUpdateData.updates[manifest.id] = { type: "upToDate", modName: loc(manifest.name) }
 		}
 	} catch (e) {
 		console.error("Failed to check for updates for", mod, e)

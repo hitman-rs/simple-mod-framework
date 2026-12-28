@@ -8,9 +8,16 @@ import isEqual from "lodash.isequal"
 export const gameInstalls = commands.rsDetectGameInstalls()
 
 async function getConfig(): Promise<Config> {
-	const parsed: Config = JSON.parse(await readTextFile("config.json"))
-	await validateConfig(parsed)
-	return parsed
+	try {
+		const parsed: Config = JSON.parse(await readTextFile("config.json"))
+		await validateConfig(parsed)
+		return parsed
+	} catch (e) {
+		window.alert(
+			"Failed to read config.json or Mods folder - your SMF installation is corrupt! Delete and re-install your SMF folder, and avoid modifying the contents of the SMF folder manually."
+		)
+		throw e
+	}
 }
 
 /**
@@ -92,7 +99,7 @@ export async function validateConfig(config: Config) {
 	}
 
 	for (const [idx, knownMod] of gui(config).knownMods.entries().toArray().reverse()) {
-		if (gui(config).knownMods.indexOf(knownMod) !== idx || !allMods.includes(knownMod)) {
+		if (gui(config).knownMods.indexOf(knownMod) !== idx) {
 			gui(config).knownMods.splice(idx, 1)
 		}
 	}

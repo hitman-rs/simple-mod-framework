@@ -64,7 +64,7 @@
 			"identifier": "http:default",
 			"allow": [
 				{
-					"url": "https://hitman-resources.netlify.app/smf-api/v2-mods"
+					"url": "https://hitman-resources.atampy25.workers.dev/smf-api/v2-mods"
 				},
 				{
 					"url": "https://github.com/glacier-modding/Game-Hashes/releases/latest/download/version"

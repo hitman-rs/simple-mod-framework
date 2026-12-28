@@ -72,7 +72,7 @@ impl AnalyticsSubmission {
 	#[wrap_err("Couldn't submit analytics information")]
 	pub async fn submit(self) -> Result<()> {
 		if reqwest::Client::new()
-			.post("https://hitman-resources.netlify.app/smf-api/submit-deploy")
+			.post("https://hitman-resources.atampy25.workers.dev/smf-api/submit-deploy")
 			.header("Content-Type", "application/json")
 			.body(serde_json::to_string(&self)?)
 			.send()

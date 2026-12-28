@@ -332,7 +332,7 @@ pub fn rs_get_manifest_schema() -> Result<Value, String> {
 #[try_fn]
 pub async fn rs_get_proxied_mod_version(mod_url: String) -> Result<String, String> {
 	reqwest::Client::new()
-		.get("https://hitman-resources.netlify.app/smf-api/get-mod-version")
+		.get("https://hitman-resources.atampy25.workers.dev/smf-api/get-mod-version")
 		.query(&[("modURL", base64::prelude::BASE64_STANDARD.encode(mod_url))])
 		.send()
 		.await
