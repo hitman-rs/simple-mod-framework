@@ -12397,92 +12397,92 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Patch für {mod} verfügbar"
+            "state" : "needs_review",
+            "value" : "Fixes available for {mod}"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Patch available for {mod}"
+            "value" : "Fixes available for {mod}"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Patch available for {mod}"
+            "value" : "Fixes available for {mod}"
           }
         },
         "es-MX" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Patch available for {mod}"
+            "value" : "Fixes available for {mod}"
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Patch disponible pour {mod}"
+            "state" : "needs_review",
+            "value" : "Fixes available for {mod}"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Patch available for {mod}"
+            "value" : "Fixes available for {mod}"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Patch available for {mod}"
+            "value" : "Fixes available for {mod}"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Patch available for {mod}"
+            "value" : "Fixes available for {mod}"
           }
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dostępna jest poprawka do moda {mod}"
+            "state" : "needs_review",
+            "value" : "Fixes available for {mod}"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Patch available for {mod}"
+            "value" : "Fixes available for {mod}"
           }
         },
         "ru" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Патч доступен для {mod}"
+            "state" : "needs_review",
+            "value" : "Fixes available for {mod}"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Patch available for {mod}"
+            "value" : "Fixes available for {mod}"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Patch available for {mod}"
+            "value" : "Fixes available for {mod}"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "{mod} 补丁可用"
+            "state" : "needs_review",
+            "value" : "Fixes available for {mod}"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "{mod} 有補丁可用"
+            "state" : "needs_review",
+            "value" : "Fixes available for {mod}"
           }
         }
       }
@@ -13059,92 +13059,92 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sie können die Mod aktualisieren, indem Sie diese erneut von Nexus herunterladen."
+            "state" : "needs_review",
+            "value" : "This mod does not support automatic updates; you can update by re-downloading it from the Nexus."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You can update this mod by re-downloading it from the Nexus."
+            "value" : "This mod does not support automatic updates; you can update by re-downloading it from the Nexus."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "You can update this mod by re-downloading it from the Nexus."
+            "value" : "This mod does not support automatic updates; you can update by re-downloading it from the Nexus."
           }
         },
         "es-MX" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "You can update this mod by re-downloading it from the Nexus."
+            "value" : "This mod does not support automatic updates; you can update by re-downloading it from the Nexus."
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vous pouvez mettre à jour ce mod en le retéléchargeant via Nexus."
+            "state" : "needs_review",
+            "value" : "This mod does not support automatic updates; you can update by re-downloading it from the Nexus."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "You can update this mod by re-downloading it from the Nexus."
+            "value" : "This mod does not support automatic updates; you can update by re-downloading it from the Nexus."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "You can update this mod by re-downloading it from the Nexus."
+            "value" : "This mod does not support automatic updates; you can update by re-downloading it from the Nexus."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "You can update this mod by re-downloading it from the Nexus."
+            "value" : "This mod does not support automatic updates; you can update by re-downloading it from the Nexus."
           }
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aby zaktualizować ten mod, pobierz go ponownie z serwisu Nexus Mods."
+            "state" : "needs_review",
+            "value" : "This mod does not support automatic updates; you can update by re-downloading it from the Nexus."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "You can update this mod by re-downloading it from the Nexus."
+            "value" : "This mod does not support automatic updates; you can update by re-downloading it from the Nexus."
           }
         },
         "ru" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Вы можете обновить этот мод, загрузив его с Nexus."
+            "state" : "needs_review",
+            "value" : "This mod does not support automatic updates; you can update by re-downloading it from the Nexus."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "You can update this mod by re-downloading it from the Nexus."
+            "value" : "This mod does not support automatic updates; you can update by re-downloading it from the Nexus."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "You can update this mod by re-downloading it from the Nexus."
+            "value" : "This mod does not support automatic updates; you can update by re-downloading it from the Nexus."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "您可以通过从 Nexus 重新下载来更新此模组。"
+            "state" : "needs_review",
+            "value" : "This mod does not support automatic updates; you can update by re-downloading it from the Nexus."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "你可以透過從 Nexus 重新下載來更新此模組。"
+            "state" : "needs_review",
+            "value" : "This mod does not support automatic updates; you can update by re-downloading it from the Nexus."
           }
         }
       }
@@ -18072,92 +18072,92 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sie können das Changelog für dieses Update online einsehen."
+            "state" : "needs_review",
+            "value" : "This mod does not support in-app changelogs; you may be able to see the changes online."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You can view the changelog for this update online."
+            "value" : "This mod does not support in-app changelogs; you may be able to see the changes online."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "You can view the changelog for this update online."
+            "value" : "This mod does not support in-app changelogs; you may be able to see the changes online."
           }
         },
         "es-MX" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "You can view the changelog for this update online."
+            "value" : "This mod does not support in-app changelogs; you may be able to see the changes online."
           }
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vous pouvez voir le changelog de cette mise à jour sur internet."
+            "state" : "needs_review",
+            "value" : "This mod does not support in-app changelogs; you may be able to see the changes online."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "You can view the changelog for this update online."
+            "value" : "This mod does not support in-app changelogs; you may be able to see the changes online."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "You can view the changelog for this update online."
+            "value" : "This mod does not support in-app changelogs; you may be able to see the changes online."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "You can view the changelog for this update online."
+            "value" : "This mod does not support in-app changelogs; you may be able to see the changes online."
           }
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Listę zmian w tej aktualizacji znajdziesz w internecie."
+            "state" : "needs_review",
+            "value" : "This mod does not support in-app changelogs; you may be able to see the changes online."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "You can view the changelog for this update online."
+            "value" : "This mod does not support in-app changelogs; you may be able to see the changes online."
           }
         },
         "ru" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Вы можете просмотреть список изменений этого обновления онлайн."
+            "state" : "needs_review",
+            "value" : "This mod does not support in-app changelogs; you may be able to see the changes online."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "You can view the changelog for this update online."
+            "value" : "This mod does not support in-app changelogs; you may be able to see the changes online."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "You can view the changelog for this update online."
+            "value" : "This mod does not support in-app changelogs; you may be able to see the changes online."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "您可以在线查看本次更新日志。"
+            "state" : "needs_review",
+            "value" : "This mod does not support in-app changelogs; you may be able to see the changes online."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "您可以在線查看此更新的變更日誌。"
+            "state" : "needs_review",
+            "value" : "This mod does not support in-app changelogs; you may be able to see the changes online."
           }
         }
       }

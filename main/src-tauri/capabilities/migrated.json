@@ -67,10 +67,10 @@
 					"url": "https://hitman-resources.atampy25.workers.dev/smf-api/v2-mods"
 				},
 				{
-					"url": "https://github.com/glacier-modding/Game-Hashes/releases/latest/download/version"
+					"url": "https://github.com/glacier-modding/Game-Hashes/releases/*"
 				},
 				{
-					"url": "https://github.com/glacier-modding/Game-l10n-Hashes/releases/latest/download/version.json"
+					"url": "https://github.com/glacier-modding/Game-l10n-Hashes/releases/*"
 				}
 			]
 		},

@@ -334,7 +334,7 @@
 										})}
 								/>
 							{/await}
-							<p class="mt-2 text-sm text-neutral-400">{m.DefaultValue()} {option.defaultValue}</p>
+							<p class="mt-2 text-sm text-neutral-400 break-all">{m.DefaultValue()} {option.defaultValue}</p>
 						</div>
 					</sl-card>
 				{:else if option.type === "color"}
@@ -408,7 +408,7 @@
 								/>
 							{/await}
 							{#if option.defaultValue != ""}
-								<p class="mt-2 text-sm text-neutral-400">{m.DefaultValue()} {option.defaultValue}</p>
+								<p class="mt-2 text-sm text-neutral-400 break-all">{m.DefaultValue()} {option.defaultValue}</p>
 							{/if}
 						</div>
 					</sl-card>

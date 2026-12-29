@@ -71,13 +71,10 @@
 	let startedGatheringData = $state(false)
 
 	let modUpdatesNotification: any = $state()
-	let hashListUpdateNotification: any = $state()
 	$effect(() => {
-		if (!startedGatheringData && !config["PLACEHOLDER"] && hashListUpdateNotification && versionCache.time) {
+		if (!startedGatheringData && !config["PLACEHOLDER"] && versionCache.time) {
 			startedGatheringData = true
 			;(async () => {
-				hashListUpdateNotification.toast()
-
 				try {
 					const currentSweetHLVersion = (await commands.rsGetSweetHashListVersion()) || 0
 
@@ -102,7 +99,6 @@
 				} catch (e) {
 					console.log("Failed to update hash lists", e)
 				}
-				hashListUpdateNotification.hide()
 
 				try {
 					for (const mod of await getAllMods()) {
@@ -154,11 +150,6 @@
 <sl-alert variant="primary" bind:this={modUpdatesNotification}>
 	<h4 class="text-xl font-bold">{m.CheckingModUpdates()}</h4>
 	{#if modUpdateData.modBeingChecked}{m.CheckingModUpdate({ mod: modUpdateData.modBeingChecked })}{/if}
-</sl-alert>
-
-<sl-alert variant="primary" bind:this={hashListUpdateNotification}>
-	<h4 class="text-xl font-bold">{m.CheckingHashListUpdates()}</h4>
-	{m.CheckingHashListUpdatesDesc()}
 </sl-alert>
 
 <style>

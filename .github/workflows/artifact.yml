@@ -144,10 +144,6 @@ jobs:
                   field: version
                   value: ${{ steps.get-crate-version.outputs.value }}
 
-            - name: Disable x86 optimisations
-              run: |
-                  sed -i 's/"-C", "target-cpu=x86-64-v3", //' .cargo/config.toml
-
             - name: Build (Unix)
               if: matrix.platform != 'windows-latest'
               env:
