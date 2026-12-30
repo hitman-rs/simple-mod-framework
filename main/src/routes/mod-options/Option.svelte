@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { commands } from "$lib/bindings"
-	import type { Config, Manifest, ManifestConditions, ModOption } from "$lib/bindings"
+	import type { Config, Manifest, ManifestConditions, ModOption, SelectionOption_Serialize } from "$lib/bindings"
 	import { config } from "$lib/config.svelte"
 	import { convertFileSrc } from "@tauri-apps/api/core"
 	import ValidatedNumberInput from "./ValidatedNumberInput.svelte"
@@ -175,7 +175,7 @@
 								<p class="mt-1 text-sm text-neutral-400">{problem}</p>
 							{/if}
 						{/await}
-						{#if option.options.length < 7}
+						{#if (option.options as SelectionOption_Serialize[]).map(opt => 1 + (0.4 * +!!opt.description) + (0.6 * +!!opt.image)).reduce((acc, curr) => acc + curr, 0) < 10}
 							<sl-radio-group
 								value={config.modOptions[manifest.id]![option.id]!.value}
 								onsl-change={(evt) => {
