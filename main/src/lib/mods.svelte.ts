@@ -448,6 +448,8 @@ export async function checkModUpdate(mod: string) {
 		} else if (error.includes("<title>Just a moment...</title>")) {
 			modUpdateData.nexusRateLimit = true
 			modUpdateData[mod] = { type: "skipped", modName: loc((await getModManifest(mod).catch((_) => ({ name: "" }))).name) }
+		} else if (error.includes("error code: ")) {
+			modUpdateData.updates[mod] = { type: "upToDate", modName: loc((await getModManifest(mod).catch((_) => ({ name: "" }))).name) }
 		} else {
 			modUpdateData.updates[mod] = {
 				type: "failed",

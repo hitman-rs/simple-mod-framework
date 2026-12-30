@@ -59,6 +59,26 @@
 	let unlisten = () => {}
 
 	onMount(async () => {
+		const ipcWorking = { value: false }
+		void commands
+			.rsGetManifestSchema()
+			.then(() => {
+				ipcWorking.value = true
+			})
+			.catch((_) => {
+				window.alert(
+					"The app is unable to run because of an issue with your operating system. Try upgrading to the latest OS version and restarting your computer. Otherwise, try running the app as administrator or reset the PC."
+				)
+			})
+
+		setTimeout(() => {
+			if (!ipcWorking.value) {
+				window.alert(
+					"The app is unable to run because of an issue with your operating system. Try upgrading to the latest OS version and restarting your computer. Otherwise, try running the app as administrator or reset the PC."
+				)
+			}
+		}, 10000)
+
 		unlisten = await listen<string>("scheme-request-received", (evt) => {
 			if (evt.payload.startsWith("simple-mod-framework://install/")) {
 				goto("/download-mod?url=" + encodeURIComponent(evt.payload.replace("simple-mod-framework://install/", "")))

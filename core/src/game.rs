@@ -532,8 +532,8 @@ pub fn load_game_files(
 			.wrap_err("Couldn't read SDK mods folder")?
 			.filter_map(|entry| entry.ok())
 		{
-			if file.file_type()?.is_symlink() && clear_mods {
-				fs::remove_file(file.path()).wrap_err("Couldn't remove symlink from SDK mods folder")?;
+			if file.file_name().to_string_lossy().contains(" - ") && clear_mods {
+				fs::remove_file(file.path()).wrap_err("Couldn't remove mod from SDK mods folder")?;
 			}
 		}
 	}
@@ -655,15 +655,7 @@ impl Output for GameOutput {
 
 		let sdk_dll = self.retail_path.join("mods").join(name);
 
-		#[cfg(windows)]
-		{
-			std::os::windows::fs::symlink_file(&path, sdk_dll)
-				.wrap_err("Couldn't create symlink in SDK mods folder")?;
-		}
-		#[cfg(unix)]
-		{
-			std::os::unix::fs::symlink(&path, sdk_dll).wrap_err("Couldn't create symlink in SDK mods folder")?;
-		}
+		fs::copy(&path, &sdk_dll).wrap_err("Couldn't copy SDK mod to SDK mods folder")?;
 	}
 
 	#[try_fn]
