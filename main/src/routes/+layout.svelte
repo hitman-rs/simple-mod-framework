@@ -67,14 +67,14 @@
 			})
 			.catch((_) => {
 				window.alert(
-					"The app is unable to run because of an issue with your operating system. Try upgrading to the latest OS version and restarting your computer. Otherwise, try running the app as administrator or reset the PC."
+					"The app is unable to run because of an issue with the install or your operating system. Reinstall SMF into a regular folder on your PC (e.g. a folder in Documents), upgrade to the latest OS version and restart your computer. Otherwise, try running the app as administrator or reset the PC."
 				)
 			})
 
 		setTimeout(() => {
 			if (!ipcWorking.value) {
 				window.alert(
-					"The app is unable to run because of an issue with your operating system. Try upgrading to the latest OS version and restarting your computer. Otherwise, try running the app as administrator or reset the PC."
+					"The app is unable to run because of an issue with the install or your operating system. Reinstall SMF into a regular folder on your PC (e.g. a folder in Documents), upgrade to the latest OS version and restart your computer. Otherwise, try running the app as administrator or reset the PC."
 				)
 			}
 		}, 10000)
