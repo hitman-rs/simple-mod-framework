@@ -5407,7 +5407,7 @@ dependencies = [
 [[package]]
 name = "glacier-commons"
 version = "0.1.0"
-source = "git+https://github.com/atampy25/glacier-commons#9e183ee2dac01be2654e169e760bce70586d86af"
+source = "git+https://github.com/atampy25/glacier-commons#fe521f443fc2b293fc3a31a992d8f6ff4cd69558"
 dependencies = [
  "arc-swap",
  "better-rune-derive",
