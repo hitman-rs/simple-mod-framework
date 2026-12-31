@@ -730,8 +730,8 @@
         },
         "ru" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Approve"
+            "state" : "translated",
+            "value" : "Подтвердить"
           }
         },
         "tr" : {
@@ -1109,8 +1109,8 @@
         },
         "ru" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Cannot check for updates"
+            "state" : "translated",
+            "value" : "Не удалось проверить на наличие обновлений"
           }
         },
         "tr" : {
@@ -1203,8 +1203,8 @@
         },
         "ru" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "The source of this mod is unknown. The framework will not be able to inform you of updates."
+            "state" : "translated",
+            "value" : "Источник этого мода неизвестен. Фреймворк не сможет сообщить вам об обновлениях."
           }
         },
         "tr" : {
@@ -6027,8 +6027,8 @@
         },
         "ru" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "An error occurred"
+            "state" : "translated",
+            "value" : "Произошла ошибка"
           }
         },
         "tr" : {
@@ -6781,8 +6781,8 @@
         },
         "ru" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Export Profile"
+            "state" : "translated",
+            "value" : "Экспортировать профиль"
           }
         },
         "tr" : {
@@ -7066,8 +7066,8 @@
         },
         "ru" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Framework installed incorrectly"
+            "state" : "translated",
+            "value" : "Фреймворк установлен неправильно"
           }
         },
         "tr" : {
@@ -7160,8 +7160,8 @@
         },
         "ru" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "The framework has not been installed correctly. You need to extract the ZIP file into a folder somewhere on your computer to use SMF. It does not have to be inside the game folder."
+            "state" : "translated",
+            "value" : "Фреймворк был установлен неправильно. Вам нужно распаковывать ZIP файл в папку где-то на вашем компьютере, чтобы использовать SMF. Он не должен находиться внутри игровой папки."
           }
         },
         "tr" : {
@@ -7633,8 +7633,8 @@
         },
         "ru" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Open this mod's home page"
+            "state" : "translated",
+            "value" : "Открыть домашнюю страницу этого мода"
           }
         },
         "tr" : {
@@ -7823,8 +7823,8 @@
         },
         "ru" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Import Profile"
+            "state" : "translated",
+            "value" : "Импортировать профиль"
           }
         },
         "tr" : {
@@ -8105,8 +8105,8 @@
         },
         "ru" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "A mod has been placed directly into the Mods folder. You should ALWAYS use the Add a Mod button when adding mods to SMF to avoid issues. If you are trying to create a new mod, you should use GlacierKit to create the mod."
+            "state" : "translated",
+            "value" : "Мод был помещен непосредственно в папку модов. Вы должны ВСЕГДА использовать кнопку \"Добавить мод\" при добавлении модов в SMF, чтобы избежать проблем. Если вы пытаетесь создать новый мод, вы должны использовать GlacierKit, чтобы создать мод."
           }
         },
         "tr" : {
@@ -8578,8 +8578,8 @@
         },
         "ru" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "SMF has been installed inside a game folder"
+            "state" : "translated",
+            "value" : "SMF был установлен внутри папки игры"
           }
         },
         "tr" : {
@@ -8672,8 +8672,8 @@
         },
         "ru" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "SMF appears to have been installed inside a game folder. One instance of SMF works with all copies of HITMAN and 007 First Light on your PC, so SMF should be installed in a neutral location, like a folder in Documents. Running SMF from inside your game folder can cause issues with launchers and the framework itself."
+            "state" : "translated",
+            "value" : "SMF, похоже, были установлен папки игры. Один экземпляр SMF работает со всеми копиями HITMAN и 007 First Light на вашем ПК, поэтому SMF должен быть установлен в нейтральном месте, таком как папка Documents. Запуск SMF внутри игровой папки может вызвать проблемы с лаунчерами и самим фреймворком."
           }
         },
         "tr" : {
@@ -9145,8 +9145,8 @@
         },
         "ru" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Invalid profile"
+            "state" : "translated",
+            "value" : "Недействительный профиль"
           }
         },
         "tr" : {
@@ -9239,8 +9239,8 @@
         },
         "ru" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "The selected file is invalid. Please make sure it is a valid profile JSON file and try again."
+            "state" : "translated",
+            "value" : "Выбранный файл недействителен. Пожалуйста, убедитесь, что это корректный файл JSON профиля и повторите попытку."
           }
         },
         "tr" : {
@@ -10563,8 +10563,8 @@
         },
         "ru" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "This mod is not compatible with the selected game."
+            "state" : "translated",
+            "value" : "Этот мод не совместим с выбранной игрой."
           }
         },
         "tr" : {
@@ -11442,6 +11442,195 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "取消"
+          }
+        }
+      }
+    },
+    "NoGameDetected" : {
+      "comment" : "Modal heading",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No game installation found"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No game installation found"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No game installation found"
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No game installation found"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No game installation found"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No game installation found"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No game installation found"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No game installation found"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No game installation found"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No game installation found"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No game installation found"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No game installation found"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No game installation found"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No game installation found"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No game installation found"
+          }
+        }
+      }
+    },
+    "NoGameDetectedDesc" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No installations of HITMAN™, HITMAN 2, HITMAN 3 or 007 First Light could be located. Try restarting your computer and fully closing and re-opening the launcher (e.g. Steam, Epic or Microsoft)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No installations of HITMAN™, HITMAN 2, HITMAN 3 or 007 First Light could be located. Try restarting your computer and fully closing and re-opening the launcher (e.g. Steam, Epic or Microsoft)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No installations of HITMAN™, HITMAN 2, HITMAN 3 or 007 First Light could be located. Try restarting your computer and fully closing and re-opening the launcher (e.g. Steam, Epic or Microsoft)."
+          }
+        },
+        "es-MX" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No installations of HITMAN™, HITMAN 2, HITMAN 3 or 007 First Light could be located. Try restarting your computer and fully closing and re-opening the launcher (e.g. Steam, Epic or Microsoft)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No installations of HITMAN™, HITMAN 2, HITMAN 3 or 007 First Light could be located. Try restarting your computer and fully closing and re-opening the launcher (e.g. Steam, Epic or Microsoft)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No installations of HITMAN™, HITMAN 2, HITMAN 3 or 007 First Light could be located. Try restarting your computer and fully closing and re-opening the launcher (e.g. Steam, Epic or Microsoft)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No installations of HITMAN™, HITMAN 2, HITMAN 3 or 007 First Light could be located. Try restarting your computer and fully closing and re-opening the launcher (e.g. Steam, Epic or Microsoft)."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No installations of HITMAN™, HITMAN 2, HITMAN 3 or 007 First Light could be located. Try restarting your computer and fully closing and re-opening the launcher (e.g. Steam, Epic or Microsoft)."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No installations of HITMAN™, HITMAN 2, HITMAN 3 or 007 First Light could be located. Try restarting your computer and fully closing and re-opening the launcher (e.g. Steam, Epic or Microsoft)."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No installations of HITMAN™, HITMAN 2, HITMAN 3 or 007 First Light could be located. Try restarting your computer and fully closing and re-opening the launcher (e.g. Steam, Epic or Microsoft)."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No installations of HITMAN™, HITMAN 2, HITMAN 3 or 007 First Light could be located. Try restarting your computer and fully closing and re-opening the launcher (e.g. Steam, Epic or Microsoft)."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No installations of HITMAN™, HITMAN 2, HITMAN 3 or 007 First Light could be located. Try restarting your computer and fully closing and re-opening the launcher (e.g. Steam, Epic or Microsoft)."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No installations of HITMAN™, HITMAN 2, HITMAN 3 or 007 First Light could be located. Try restarting your computer and fully closing and re-opening the launcher (e.g. Steam, Epic or Microsoft)."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No installations of HITMAN™, HITMAN 2, HITMAN 3 or 007 First Light could be located. Try restarting your computer and fully closing and re-opening the launcher (e.g. Steam, Epic or Microsoft)."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No installations of HITMAN™, HITMAN 2, HITMAN 3 or 007 First Light could be located. Try restarting your computer and fully closing and re-opening the launcher (e.g. Steam, Epic or Microsoft)."
           }
         }
       }
@@ -12445,8 +12634,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Fixes available for {mod}"
+            "state" : "translated",
+            "value" : "Dostępne są poprawki do moda {mod}"
           }
         },
         "pt-BR" : {
@@ -12457,8 +12646,8 @@
         },
         "ru" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Fixes available for {mod}"
+            "state" : "translated",
+            "value" : "Доступны исправления для {mod}"
           }
         },
         "tr" : {
@@ -13107,8 +13296,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "This mod does not support automatic updates; you can update by re-downloading it from the Nexus."
+            "state" : "translated",
+            "value" : "Ten mod nie obsługuje automatycznych aktualizacji. Aby go zaktualizować, pobierz go ponownie z serwisu Nexus Mods."
           }
         },
         "pt-BR" : {
@@ -13119,8 +13308,8 @@
         },
         "ru" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "This mod does not support automatic updates; you can update by re-downloading it from the Nexus."
+            "state" : "translated",
+            "value" : "Этот мод не поддерживает автоматические обновления; вы можете обновить его, перекачав файлы из Nexus."
           }
         },
         "tr" : {
@@ -13214,8 +13403,8 @@
         },
         "ru" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Reject"
+            "state" : "translated",
+            "value" : "Отклонить"
           }
         },
         "tr" : {
@@ -18120,8 +18309,8 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "This mod does not support in-app changelogs; you may be able to see the changes online."
+            "state" : "translated",
+            "value" : "Ten mod nie obsługuje wyświetlania listy zmian w programie. Być może znajdziesz ją w internecie."
           }
         },
         "pt-BR" : {
@@ -18132,8 +18321,8 @@
         },
         "ru" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "This mod does not support in-app changelogs; you may be able to see the changes online."
+            "state" : "translated",
+            "value" : "Этот мод не поддерживает список изменений в приложении; вы можете видеть изменения онлайн."
           }
         },
         "tr" : {
