@@ -37,7 +37,7 @@
 	import { commands } from "$lib/bindings"
 	import { goto } from "$app/navigation"
 	import { checkModUpdate, getAllMods } from "$lib/mods.svelte"
-	import { config, saveConfig } from "$lib/config.svelte"
+	import { config, gameInstalls, saveConfig } from "$lib/config.svelte"
 	import modUpdateData from "$lib/mod-update-data.svelte"
 	import { download } from "@tauri-apps/plugin-upload"
 	import { fetch } from "@tauri-apps/plugin-http"
@@ -56,7 +56,7 @@
 
 	let { children }: Props = $props()
 
-	let unlisten = () => {}
+	const unlisten = $state({ run: () => {} })
 
 	onMount(async () => {
 		const ipcWorking = { value: false }
@@ -79,14 +79,20 @@
 			}
 		}, 10000)
 
-		unlisten = await listen<string>("scheme-request-received", (evt) => {
+		const unlistenScheme = await listen<string>("scheme-request-received", (evt) => {
 			if (evt.payload.startsWith("simple-mod-framework://install/")) {
 				goto("/download-mod?url=" + encodeURIComponent(evt.payload.replace("simple-mod-framework://install/", "")))
 			}
 		})
+
+		unlisten.run = () => {
+			unlistenScheme()
+		}
 	})
 
-	onDestroy(unlisten)
+	onDestroy(() => {
+		unlisten.run()
+	})
 
 	let startedGatheringData = $state(false)
 
@@ -95,6 +101,14 @@
 		if (!startedGatheringData && !config["PLACEHOLDER"] && versionCache.time) {
 			startedGatheringData = true
 			;(async () => {
+				try {
+					if ((await gameInstalls).length === 0) {
+						noGameDetectedDialog.show()
+					}
+				} catch (e) {
+					console.log("Failed to detect game installs", e)
+				}
+
 				try {
 					const currentSweetHLVersion = (await commands.rsGetSweetHashListVersion()) || 0
 
@@ -150,7 +164,23 @@
 		() => $state.snapshot(versionCache),
 		() => void saveVersionCache()
 	)
+
+	let noGameDetectedDialog: any = $state()
 </script>
+
+<sl-dialog label={m.NoGameDetected()} bind:this={noGameDetectedDialog}>
+	{m.NoGameDetectedDesc()}
+
+	<sl-button
+		slot="footer"
+		variant="primary"
+		onclick={() => {
+			noGameDetectedDialog.hide()
+		}}
+	>
+		{m.OKButton()}
+	</sl-button>
+</sl-dialog>
 
 {#if page.url.pathname !== "/deploy"}
 	<div class="px-16 pt-8 mb-2 2xl:mb-4 flex flex-wrap gap-4 text-lg 2xl:text-xl underline-offset-4 decoration-2">

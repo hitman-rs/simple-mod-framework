@@ -331,7 +331,7 @@ export async function checkModUpdate(mod: string) {
 			const url = new URL(manifest.url)
 
 			if (url.hostname === "nexusmods.com" || url.hostname === "www.nexusmods.com") {
-				if (modUpdateData.nexusRateLimit) {
+				if (modUpdateData.nexusRateLimit && !config.onlineServices) {
 					modUpdateData.updates[manifest.id] = { type: "skipped", modName: loc(manifest.name) }
 					modUpdateData.modBeingChecked = null
 					return
@@ -366,7 +366,7 @@ export async function checkModUpdate(mod: string) {
 					modUpdateData.updates[manifest.id] = { type: "upToDate", modName: loc(manifest.name) }
 				}
 			} else if (url.hostname === "github.com") {
-				if (modUpdateData.githubRateLimit) {
+				if (modUpdateData.githubRateLimit && !config.onlineServices) {
 					modUpdateData.updates[manifest.id] = { type: "skipped", modName: loc(manifest.name) }
 					modUpdateData.modBeingChecked = null
 					return
